@@ -75,7 +75,7 @@ function dlvKindIcon(kind) {
 
 /** stageSource → 中文来源说明（组卡悬浮提示，可复算证据） */
 function dlvStageSourceLabel(src) {
-  return { role: '岗位角色匹配', title: '标题正则', 'main-task': '主任务交付（固定合入/TL）', none: '未分类' }[src] || src || '';
+  return { role: uiText('岗位角色匹配'), title: uiText('标题正则'), 'main-task': uiText('主任务交付（固定合入/TL）'), none: uiText('未分类') }[src] || src || '';
 }
 
 /** 生成时间：null → 「—」（fmtEvtTime(null) 会落到 epoch，契约 null=缺失不得显示为 1970） */
@@ -83,17 +83,17 @@ function dlvTime(iso) { return iso ? fmtEvtTime(iso) : '—'; }
 
 /** 来源类型 → 中文短标签（紧凑列表来源迷你徽标：结果/附件/仓库） */
 function dlvSourceLabel(t) {
-  return { 'agent-result': '结果', 'task-attachment': '附件', 'repo-commit': '仓库' }[t] || t || '—';
+  return { 'agent-result': uiText('结果'), 'task-attachment': uiText('附件'), 'repo-commit': uiText('仓库') }[t] || t || '—';
 }
 
 /** 来源状态五态 → 中文徽标（UI-8；文案逐条来自服务端 availabilityReason） */
 function dlvAvailMeta(a) {
   return {
-    missing: { label: '缺失', tone: 'red' },
-    unverified: { label: '未核实', tone: 'amber' },
-    forbidden: { label: '无权限', tone: 'red' },
-    unavailable: { label: '不可用', tone: 'amber' },
-  }[a] || { label: a || '未知', tone: 'gray' };
+    missing: { label: uiText('缺失'), tone: 'red' },
+    unverified: { label: uiText('未核实'), tone: 'amber' },
+    forbidden: { label: uiText('无权限'), tone: 'red' },
+    unavailable: { label: uiText('不可用'), tone: 'amber' },
+  }[a] || { label: a || uiText('未知'), tone: 'gray' };
 }
 
 /** 覆盖警示横幅文案（UI-9 / VER-3，纯函数可 vm 单测）：overwrittenBy≠null →
@@ -101,7 +101,7 @@ function dlvAvailMeta(a) {
     诚实表达上游同 path 重传=覆盖语义——不假装能恢复历史字节。 */
 function dlvOverwriteBanner(it) {
   if (!it || it.overwrittenBy == null) return null;
-  return '该历史版本引用的文件已被 v' + it.overwrittenBy + ' 覆盖，当前展示为最新字节（历史字节不可恢复）';
+  return uiText("该历史版本引用的文件已被 v{0} 覆盖，当前展示为最新字节（历史字节不可恢复）", it.overwrittenBy);
 }
 
 /* ---------- REQ-2026-1728 纯函数（P2 规则，vm 可单测；加载期零依赖） ---------- */
@@ -255,7 +255,7 @@ function dlvZipViewItems(dto, stageSel) {
 function dlvMergeStageUnion(union, taskData) {
   for (const td of (Array.isArray(taskData) ? taskData : [])) {
     for (const s of (td && Array.isArray(td.subTasks) ? td.subTasks : [])) {
-      if (s && s.stage && !union.has(s.stage)) union.set(s.stage, s.stageLabel || s.stage);
+      if (s && s.stage && !union.has(s.stage)) union.set(s.stage, HDLocale.label(s.stageLabel) || s.stage);
     }
   }
   return union;
@@ -264,8 +264,8 @@ function dlvMergeStageUnion(union, taskData) {
 /** P2-F4 阶段下拉选项：固定 main/all + 并集动态阶段（字典序；unclassified 恒最后，仅当存在时提供） */
 function dlvStageOptions(union) {
   const opts = [
-    { value: 'main', label: '主任务交付' },
-    { value: 'all', label: '全部阶段' },
+    { value: 'main', label: uiText('主任务交付') },
+    { value: 'all', label: uiText('全部阶段') },
   ];
   const dyn = [];
   for (const [stage, label] of union.entries()) {
@@ -278,7 +278,7 @@ function dlvStageOptions(union) {
     return (ia < 0 ? DLV_STAGE_ORDER.length : ia) - (ib < 0 ? DLV_STAGE_ORDER.length : ib);
   });
   opts.push(...dyn);
-  if (union.has('unclassified')) opts.push({ value: 'unclassified', label: union.get('unclassified') || '未分类' });
+  if (union.has('unclassified')) opts.push({ value: 'unclassified', label: union.get('unclassified') || uiText('未分类') });
   return opts;
 }
 
@@ -286,12 +286,12 @@ function dlvStageOptions(union) {
     solo 追加「 · 单兵」）+ all（无轮次行不提供）；来源 req.rounds 摘要零新增请求 */
 function dlvRoundOptions(rounds) {
   const list = Array.isArray(rounds) ? rounds : [];
-  const opts = [{ value: 'current', label: list.length ? '当前轮' : '当前轮 · 历史执行' }];
+  const opts = [{ value: 'current', label: list.length ? uiText('当前轮') : uiText('当前轮 · 历史执行') }];
   const sorted = list.slice().sort((a, b) => (Number(b.roundNo) || 0) - (Number(a.roundNo) || 0));
   for (const r of sorted) {
-    opts.push({ value: String(r.roundNo), label: '第 ' + r.roundNo + ' 轮' + (r.channel === 'solo' ? ' · 单兵' : '') });
+    opts.push({ value: String(r.roundNo), label: uiText("第 {0} 轮{1}", r.roundNo, (r.channel === 'solo' ? uiText(' · 单兵') : '')) });
   }
-  if (list.length) opts.push({ value: 'all', label: '全部轮次' });
+  if (list.length) opts.push({ value: 'all', label: uiText('全部轮次') });
   return opts;
 }
 
@@ -347,7 +347,7 @@ function dlvExtractMetrics(summary) {
     mark(m.index, m.index + m[0].length);
     const delta = (m[5] || '').trim();
     out.facts.push({ kind: 'before-after', label: m[1].trim(), value: m[3], unit: m[4],
-      note: '原 ' + m[2] + ' ' + m[4] + (delta ? '，' + delta : '') });
+      note: uiText("原 {0} {1}{2}", m[2], m[4], (delta ? '，' + delta : '')) });
   }
   // M2：全通过分数（仅 N==N 直接成指标；N≠M 不单独成指标，避免部分通过/枚举误报为全通过）
   const m2 = /([\u4e00-\u9fffA-Za-z][\u4e00-\u9fffA-Za-z0-9]{0,11})\s*(\d+)\s*\/\s*(\d+)/g;
@@ -355,7 +355,7 @@ function dlvExtractMetrics(summary) {
     if (m[2] !== m[3]) continue;
     if (isConsumed(m.index, m.index + m[0].length)) continue;
     mark(m.index, m.index + m[0].length);
-    out.facts.push({ kind: 'fraction', label: m[1].trim(), value: m[2] + '/' + m[3], unit: '', note: '通过（原文口径）' });
+    out.facts.push({ kind: 'fraction', label: m[1].trim(), value: m[2] + '/' + m[3], unit: '', note: uiText('通过（原文口径）') });
   }
   // M3：中文数字+量词（份/项/条）+名词短语（主体取量词后名词；尾部空白/数字修剪）
   const m3 = /([一二两三四五六七八九十])\s*(份|项|条)\s*([\u4e00-\u9fffA-Za-z][\u4e00-\u9fffA-Za-z0-9 ]{0,11})/g;
@@ -364,7 +364,7 @@ function dlvExtractMetrics(summary) {
     const label = m[3].trim().replace(/[\s\d]+$/, '');
     if (!label) continue;
     mark(m.index, m.index + m[0].length);
-    out.facts.push({ kind: 'count', label, value: String(DLV_CN_NUM[m[1]]), unit: m[2], note: '已交付（原文口径）' });
+    out.facts.push({ kind: 'count', label, value: String(DLV_CN_NUM[m[1]]), unit: m[2], note: uiText('已交付（原文口径）') });
   }
   // 护栏：(value,unit) 首见去重（文本序）+ 上限截断
   const seen = new Set();
@@ -621,35 +621,35 @@ function reqDeliverablesPanel(req, ctx, capHost) {
   function updateBadge() {
     const hit = reqDlvCache.get(activeKey());
     if (hit && hit.epoch === epoch && hit.dto) {
-      badgeHost.replaceChildren(badge(dlvViewCount(hit.dto, stageSel) + ' 份', 'blue'));
-      badgeHost.title = '当前筛选视图交付成果数量（展开面板查看明细）';
+      badgeHost.replaceChildren(badge(uiText("{0} 份", dlvViewCount(hit.dto, stageSel)), 'blue'));
+      badgeHost.title = uiText('当前筛选视图交付成果数量（展开面板查看明细）');
     } else {
       badgeHost.replaceChildren(h('span', { class: 'dim', style: 'font-size:11px' }, '…'));
-      badgeHost.title = '展开后加载产物数量';
+      badgeHost.title = uiText('展开后加载产物数量');
     }
   }
 
   /** 上下文行：当前轮号 / 全部轮次 · 覆盖 N 轮 / 历史执行（无轮次记录）/ 第 N 轮 · 单兵 */
   function contextText() {
     if (dto) {
-      const fin = dto.finalResult ? ' · 最终结果 v' + dto.finalResult.version : '';
+      const fin = dto.finalResult ? uiText(" · 最终结果 v{0}", dto.finalResult.version) : '';
       if (dto.roundsMode === 'all') {
         const n = Array.isArray(dto.roundsCovered) ? dto.roundsCovered.length : 0;
-        return '全部轮次 · 覆盖 ' + n + ' 轮' + (dto.legacy ? '（含历史执行）' : '') + fin;
+        return uiText("全部轮次 · 覆盖 {0} 轮{1}{2}", n, (dto.legacy ? uiText('（含历史执行）') : ''), fin);
       }
-      if (dto.legacy) return '历史执行（无轮次记录）' + fin;
-      if (dto.channel === 'solo') return '第 ' + dto.roundNo + ' 轮 · 单兵';
-      return '第 ' + dto.roundNo + ' 轮' + fin;
+      if (dto.legacy) return uiText("历史执行（无轮次记录）{0}", fin);
+      if (dto.channel === 'solo') return uiText("第 {0} 轮 · 单兵", dto.roundNo);
+      return uiText("第 {0} 轮{1}", dto.roundNo, fin);
     }
-    if (roundSel === 'all') return '全部轮次';
+    if (roundSel === 'all') return uiText('全部轮次');
     if (roundSel !== 'current') {
       const r = (req.rounds || []).find(x => String(x.roundNo) === roundSel);
-      return '第 ' + roundSel + ' 轮' + (r && r.channel === 'solo' ? ' · 单兵' : '');
+      return uiText("第 {0} 轮{1}", roundSel, (r && r.channel === 'solo' ? uiText(' · 单兵') : ''));
     }
     const no = currentRoundNo();
-    if (no == null) return '历史执行（无轮次记录）';
+    if (no == null) return uiText('历史执行（无轮次记录）');
     const r = (req.rounds || []).find(x => Number(x.roundNo) === no);
-    return '第 ' + no + ' 轮' + (r && r.channel === 'solo' ? ' · 单兵' : '');
+    return uiText("第 {0} 轮{1}", no, (r && r.channel === 'solo' ? uiText(' · 单兵') : ''));
   }
 
   /* ---------- 聚合按需拉取（单飞 + 过期丢弃；缓存命中且 epoch 一致直接渲染） ---------- */
@@ -752,19 +752,19 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     try {
       const blob = await fetchItemBytes(it, 'attachment');
       dlvSaveBlob(blob, it.name || 'deliverable');
-    } catch (e) { dlvContentError(e, '下载失败：'); }
+    } catch (e) { dlvContentError(e, uiText('下载失败：')); }
   }
 
   /** 大文件提示模态（UI-10 / SIZE-1..3）：不内联渲染，给下载入口（≤20MiB 时） */
   function largeFileModal(it, reason) {
     const mm = modal({
-      title: [icon('hd-file', 16), '大文件 · ' + it.name], width: 480,
+      title: [icon('hd-file', 16), uiText("大文件 · {0}", it.name)], width: 480,
       body: [h('div', { style: 'font-size:13px;line-height:1.8;color:var(--ink2)' },
-        h('div', { style: 'color:var(--amber);margin-bottom:6px' }, reason || '大文件，请下载'),
-        h('div', null, '大小：' + fmtDlvBytes(it.size) + (it.size == null ? '（列表期未知，读取期实测）' : '')))],
+        h('div', { style: 'color:var(--amber);margin-bottom:6px' }, reason || uiText('大文件，请下载')),
+        h('div', null, uiText("大小：{0}{1}", fmtDlvBytes(it.size), (it.size == null ? uiText('（列表期未知，读取期实测）') : ''))))],
       footer: [
-        it.downloadable ? h('button', { class: 'btn primary', type: 'button', onclick: () => { mm.close(); downloadOne(it); } }, icon('hd-download', 16), '下载') : null,
-        h('button', { class: 'btn', type: 'button', onclick: () => mm.close() }, '关闭'),
+        it.downloadable ? h('button', { class: 'btn primary', type: 'button', onclick: () => { mm.close(); downloadOne(it); } }, icon('hd-download', 16), uiText('下载')) : null,
+        h('button', { class: 'btn', type: 'button', onclick: () => mm.close() }, uiText('关闭')),
       ],
     });
   }
@@ -797,7 +797,7 @@ function reqDeliverablesPanel(req, ctx, capHost) {
       if (!pre) return;
       const expanded = pre.style.maxHeight === 'none';
       pre.style.maxHeight = expanded ? '360px' : 'none';
-      btn.textContent = expanded ? '展开全部' : '收起';
+      btn.textContent = expanded ? uiText('展开全部') : uiText('收起');
     });
     // 目录侧栏（h1-h3；点击容器内锚点跳转——scrollTop 增量计算，不触发外部导航/页面滚动）
     const tocNodes = [];
@@ -817,12 +817,12 @@ function reqDeliverablesPanel(req, ctx, capHost) {
         }, t.text));
       }
       if (rendered.tocTruncated) {
-        tocNodes.push(h('div', { class: 'hint', style: 'padding:4px 8px' }, '目录过长，仅显示前 ' + DLV_MD_TOC_MAX + ' 项'));
+        tocNodes.push(h('div', { class: 'hint', style: 'padding:4px 8px' }, uiText("目录过长，仅显示前 {0} 项", DLV_MD_TOC_MAX)));
       }
     }
     const tocNav = rendered.toc.length
-      ? h('nav', { 'aria-label': '文档目录', style: 'flex:none;width:210px;max-height:68vh;overflow:auto;position:sticky;top:0;border-right:1px dashed var(--border);padding-right:8px' },
-        h('div', { style: 'font-weight:600;font-size:12px;color:var(--ink2);padding:2px 8px 6px' }, '目录'), ...tocNodes)
+      ? h('nav', { 'aria-label': uiText('文档目录'), style: 'flex:none;width:210px;max-height:68vh;overflow:auto;position:sticky;top:0;border-right:1px dashed var(--border);padding-right:8px' },
+        h('div', { style: 'font-weight:600;font-size:12px;color:var(--ink2);padding:2px 8px 6px' }, uiText('目录')), ...tocNodes)
       : null;
     const bannerText = dlvOverwriteBanner(it);
     const banner = bannerText
@@ -830,21 +830,21 @@ function reqDeliverablesPanel(req, ctx, capHost) {
         h('span', { style: 'display:inline-flex;line-height:0;flex:none;margin-top:2px' }, icon('hd-warning', 14)), bannerText)
       : null;
     let wide = false;
-    const wideBtn = h('button', { class: 'btn', type: 'button', title: '切换宽屏阅读（96vw）/标准宽度（780px）' }, icon('hd-eye', 16), '宽屏');
+    const wideBtn = h('button', { class: 'btn', type: 'button', title: uiText('切换宽屏阅读（96vw）/标准宽度（780px）') }, icon('hd-eye', 16), uiText('宽屏'));
     const mm = modal({
-      title: [icon('hd-report', 16), '阅读 · ' + it.name], width: 780,
+      title: [icon('hd-report', 16), uiText("阅读 · {0}", it.name)], width: 780,
       body: [banner, h('div', { style: 'display:flex;gap:14px;align-items:flex-start;min-height:0' }, tocNav, contentHost)].filter(Boolean),
       footer: [
         wideBtn,
-        it.downloadable ? h('button', { class: 'btn', type: 'button', onclick: () => downloadOne(it) }, icon('hd-download', 16), '下载') : null,
-        h('button', { class: 'btn', type: 'button', onclick: () => mm.close() }, '关闭'),
+        it.downloadable ? h('button', { class: 'btn', type: 'button', onclick: () => downloadOne(it) }, icon('hd-download', 16), uiText('下载')) : null,
+        h('button', { class: 'btn', type: 'button', onclick: () => mm.close() }, uiText('关闭')),
       ],
     });
     const modalEl = dlvSkinModal(mm);
     wideBtn.addEventListener('click', () => {
       wide = !wide;
       if (modalEl) modalEl.style.width = wide ? '96vw' : 'min(780px,94vw)';
-      wideBtn.replaceChildren(icon('hd-eye', 16), wide ? '标准宽度' : '宽屏');
+      wideBtn.replaceChildren(icon('hd-eye', 16), wide ? uiText('标准宽度') : uiText('宽屏'));
     });
   }
 
@@ -860,22 +860,22 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     } catch (e) {
       // 读取期实测超限（repo size=null 场景）→ 大文件提示 + 下载入口；其余错误原样 toast
       if (e.status === 422 && /上限|请下载/.test(e.message || '') && it.downloadable) { largeFileModal(it, e.message); return; }
-      dlvContentError(e, '预览失败：');
+      dlvContentError(e, uiText('预览失败：'));
       return;
     }
     if (it.kind === 'image') {
-      if (blob.size > DLV_IMAGE_PREVIEW_MAX) { largeFileModal(it, '图片超过 8MiB 上限，请下载'); return; }
+      if (blob.size > DLV_IMAGE_PREVIEW_MAX) { largeFileModal(it, uiText('图片超过 8MiB 上限，请下载')); return; }
       const url = URL.createObjectURL(blob);
       // 复用既有放大灯箱（views-comparison.js）；本 objectURL 为灯箱独有，
       // 关闭/视图切换移除时统一撤销（MutationObserver 兜底，design-assets 同款纪律）
-      const m = openComparisonLightbox({ image: url, caption: it.name }, '交付成果图片');
+      const m = openComparisonLightbox({ image: url, caption: it.name }, uiText('交付成果图片'));
       const ob = new MutationObserver(() => {
         if (!m.overlay.isConnected) { try { URL.revokeObjectURL(url); } catch (_) { /* 撤销失败忽略 */ } ob.disconnect(); }
       });
       ob.observe(document.getElementById('modal-root'), { childList: true });
       return;
     }
-    if (blob.size > DLV_TEXT_PREVIEW_MAX) { largeFileModal(it, '文件超过 2MiB 在线预览上限，请下载'); return; }
+    if (blob.size > DLV_TEXT_PREVIEW_MAX) { largeFileModal(it, uiText('文件超过 2MiB 在线预览上限，请下载')); return; }
     const text = await blob.text();
     if (it.kind === 'markdown') { openMarkdownModal(it, text); return; }
     let bodyNode;
@@ -888,12 +888,12 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     }
     const bannerText = dlvOverwriteBanner(it);
     const mm = modal({
-      title: [icon('hd-eye', 16), '预览 · ' + it.name], width: 780,
+      title: [icon('hd-eye', 16), uiText("预览 · {0}", it.name)], width: 780,
       body: [
         bannerText ? h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7;margin-bottom:8px' }, bannerText) : null,
         bodyNode,
       ].filter(Boolean),
-      footer: [h('button', { class: 'btn', type: 'button', onclick: () => mm.close() }, '关闭')],
+      footer: [h('button', { class: 'btn', type: 'button', onclick: () => mm.close() }, uiText('关闭'))],
     });
     dlvSkinModal(mm);
   }
@@ -913,12 +913,12 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     const list = useSelection
       ? (dto && Array.isArray(dto.items) ? dto.items : []).filter(it => selected.has(it.itemKey) && it.availability === 'ok' && it.downloadable)
       : dlvZipViewItems(dto, stageSel);
-    if (!list.length) { toast('当前筛选视图暂无可打包的结果产物', 'amber'); return; }
+    if (!list.length) { toast(uiText('当前筛选视图暂无可打包的结果产物'), 'amber'); return; }
     // ZIP-1 物理去重后预检计数
     const physicalKeys = new Set(list.map(it => it.sourceType + '|' + it.sourceRef));
-    if (physicalKeys.size > DLV_ZIP_MAX_COUNT) { toast('超出打包数量上限 500 份，请分批勾选', 'red'); return; }
+    if (physicalKeys.size > DLV_ZIP_MAX_COUNT) { toast(uiText('超出打包数量上限 500 份，请分批勾选'), 'red'); return; }
     const totalBytes = list.reduce((s, it) => s + (it.size == null ? 0 : Number(it.size) || 0), 0);
-    if (totalBytes > DLV_ZIP_MAX_BYTES) { toast('超出打包总大小上限 200MiB，请分批勾选', 'red'); return; }
+    if (totalBytes > DLV_ZIP_MAX_BYTES) { toast(uiText('超出打包总大小上限 200MiB，请分批勾选'), 'red'); return; }
     zipBusy = true; draw();
     try {
       const body = { rounds: roundSel === 'all' ? 'all' : 'current' };
@@ -928,7 +928,7 @@ function reqDeliverablesPanel(req, ctx, capHost) {
       // 文件名与后端 Content-Disposition 约定同构（<CODE>-round-N/-all-rounds/-legacy-aggregate.zip）
       const seg = dto && dto.legacy ? '-legacy' : (roundSel === 'all' ? '-all-rounds' : '-round-' + (dto ? dto.roundNo : currentRoundNo()));
       dlvSaveBlob(blob, req.id + seg + '-aggregate.zip');
-    } catch (e) { dlvContentError(e, '打包失败：'); }
+    } catch (e) { dlvContentError(e, uiText('打包失败：')); }
     finally { zipBusy = false; if (fresh()) draw(); }
   }
 
@@ -945,16 +945,16 @@ function reqDeliverablesPanel(req, ctx, capHost) {
       const idx = items.findIndex(x => x.itemKey === it.itemKey);
       if (r && r.found && r.item) {
         if (idx >= 0) items[idx] = r.item; else items.push(r.item);
-        toast('已恢复：' + (r.item.name || it.name), 'green');
+        toast(uiText("已恢复：{0}", (r.item.name || it.name)), 'green');
       } else if (idx >= 0) {
         items[idx] = Object.assign({}, items[idx], {
           availability: (r && r.availability) || 'missing',
-          availabilityReason: (r && r.availabilityReason) || '该引用已不在来源中（文件可能已删除或移动）',
+          availabilityReason: (r && r.availabilityReason) || uiText('该引用已不在来源中（文件可能已删除或移动）'),
           retryable: r ? r.retryable !== false : true,
         });
       }
     } catch (e) {
-      if (fresh()) toast('重试失败：' + e.message, 'red');
+      if (fresh()) toast(uiText("重试失败：{0}", e.message), 'red');
     } finally {
       retryBusy.delete(it.itemKey);
       if (fresh()) draw();
@@ -972,9 +972,9 @@ function reqDeliverablesPanel(req, ctx, capHost) {
   /** 批量按钮标签/可用性原地更新（不重建节头；选择模式下文案「下载选中」，原型 L81） */
   function updateBatchBtn() {
     if (!batchBtn) return;
-    batchBtn.replaceChildren(icon('hd-download', 16), zipBusy ? '打包中…' : (selectMode ? '下载选中（' + selected.size + '）' : '打包下载（已选 ' + selected.size + '）'));
+    batchBtn.replaceChildren(icon('hd-download', 16), zipBusy ? uiText('打包中…') : (selectMode ? uiText("下载选中（{0}）", selected.size) : uiText("打包下载（已选 {0}）", selected.size)));
     batchBtn.disabled = zipBusy || selected.size === 0 ? true : null;
-    batchBtn.title = selected.size ? '勾选的 ' + selected.size + ' 份产物打包为 ZIP（轮次/任务/仓库目录结构，同路径多版本物理去重）' : '先勾选需要打包的产物';
+    batchBtn.title = selected.size ? uiText("勾选的 {0} 份产物打包为 ZIP（轮次/任务/仓库目录结构，同路径多版本物理去重）", selected.size) : uiText('先勾选需要打包的产物');
   }
 
   /** 各组全选框状态同步（仅统计各自组当前可勾选条目，一期 updateMasterCbs 口径） */
@@ -993,8 +993,8 @@ function reqDeliverablesPanel(req, ctx, capHost) {
   function rowBadges(it) {
     const badges = [];
     if (it.sourceType === 'agent-result' && it.version != null) badges.push(badge('v' + it.version, isSuperseded(it) ? 'gray' : 'blue'));
-    if (isSuperseded(it)) badges.push(badge('被取代', 'gray'));
-    if (it.overwrittenBy != null) badges.push(badge('字节已被 v' + it.overwrittenBy + ' 覆盖', 'amber'));
+    if (isSuperseded(it)) badges.push(badge(uiText('被取代'), 'gray'));
+    if (it.overwrittenBy != null) badges.push(badge(uiText("字节已被 v{0} 覆盖", it.overwrittenBy), 'amber'));
     badges.push(badge(dlvSourceLabel(it.sourceType), it.sourceType === 'repo-commit' ? 'green' : it.sourceType === 'task-attachment' ? 'cyan' : 'blue'));
     return badges;
   }
@@ -1002,8 +1002,8 @@ function reqDeliverablesPanel(req, ctx, capHost) {
   /** 行 tooltip（sourceRef + 子任务/仓库信息，一期 nameCell/sourceCell 口径） */
   function rowTitle(it) {
     return it.sourceRef + (it.sourceType === 'repo-commit' && it.repo
-      ? '\n仓库：' + it.repo.repoName + '\n提交：' + it.repo.commitSha + '\n路径：' + it.repo.path + (it.repo.mrLocalId ? '\nMR：#' + it.repo.mrLocalId : '')
-      : it.subTaskTitle ? '\n子任务：' + it.subTaskTitle : '\n主任务交付');
+      ? uiText("\n仓库：{0}\n提交：{1}\n路径：{2}{3}", it.repo.repoName, it.repo.commitSha, it.repo.path, (it.repo.mrLocalId ? '\nMR：#' + it.repo.mrLocalId : ''))
+      : it.subTaskTitle ? uiText("\n子任务：{0}", it.subTaskTitle) : uiText('\n主任务交付'));
   }
 
   /** 纵向紧凑文件行（AC6，取代 1728 P2-C3 表格形态；勾选/名称/大小/时间/操作数据语义逐项保留）：
@@ -1016,8 +1016,8 @@ function reqDeliverablesPanel(req, ctx, capHost) {
         type: 'checkbox', class: 'dlv3-pick', 'data-dlv-pick': it.itemKey,
         checked: selected.has(it.itemKey) ? '' : null,
         disabled: it.downloadable ? null : true,
-        title: it.downloadable ? '勾选加入批量打包' : '超过 20MiB 单份上限，不可勾选（打包时将跳过）',
-        'aria-label': '选择文件',
+        title: it.downloadable ? uiText('勾选加入批量打包') : uiText('超过 20MiB 单份上限，不可勾选（打包时将跳过）'),
+        'aria-label': uiText('选择文件'),
         onchange: e => {
           if (e.target.checked) selected.add(it.itemKey); else selected.delete(it.itemKey);
           updateBatchBtn(); updateMasterCbs();
@@ -1033,14 +1033,14 @@ function reqDeliverablesPanel(req, ctx, capHost) {
       h('div', { class: 'dlv3-sub' }, fmtDlvBytes(it.size) + '　·　' + dlvTime(it.lastModified))));
     const acts = [];
     if (it.previewable) {
-      acts.push(h('button', { type: 'button', class: 'dlv3-preview', title: '在线预览（Markdown 宽屏/文本/图片）', onclick: () => openPreview(it) }, '预览'));
+      acts.push(h('button', { type: 'button', class: 'dlv3-preview', title: uiText('在线预览（Markdown 宽屏/文本/图片）'), onclick: () => openPreview(it) }, uiText('预览')));
     } else if (it.downloadable) {
-      acts.push(h('span', { class: 'dlv3-bigfile', title: '超过在线预览上限（文本 2MiB / 图片 8MiB），不内联渲染' }, '大文件，请下载'));
+      acts.push(h('span', { class: 'dlv3-bigfile', title: uiText('超过在线预览上限（文本 2MiB / 图片 8MiB），不内联渲染') }, uiText('大文件，请下载')));
     }
     if (it.downloadable) {
-      acts.push(h('button', { type: 'button', class: 'dlv3-dl', title: '单文件下载（attachment）', 'aria-label': '下载 ' + (it.name || ''), onclick: () => downloadOne(it) }, icon('hd-download', 16)));
+      acts.push(h('button', { type: 'button', class: 'dlv3-dl', title: uiText('单文件下载（attachment）'), 'aria-label': uiText("下载 {0}", (it.name || '')), onclick: () => downloadOne(it) }, icon('hd-download', 16)));
     } else {
-      acts.push(badge('超 20MiB 上限', 'red'));
+      acts.push(badge(uiText('超 20MiB 上限'), 'red'));
     }
     nodes.push(h('span', { class: 'dlv3-actions' }, ...acts));
     return h('div', { class: 'dlv3-file', 'data-dlv-file': it.itemKey }, ...nodes);
@@ -1059,14 +1059,14 @@ function reqDeliverablesPanel(req, ctx, capHost) {
           badge(meta.label, meta.tone),
           badge(dlvSourceLabel(it.sourceType), 'gray'),
           it.version != null ? badge('v' + it.version, 'gray') : null),
-        h('div', { style: 'font-size:12px;color:var(--ink-2);line-height:1.6;margin-top:2px' }, it.availabilityReason || '来源状态异常')),
+        h('div', { style: 'font-size:12px;color:var(--ink-2);line-height:1.6;margin-top:2px' }, it.availabilityReason || uiText('来源状态异常'))),
       it.retryable
         ? h('button', {
           class: 'btn sm', type: 'button', disabled: busy ? true : null,
-          title: busy ? '正在重试' : '重新核验该条目来源（不影响其他条目）',
+          title: busy ? uiText('正在重试') : uiText('重新核验该条目来源（不影响其他条目）'),
           onclick: () => retryItem(it),
-        }, busy ? spinner() : icon('hd-refresh', 14), busy ? '重试中…' : '重试')
-        : h('span', { class: 'dim', style: 'font-size:11.5px;flex:none;margin-top:4px' }, '不可重试'));
+        }, busy ? spinner() : icon('hd-refresh', 14), busy ? uiText('重试中…') : uiText('重试'))
+        : h('span', { class: 'dim', style: 'font-size:11.5px;flex:none;margin-top:4px' }, uiText('不可重试')));
   }
 
   /** ok 行组内排序（dlvSortGroupRows 保留）+ 状态行列于 ok 行之后；无表格/无横向滚动（AC9） */
@@ -1081,7 +1081,7 @@ function reqDeliverablesPanel(req, ctx, capHost) {
   function masterCb(rows, host) {
     if (!selectMode) return null;
     const cb = h('input', {
-      type: 'checkbox', class: 'dlv3-pick', title: '全选本组当前可下载的产物', 'aria-label': '全选本组',
+      type: 'checkbox', class: 'dlv3-pick', title: uiText('全选本组当前可下载的产物'), 'aria-label': uiText('全选本组'),
       onchange: e => {
         const downloadable = rows().filter(it => it.downloadable);
         if (e.target.checked) downloadable.forEach(it => selected.add(it.itemKey));
@@ -1112,7 +1112,7 @@ function reqDeliverablesPanel(req, ctx, capHost) {
         if (historyOpen.has(key)) historyOpen.delete(key); else historyOpen.add(key);
         draw();
       },
-    }, icon(open ? 'hd-chevron-up' : 'hd-chevron', 14), '历史版本（' + items.length + '）');
+    }, icon(open ? 'hd-chevron-up' : 'hd-chevron', 14), uiText("历史版本（{0}）", items.length));
     if (!open) return h('div', null, head);
     const okRows = items.filter(it => it.availability === 'ok');
     const statusRows = items.filter(it => it.availability !== 'ok');
@@ -1126,20 +1126,20 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     actionsPlaced = true;
     selectBtn = h('button', {
       type: 'button',
-      title: selectMode ? '退出选择模式（清空勾选）' : '进入选择模式（勾选框出现）',
+      title: selectMode ? uiText('退出选择模式（清空勾选）') : uiText('进入选择模式（勾选框出现）'),
       onclick: () => {
         selectMode = !selectMode;
         if (!selectMode) selected.clear();   // TL 裁定⑤：退出即清空勾选（与切轮清勾选纪律一致）
         draw();
       },
-    }, selectMode ? '取消' : '选择');
-    batchBtn = h('button', { type: 'button', onclick: () => downloadZip(true) }, icon('hd-download', 16), '打包下载（已选 0）');
+    }, selectMode ? uiText('取消') : uiText('选择'));
+    batchBtn = h('button', { type: 'button', onclick: () => downloadZip(true) }, icon('hd-download', 16), uiText('打包下载（已选 0）'));
     const viewZipCount = dlvZipViewItems(dto, stageSel).length;
     const allBtn = h('button', {
       type: 'button', disabled: zipBusy || viewZipCount === 0 ? true : null,
-      title: '当前筛选视图（轮次×任务阶段）全部可用产物打包为 ZIP（含历史版本，服务端流式打包，同路径多版本物理去重）',
+      title: uiText('当前筛选视图（轮次×任务阶段）全部可用产物打包为 ZIP（含历史版本，服务端流式打包，同路径多版本物理去重）'),
       onclick: () => downloadZip(false),
-    }, icon('hd-folder', 16), zipBusy ? '打包中…' : '全部打包');
+    }, icon('hd-folder', 16), zipBusy ? uiText('打包中…') : uiText('全部打包'));
     return [selectBtn, batchBtn, allBtn];
   }
 
@@ -1155,8 +1155,8 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     const mcb = masterCb(() => okRows, bodyHost);
     if (mcb) headKids.push(mcb);
     headKids.push(
-      h('h3', null, '交付文件'),
-      h('span', { class: 'dlv3-count' }, dlvGroupCount(items) + ' 份'),
+      h('h3', null, uiText('交付文件')),
+      h('span', { class: 'dlv3-count' }, uiText("{0} 份", dlvGroupCount(items))),
       h('span', { class: 'dlv3-push' }),
       h('span', { class: 'dlv3-actions' }, ...sectionActions()));
     const head = h('div', { class: 'dlv3-sectionhead' }, ...headKids);
@@ -1175,7 +1175,7 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     const open = expandedGroups.has(key);
     const chev = h('button', {
       type: 'button', class: 'dlv3-chev', 'aria-expanded': String(open),
-      title: open ? '收起本组文件列表' : '展开本组文件列表',
+      title: open ? uiText('收起本组文件列表') : uiText('展开本组文件列表'),
       onclick: () => {
         if (expandedGroups.has(key)) expandedGroups.delete(key); else expandedGroups.add(key);
         draw();
@@ -1191,7 +1191,7 @@ function reqDeliverablesPanel(req, ctx, capHost) {
       具体阶段视图无文件节时在此首置选择/打包动作 */
   function groupsHead(label, count, rk) {
     const btn = h('button', {
-      type: 'button', title: '展开/收起本轮全部组文件列表（不影响文件数）',
+      type: 'button', title: uiText('展开/收起本轮全部组文件列表（不影响文件数）'),
       onclick: () => {
         const keys = viewGroupKeys.filter(k => k.indexOf(rk + ':') === 0);
         const anyCollapsed = keys.some(k => !expandedGroups.has(k));
@@ -1200,11 +1200,11 @@ function reqDeliverablesPanel(req, ctx, capHost) {
         }
         draw();
       },
-    }, icon('hd-chevron', 16), '全部展开');
+    }, icon('hd-chevron', 16), uiText('全部展开'));
     expandBtns.push({ btn, rk });
     return h('div', { class: 'dlv3-sectionhead' },
       h('h3', null, label),
-      h('span', { class: 'dlv3-count' }, count + ' 份'),
+      h('span', { class: 'dlv3-count' }, uiText("{0} 份", count)),
       h('span', { class: 'dlv3-push' }),
       h('span', { class: 'dlv3-actions' }, ...sectionActions(), btn));
   }
@@ -1223,17 +1223,17 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     const title = dlvHeroTitle(req, td, mt);
     const kids = [];
     kids.push(h('div', { class: 'dlv3-eyebrow' },
-      h('span', { class: 'dlv3-status tone-' + dlvMainStatusTone(mt.status) }, mt.statusLabel || mt.status || '未知'),
-      h('span', null, '主任务'),
+      h('span', { class: 'dlv3-status tone-' + dlvMainStatusTone(mt.status) }, HDLocale.label(mt.statusLabel) || mt.status || uiText('未知')),
+      h('span', null, uiText('主任务')),
       r ? badge('v' + r.version, 'blue') : null,
-      badge(fileCount + ' 份', 'blue'),
+      badge(uiText("{0} 份", fileCount), 'blue'),
       h('span', { class: 'dlv3-push' },
-        (mt.assigneeName || '未知') + (mt.assigneeRole ? '（' + mt.assigneeRole + '）' : '') +
-        (r ? ' 提交于 ' + dlvTime(r.submittedAt) : ''))));
-    kids.push(h('h2', { class: 'dlv3-h2', title: title || mt.taskId }, title || '主任务交付'));
+        (mt.assigneeName || uiText('未知')) + (mt.assigneeRole ? '（' + mt.assigneeRole + '）' : '') +
+        (r ? uiText(" 提交于 {0}", dlvTime(r.submittedAt)) : ''))));
+    kids.push(h('h2', { class: 'dlv3-h2', title: title || mt.taskId }, title || uiText('主任务交付')));
     if (!r) {
       // P2-M1：主任务尚未提交顶层 Result（不虚构总结/指标/原文入口）
-      kids.push(h('div', { class: 'dlv3-lead' }, '主任务尚未提交交付结果'));
+      kids.push(h('div', { class: 'dlv3-lead' }, uiText('主任务尚未提交交付结果')));
       return h('div', { 'data-dlv-main-card': '1', class: 'dlv3-card dlv3-hero' }, ...kids);
     }
     if (lead) kids.push(h('p', { class: 'dlv3-lead' }, lead));
@@ -1247,20 +1247,20 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     const risk = mx.risks[0] || (r.issues ? String(r.issues) : null);
     if (risk) {
       kids.push(h('div', { class: 'dlv3-warn', 'data-dlv-warn': '1' },
-        icon('hd-warning', 16), h('span', null, h('b', null, '风险提示：'), risk)));
+        icon('hd-warning', 16), h('span', null, h('b', null, uiText('风险提示：')), risk)));
     }
     const tlBtn = h('button', {
       type: 'button', class: 'dlv3-summary', 'aria-expanded': String(tlOpen),
       onclick: () => { tlOpen = !tlOpen; draw(); },
-    }, icon('hd-chevron', 15), '查看 TL 总结原文');
+    }, icon('hd-chevron', 15), uiText('查看 TL 总结原文'));
     kids.push(h('div', { class: 'dlv3-details' }, tlBtn,
-      tlOpen ? h('div', { class: 'dlv3-full' }, summary || '交付总结为空') : null));
+      tlOpen ? h('div', { class: 'dlv3-full' }, summary || uiText('交付总结为空')) : null));
     return h('div', { 'data-dlv-main-card': '1', class: 'dlv3-card dlv3-hero' }, ...kids);
   }
 
   /** 主任务组空态文案（P2-M3 两种，不虚构不补位） */
   function mainEmptyText(td) {
-    return td.mainTask && td.mainTask.result ? '主任务交付未附带文件' : '主任务暂无直接提交文件';
+    return td.mainTask && td.mainTask.result ? uiText('主任务交付未附带文件') : uiText('主任务暂无直接提交文件');
   }
 
   /** 子任务组（P2-C1 卡头：原标题/Agent/状态/文件数 + tooltip 可复算证据；卡头恒可见；
@@ -1276,12 +1276,12 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     const mcb = masterCb(() => okRows, bodyHost);
     if (mcb) headKids.push(mcb);
     headKids.push(
-      h('strong', { title: sub.subTaskId + '\n阶段：' + (sub.stageLabel || sub.stage) + '\n阶段来源：' + dlvStageSourceLabel(sub.stageSource) }, sub.title || sub.subTaskId),
-      badge(sub.statusLabel || sub.status || '未知', dlvSubStatusTone(sub.status)),
-      h('span', { class: 'dlv3-compact' }, 'Agent：' + (sub.assigneeName || '未知')),
-      h('span', { class: 'dlv3-count' }, dlvGroupCount(items) + ' 份'));
+      h('strong', { title: uiText("{0}\n阶段：{1}\n阶段来源：{2}", sub.subTaskId, (HDLocale.label(sub.stageLabel) || sub.stage), dlvStageSourceLabel(sub.stageSource)) }, sub.title || sub.subTaskId),
+      badge(HDLocale.label(sub.statusLabel) || sub.status || uiText('未知'), dlvSubStatusTone(sub.status)),
+      h('span', { class: 'dlv3-compact' }, 'Agent：' + (sub.assigneeName || uiText('未知'))),
+      h('span', { class: 'dlv3-count' }, uiText("{0} 份", dlvGroupCount(items))));
     if (okRows.length || statusRows.length) bodyHost.append(...fileRows(okRows, statusRows));
-    else bodyHost.append(h('div', { class: 'dlv3-empty' }, '暂无交付文件'));
+    else bodyHost.append(h('div', { class: 'dlv3-empty' }, uiText('暂无交付文件')));
     const hist = historyFold(rk, 'sub:' + sub.subTaskId, history);
     if (hist) bodyHost.append(hist);
     return groupCard(key, headKids, [bodyHost], { 'data-dlv-sub-group': sub.subTaskId });
@@ -1298,11 +1298,11 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     const mcb = masterCb(() => okRows, bodyHost);
     if (mcb) headKids.push(mcb);
     headKids.push(
-      h('strong', null, '仓库交付文件'),
-      badge('仓库', 'green'),
-      h('span', { class: 'dlv3-count' }, dlvGroupCount(items) + ' 份'));
+      h('strong', null, uiText('仓库交付文件')),
+      badge(uiText('仓库'), 'green'),
+      h('span', { class: 'dlv3-count' }, uiText("{0} 份", dlvGroupCount(items))));
     if (okRows.length || statusRows.length) bodyHost.append(...fileRows(okRows, statusRows));
-    else bodyHost.append(h('div', { class: 'dlv3-empty' }, '暂无仓库交付文件'));
+    else bodyHost.append(h('div', { class: 'dlv3-empty' }, uiText('暂无仓库交付文件')));
     return groupCard(key, headKids, [bodyHost], { 'data-dlv-repo-group': '1' });
   }
 
@@ -1311,21 +1311,21 @@ function reqDeliverablesPanel(req, ctx, capHost) {
   function unattributedGroup(items, rk) {
     const key = rk + ':unattributed';
     const headKids = [
-      h('strong', null, '待核实'),
-      badge(items.length + ' 份待核实', 'amber'),
-      h('span', { class: 'dlv3-compact' }, '文件引用指向本轮任务之外的文件空间，无法确认归属')];
+      h('strong', null, uiText('待核实')),
+      badge(uiText("{0} 份待核实", items.length), 'amber'),
+      h('span', { class: 'dlv3-compact' }, uiText('文件引用指向本轮任务之外的文件空间，无法确认归属'))];
     return groupCard(key, headKids, items.map(statusRow), { 'data-dlv-unattributed-group': '1' });
   }
 
   /** 非 ok 轮分区降级文案（P2-N4：一期文案逐字保留，移除关联跳转按钮） */
   function roundStateText(td) {
     return {
-      solo: '单兵轮无任务附件空间：结果正文与截图见「Agent 执行记录」',
-      'no-task': '本轮尚未派发，暂无产物',
-      'no-final-result': '本轮尚未提交任何结果，暂无产物；执行进度见「Agent 执行记录」',
-      empty: '本轮结果未附带产物',
-      unavailable: '产物暂不可用（上游服务异常）',
-    }[td.state] || '产物暂不可用（上游服务异常）';
+      solo: uiText('单兵轮无任务附件空间：结果正文与截图见「Agent 执行记录」'),
+      'no-task': uiText('本轮尚未派发，暂无产物'),
+      'no-final-result': uiText('本轮尚未提交任何结果，暂无产物；执行进度见「Agent 执行记录」'),
+      empty: uiText('本轮结果未附带产物'),
+      unavailable: uiText('产物暂不可用（上游服务异常）'),
+    }[td.state] || uiText('产物暂不可用（上游服务异常）');
   }
 
   /** 单轮分区内容（按 stageSel 应用 M4/G2/G5；组结构来自 taskData，items 为空也渲染组级空态）：
@@ -1350,7 +1350,7 @@ function reqDeliverablesPanel(req, ctx, capHost) {
       nodes.push(mainFilesSection(td, g.main, rk));
       if (g.subs.length || g.repo.length || g.unattributed.length) {
         const groupCount = g.subs.reduce((n, s) => n + dlvGroupCount(s.items), 0) + dlvGroupCount(g.repo);
-        nodes.push(groupsHead('子任务与仓库文件', groupCount, rk));
+        nodes.push(groupsHead(uiText('子任务与仓库文件'), groupCount, rk));
         // P2-G2 子任务组：全部子任务（含 0 文件），createdAt 升序；同名/同 Agent 按 ID 分别成组（P2-G1）
         for (const { sub, items } of g.subs) nodes.push(subGroup(sub, items, rk));
         // TL 裁定④：仓库独立组（子任务组后）→ 待核实恒最后（P2-G7）
@@ -1363,12 +1363,12 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     const subs = g.subs.filter(x => x.sub.stage === stageSel);
     if (!subs.length) {
       const label = stageUnion().get(stageSel) || stageSel;
-      const where = isAllMode ? (td.roundNo == null ? '历史执行（无轮次记录）' : '第 ' + td.roundNo + ' 轮') : '当前轮';
-      return [h('div', { class: 'dlv3-stateline' }, where + '没有「' + label + '」阶段的子任务')];
+      const where = isAllMode ? (td.roundNo == null ? uiText('历史执行（无轮次记录）') : uiText("第 {0} 轮", td.roundNo)) : uiText('当前轮');
+      return [h('div', { class: 'dlv3-stateline' }, uiText("{0}没有「{1}」阶段的子任务", where, label))];
     }
     const label = stageUnion().get(stageSel) || stageSel;
     const count = subs.reduce((n, x) => n + dlvGroupCount(x.items), 0);
-    return [groupsHead(label + '阶段', count, rk)].concat(subs.map(x => subGroup(x.sub, x.items, rk)));
+    return [groupsHead(uiText("{0}阶段", label), count, rk)].concat(subs.map(x => subGroup(x.sub, x.items, rk)));
   }
 
   /** 工具条 + 分区（state:'ok' 时渲染；筛选纯前端内存计算，P2-F5 交集）：
@@ -1387,17 +1387,17 @@ function reqDeliverablesPanel(req, ctx, capHost) {
         draw();
       },
     });
-    roundSelect.setAttribute('aria-label', '按轮次筛选');
+    roundSelect.setAttribute('aria-label', uiText('按轮次筛选'));
     const stageSelect = select({
       id: 'dlv-stage-select', value: stageSel, options: dlvStageOptions(union),
       onChange: v => { stageSel = v; draw(); },   // 切阶段不改轮次选择、不清勾选（P2-F5）
     });
-    stageSelect.setAttribute('aria-label', '按任务阶段筛选');
+    stageSelect.setAttribute('aria-label', uiText('按任务阶段筛选'));
     const toolbar = h('div', { class: 'dlv3-toolbar' },
-      h('h1', { class: 'dlv3-title' }, '交付成果'),
+      h('h1', { class: 'dlv3-title' }, uiText('交付成果')),
       h('div', { class: 'dlv3-filters' },
-        h('label', { class: 'dlv3-filter' }, h('span', { class: 'dlv3-filter-label' }, '轮次'), roundSelect, icon('hd-chevron', 14)),
-        h('label', { class: 'dlv3-filter' }, h('span', { class: 'dlv3-filter-label' }, '任务阶段'), stageSelect, icon('hd-chevron', 14))));
+        h('label', { class: 'dlv3-filter' }, h('span', { class: 'dlv3-filter-label' }, uiText('轮次')), roundSelect, icon('hd-chevron', 14)),
+        h('label', { class: 'dlv3-filter' }, h('span', { class: 'dlv3-filter-label' }, uiText('任务阶段')), stageSelect, icon('hd-chevron', 14))));
     // 降级标注（degraded 逐条 amber）+ 截断提示（一期保留）
     const notes = [];
     for (const d of (Array.isArray(dto.degraded) ? dto.degraded : [])) {
@@ -1405,7 +1405,7 @@ function reqDeliverablesPanel(req, ctx, capHost) {
         h('span', { style: 'display:inline-flex;line-height:0;flex:none;margin-top:2px' }, icon('hd-warning', 14)), d));
     }
     if (dto.truncated) {
-      notes.push(h('div', { class: 'dlv3-degraded' }, '产物过多，仅展示前 ' + DLV_AGG_MAX_ITEMS + ' 份'));
+      notes.push(h('div', { class: 'dlv3-degraded' }, uiText("产物过多，仅展示前 {0} 份", DLV_AGG_MAX_ITEMS)));
     }
     masterCbs.length = 0;
     viewGroupKeys.length = 0;
@@ -1423,26 +1423,26 @@ function reqDeliverablesPanel(req, ctx, capHost) {
         partitions.every(td => !(td.subTasks || []).some(s => s.stage === stageSel));
       if (noneEverywhere) {
         sections.push(h('div', { class: 'dlv3-stateline' },
-          '没有匹配的交付成果：各轮次均没有「' + stageLabel + '」阶段的子任务'));
+          uiText("没有匹配的交付成果：各轮次均没有「{0}」阶段的子任务", stageLabel)));
       } else {
         for (const td of partitions) {
           const rk = dlvRoundKey(td);
           const pKey = rk + ':partition';
           const pCollapsed = collapsed.has(pKey);
           const r = (req.rounds || []).find(x => Number(x.roundNo) === Number(td.roundNo));
-          const title = td.roundNo == null ? '历史执行（无轮次记录）' : '第 ' + td.roundNo + ' 轮' + ((r && r.channel === 'solo') || td.channel === 'solo' ? ' · 单兵' : '');
+          const title = td.roundNo == null ? uiText('历史执行（无轮次记录）') : uiText("第 {0} 轮{1}", td.roundNo, ((r && r.channel === 'solo') || td.channel === 'solo' ? uiText(' · 单兵') : ''));
           const pCount = dlvGroupCount(dlvRoundViewItems(dlvItemsOfRound(dto, td), td, stageSel));
           const head = h('div', { class: 'dlv3-roundlabel' },
             h('button', {
               type: 'button', class: 'dlv3-chev', 'aria-expanded': String(!pCollapsed),
-              title: pCollapsed ? '展开本轮分区' : '收起本轮分区',
+              title: pCollapsed ? uiText('展开本轮分区') : uiText('收起本轮分区'),
               onclick: () => {
                 if (collapsed.has(pKey)) collapsed.delete(pKey); else collapsed.add(pKey);
                 draw();
               },
             }, icon('hd-chevron', 15)),
             h('span', null, title),
-            badge(pCount + ' 份', 'blue'));
+            badge(uiText("{0} 份", pCount), 'blue'));
           if (pCollapsed) { sections.push(head); continue; }
           sections.push(h('div', null, head, ...partitionContent(td, true)));
         }
@@ -1452,7 +1452,7 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     }
     if (!sections.length) {
       // P2-N3 防御兜底：state=ok 但视图无可渲染组（保持筛选选择，不回退全量）
-      sections.push(h('div', { class: 'dlv3-stateline' }, '没有匹配的交付成果（调整轮次或任务阶段）'));
+      sections.push(h('div', { class: 'dlv3-stateline' }, uiText('没有匹配的交付成果（调整轮次或任务阶段）')));
     }
     return [toolbar, h('div', { class: 'dlv3-context' }, contextText())].concat(notes, sections);
   }
@@ -1461,58 +1461,58 @@ function reqDeliverablesPanel(req, ctx, capHost) {
       降级文案一期逐字保留，关联跳转按钮移除 P2-C7） */
   function stateNodes() {
     if (loading) {
-      return [h('div', { class: 'dim', style: 'font-size:12.5px;padding:4px 0' }, spinner(), ' 产物加载中…')];
+      return [h('div', { class: 'dim', style: 'font-size:12.5px;padding:4px 0' }, spinner(), uiText(' 产物加载中…'))];
     }
     if (error) {
       const st = error.status || 0;
       let text, retryable = true;
-      if (st === 403) { text = '无权限查看该需求交付产物（请联系管理员开通项目权限）'; retryable = false; }
-      else if (st === 404) { text = '需求或轮次不存在（请重新选择轮次）'; retryable = false; }
-      else if (st === 400) { text = '轮次参数无效（请重新选择轮次）'; retryable = false; }
-      else if (st >= 500) { text = '产物聚合失败，请重试'; }
-      else { text = error.message || '产物加载失败'; }
+      if (st === 403) { text = uiText('无权限查看该需求交付产物（请联系管理员开通项目权限）'); retryable = false; }
+      else if (st === 404) { text = uiText('需求或轮次不存在（请重新选择轮次）'); retryable = false; }
+      else if (st === 400) { text = uiText('轮次参数无效（请重新选择轮次）'); retryable = false; }
+      else if (st >= 500) { text = uiText('产物聚合失败，请重试'); }
+      else { text = error.message || uiText('产物加载失败'); }
       return [h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7;padding:4px 0' }, text,
         retryable ? h('button', {
           class: 'btn sm', type: 'button', style: 'margin-left:8px',
-          disabled: loading ? '' : null, title: '重新加载产物',
+          disabled: loading ? '' : null, title: uiText('重新加载产物'),
           onclick: () => { error = null; ensureLoaded(true); },
-        }, '重试') : null)];
+        }, uiText('重试')) : null)];
     }
-    if (!dto) return [h('div', { class: 'dim', style: 'font-size:12.5px;padding:4px 0' }, spinner(), ' 产物加载中…')];
+    if (!dto) return [h('div', { class: 'dim', style: 'font-size:12.5px;padding:4px 0' }, spinner(), uiText(' 产物加载中…'))];
     const degraded = Array.isArray(dto.degraded) ? dto.degraded : [];
     if (dto.state === 'ok') return okAreaNodes();
     if (dto.state === 'solo') {
       return [h('div', { class: 'dim', style: 'font-size:12.5px;line-height:1.7;padding:4px 0' },
-        degraded[0] || '单兵轮无任务附件空间：结果正文与截图见「Agent 执行记录」')];
+        degraded[0] || uiText('单兵轮无任务附件空间：结果正文与截图见「Agent 执行记录」'))];
     }
     if (dto.state === 'no-final-result') {
       return [h('div', { class: 'dim', style: 'font-size:12.5px;line-height:1.7;padding:4px 0' },
-        degraded[0] || '本轮尚未提交任何结果，暂无产物；执行进度见「Agent 执行记录」')];
+        degraded[0] || uiText('本轮尚未提交任何结果，暂无产物；执行进度见「Agent 执行记录」'))];
     }
     if (dto.state === 'no-task') {
-      return [h('div', { class: 'dim', style: 'font-size:12.5px;padding:4px 0' }, degraded[0] || '本轮尚未派发，暂无产物')];
+      return [h('div', { class: 'dim', style: 'font-size:12.5px;padding:4px 0' }, degraded[0] || uiText('本轮尚未派发，暂无产物'))];
     }
     if (dto.state === 'empty') {
-      return [h('div', { class: 'dim', style: 'font-size:12.5px;padding:4px 0' }, degraded[0] || '本轮结果未附带产物')];
+      return [h('div', { class: 'dim', style: 'font-size:12.5px;padding:4px 0' }, degraded[0] || uiText('本轮结果未附带产物'))];
     }
     // unavailable：上游可预期失败段内降级（恒 200）→ 错误态 + 重试
     return [h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7;padding:4px 0' },
-      degraded.join('；') || '产物暂不可用（上游服务异常）',
+      degraded.join('；') || uiText('产物暂不可用（上游服务异常）'),
       h('button', {
         class: 'btn sm', type: 'button', style: 'margin-left:8px',
-        disabled: loading ? '' : null, title: '重新加载产物',
+        disabled: loading ? '' : null, title: uiText('重新加载产物'),
         onclick: () => ensureLoaded(true),
-      }, '重试'))];
+      }, uiText('重试')))];
   }
 
   /* ---------- 胶囊头 + 展开体绘制（切换仅区块内局部重绘，不调 app.js render()、不重启轮询） ---------- */
 
-  const nameEl = h('span', { style: 'font-weight:600' }, '交付成果');
+  const nameEl = h('span', { style: 'font-weight:600' }, uiText('交付成果'));
   let chev = icon('hd-chevron', 16);
   const cap = h('span', {
     // REQ-2026-1731：胶囊头稳定 id（并入胶囊行后供测试/深链定位；additive，不影响交互）
     id: 'req-deliverables-capsule', style: 'white-space:nowrap',
-    role: 'button', tabindex: '0', 'aria-expanded': 'false', title: '展开/收起交付成果',
+    role: 'button', tabindex: '0', 'aria-expanded': 'false', title: uiText('展开/收起交付成果'),
     onclick: toggle,
     onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } },
   }, icon('hd-folder', 16), nameEl, badgeHost, chev);
@@ -1529,9 +1529,9 @@ function reqDeliverablesPanel(req, ctx, capHost) {
     const btn = h('button', {
       type: 'button', class: 'dlv3-summary', 'aria-expanded': String(noteOpen),
       onclick: () => { noteOpen = !noteOpen; draw(); },
-    }, icon('hd-chevron', 15), '来源说明');
+    }, icon('hd-chevron', 15), uiText('来源说明'));
     return h('div', { class: 'dlv3-note' }, btn,
-      noteOpen ? h('p', null, '任务结果=AC 主/子任务 Result 引用（含历史版本）；任务附件=任务空间 attachments/；仓库提交=本需求 MR 合入提交中的交付文档。用户上传的需求附件见「设计资料」卡片') : null);
+      noteOpen ? h('p', null, uiText('任务结果=AC 主/子任务 Result 引用（含历史版本）；任务附件=任务空间 attachments/；仓库提交=本需求 MR 合入提交中的交付文档。用户上传的需求附件见「设计资料」卡片')) : null);
   }
 
   function draw() {
@@ -1566,7 +1566,7 @@ function reqDeliverablesPanel(req, ctx, capHost) {
         const keys = viewGroupKeys.filter(k => k.indexOf(rk + ':') === 0);
         const anyCollapsed = keys.some(k => !expandedGroups.has(k));
         btn.disabled = keys.length === 0 ? true : null;
-        btn.replaceChildren(icon(anyCollapsed ? 'hd-chevron' : 'hd-chevron-up', 16), anyCollapsed ? '全部展开' : '全部收起');
+        btn.replaceChildren(icon(anyCollapsed ? 'hd-chevron' : 'hd-chevron-up', 16), anyCollapsed ? uiText('全部展开') : uiText('全部收起'));
       }
       // REQ-2026-1757（四期 additive）：列表态两处阅读入口注入（文件行「阅读」+ 工具条「阅读区」）；
       // 既有 DOM 与次序逐字节不变（仅 insertBefore/append 新节点，TL 裁定④）；typeof 守卫缺失时零注入。

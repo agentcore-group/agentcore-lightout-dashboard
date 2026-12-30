@@ -48,14 +48,14 @@ function e02CountText(n) {
 }
 
 /** 文本字段：null/空串 → 「暂无」；有值原样字符串化 */
-function e02Text(v) { return (v == null || v === '') ? '暂无' : String(v); }
+function e02Text(v) { return (v == null || v === '') ? uiText('暂无') : String(v); }
 
 /** 数值归一：仅有限数值保留，其余 → null（不造数、不把缺失记 0） */
 function e02NumOrNull(v) { return (typeof v === 'number' && Number.isFinite(v)) ? v : null; }
 
 /** ISO 时间 → 展示文本（fmtEvtTime 同款；缺失/解析失败 → 「未知」） */
 function e02TimeText(iso) {
-  if (!iso) return '未知';
+  if (!iso) return uiText('未知');
   return (typeof fmtEvtTime === 'function') ? fmtEvtTime(iso) : String(iso);
 }
 
@@ -63,25 +63,25 @@ function e02TimeText(iso) {
 
 const E02_MISSING_META = {
   truncated: {
-    label: '统计不完整', tone: 'amber',
-    text: '统计不完整：响应体达上限被截断，以下仅为已归集部分；缺失值以「—」显示，不记 0。',
+    label: uiText('统计不完整'), tone: 'amber',
+    text: uiText('统计不完整：响应体达上限被截断，以下仅为已归集部分；缺失值以「—」显示，不记 0。'),
   },
   forbidden: {
-    label: '无权限', tone: 'red',
-    text: '无权限：当前账号没有本产线执行统计的查看权限，数据不可见（权限与项目隔离沿用现有实现）。',
+    label: uiText('无权限'), tone: 'red',
+    text: uiText('无权限：当前账号没有本产线执行统计的查看权限，数据不可见（权限与项目隔离沿用现有实现）。'),
   },
   not_collected: {
-    label: '未采集', tone: 'gray',
-    text: '未采集：该需求尚未归集执行统计，可点击「按需求补算」发起归集（幂等，不重复计数）。',
+    label: uiText('未采集'), tone: 'gray',
+    text: uiText('未采集：该需求尚未归集执行统计，可点击「按需求补算」发起归集（幂等，不重复计数）。'),
   },
 };
 
 /** 归集状态 → 徽标（collection.state 冻结枚举；未知形状回落未采集，不造数） */
 const E02_COLLECTION_META = {
-  completed: { label: '已归集', tone: 'green' },
-  running: { label: '归集中', tone: 'cyan' },
-  failed: { label: '归集失败', tone: 'red' },
-  not_collected: { label: '未采集', tone: 'gray' },
+  completed: { label: uiText('已归集'), tone: 'green' },
+  running: { label: uiText('归集中'), tone: 'cyan' },
+  failed: { label: uiText('归集失败'), tone: 'red' },
+  not_collected: { label: uiText('未采集'), tone: 'gray' },
 };
 
 /** 三态横幅（每种情形独立渲染，data-e02-missing 供页面分别断言） */
@@ -115,7 +115,7 @@ function e02StatsDisplay(dto) {
     const unknown = !r.role || r.role === 'unknown';
     return {
       role: r.role || 'unknown',
-      roleLabel: unknown ? '未知' : (r.roleLabel || r.role),
+      roleLabel: unknown ? uiText('未知') : (r.roleLabel || r.role),
       unknown,
       activeMs: e02NumOrNull(r.activeMs),
       tokenTotal: e02NumOrNull(r.tokenTotal),
@@ -172,7 +172,7 @@ function e02TableRows(model) {
     });
     r.instances.forEach(inst => rows.push({
       kind: 'instance', role: r.role, roleLabel: r.roleLabel,
-      label: inst.displayName || inst.agentId || '未知实例',
+      label: inst.displayName || inst.agentId || uiText('未知实例'),
       agentId: inst.agentId, displayName: inst.displayName, boundaryKind: inst.boundaryKind,
       activeMs: inst.activeMs, tokenTotal: inst.tokenTotal, attemptCount: inst.attemptCount,
       missingReason: inst.missingReason, segments: inst.segments,
@@ -191,21 +191,21 @@ function e02BoundaryBadge(kind) {
 function e02AggTable(model, onInstance) {
   return table({
     cols: [
-      { label: '角色 / 实例' },
-      { label: '归属边界', w: '110px' },
-      { label: '活跃时长（区间并集）', w: '160px' },
-      { label: 'Token 用量', w: '110px' },
-      { label: '尝试数', w: '80px' },
+      { label: uiText('角色 / 实例') },
+      { label: uiText('归属边界'), w: '110px' },
+      { label: uiText('活跃时长（区间并集）'), w: '160px' },
+      { label: uiText('Token 用量'), w: '110px' },
+      { label: uiText('尝试数'), w: '80px' },
     ],
     rows: e02TableRows(model),
-    empty: '暂无角色聚合数据',
+    empty: uiText('暂无角色聚合数据'),
     onRow: r => { if (r.kind === 'instance' && typeof onInstance === 'function') onInstance(r); },
     render: r => {
       const isRole = r.kind === 'role';
       const nameCell = isRole
         ? h('span', { style: 'display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap' },
             h('b', null, r.label),
-            r.unknown ? h('span', { class: 'dim', style: 'font-size:11.5px' }, '（无法归属，单列对账）') : null)
+            r.unknown ? h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('（无法归属，单列对账）')) : null)
         : h('span', { style: 'display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding-left:18px' },
             h('span', { class: 'dim' }, '└'),
             h('span', null, r.label),
@@ -214,7 +214,7 @@ function e02AggTable(model, onInstance) {
         nameCell,
         isRole ? h('span', { class: 'dim' }, '—') : e02BoundaryBadge(r.boundaryKind),
         h('span', { class: 'mono' }, e02MsText(r.activeMs)),
-        h('span', { class: 'mono', title: r.tokenTotal == null ? '缺失（—）' : '精确值：' + r.tokenTotal },
+        h('span', { class: 'mono', title: r.tokenTotal == null ? uiText('缺失（—）') : uiText("精确值：{0}", r.tokenTotal) },
           e02TokenText(r.tokenTotal)),
         h('span', { class: 'mono' }, e02CountText(r.attemptCount)),
       ];
@@ -242,10 +242,10 @@ function e02DurNode(ms, note) {
 function e02TotalsRows(model) {
   const t = model.totals;
   return h('div', { style: 'display:flex;flex-direction:column;gap:2px', 'data-e02-totals': '1' },
-    e02Row('需求数（去重）', e02Txt(e02CountText(t.requirementCount), true)),
-    e02Row('执行尝试数', e02Txt(e02CountText(t.attemptCount), true)),
-    e02Row('活跃时长（并集）', e02DurNode(t.activeMs, '（角色区间并集：重叠不重复累加、间隙不计入）')),
-    e02Row('Token 总量', h('span', { class: 'mono', title: t.tokenTotal == null ? '缺失（—）' : '精确值：' + t.tokenTotal },
+    e02Row(uiText('需求数（去重）'), e02Txt(e02CountText(t.requirementCount), true)),
+    e02Row(uiText('执行尝试数'), e02Txt(e02CountText(t.attemptCount), true)),
+    e02Row(uiText('活跃时长（并集）'), e02DurNode(t.activeMs, uiText('（角色区间并集：重叠不重复累加、间隙不计入）'))),
+    e02Row(uiText('Token 总量'), h('span', { class: 'mono', title: t.tokenTotal == null ? uiText('缺失（—）') : uiText("精确值：{0}", t.tokenTotal) },
       e02TokenText(t.tokenTotal))));
 }
 
@@ -254,39 +254,39 @@ function e02CollectionRows(model) {
   const col = model.collection;
   const meta = E02_COLLECTION_META[col.state] || E02_COLLECTION_META.not_collected;
   const win = model.window;
-  const winText = win ? (e02TimeText(win.startAt) + ' → ' + e02TimeText(win.endAt)) : '暂无';
+  const winText = win ? (e02TimeText(win.startAt) + ' → ' + e02TimeText(win.endAt)) : uiText('暂无');
   return h('div', { style: 'display:flex;flex-direction:column;gap:2px', 'data-e02-collection': '1' },
-    e02Row('归集状态', badge(meta.label, meta.tone)),
-    e02Row('计算版本', e02Txt(model.computeVersion == null ? '—' : 'v' + model.computeVersion, true)),
-    e02Row('采集时间', e02Txt(model.collectedAt ? e02TimeText(model.collectedAt) : '暂无')),
-    e02Row('采集窗口', e02Txt(winText)),
-    e02Row('重试次数', e02Txt(e02CountText(col.retryCount), true)),
-    e02Row('最近失败原因', e02Txt(col.lastError || '暂无')),
-    col.truncated ? e02Row('截断标记', badge('统计不完整', 'amber')) : null);
+    e02Row(uiText('归集状态'), badge(meta.label, meta.tone)),
+    e02Row(uiText('计算版本'), e02Txt(model.computeVersion == null ? '—' : 'v' + model.computeVersion, true)),
+    e02Row(uiText('采集时间'), e02Txt(model.collectedAt ? e02TimeText(model.collectedAt) : uiText('暂无'))),
+    e02Row(uiText('采集窗口'), e02Txt(winText)),
+    e02Row(uiText('重试次数'), e02Txt(e02CountText(col.retryCount), true)),
+    e02Row(uiText('最近失败原因'), e02Txt(col.lastError || uiText('暂无'))),
+    col.truncated ? e02Row(uiText('截断标记'), badge(uiText('统计不完整'), 'amber')) : null);
 }
 
 /** 实例明细（segBody 行式 + boundaryKind 归属段；缺失「未知/暂无/—」不造数） */
 function e02InstanceDetail(inst) {
   const kids = [
-    e02Row('实例 ID', e02Txt(inst.agentId || '未知', true)),
-    e02Row('显示名', e02Txt(inst.displayName || '未知')),
-    e02Row('所属角色', e02Txt(inst.roleLabel || '未知')),
-    e02Row('归属边界', inst.boundaryKind ? e02BoundaryBadge(inst.boundaryKind) : e02Txt('未知')),
-    e02Row('活跃时长', e02DurNode(inst.activeMs, '（角色区间并集：重叠不重复累加、间隙不计入）')),
-    e02Row('Token 用量', h('span', { class: 'mono', title: inst.tokenTotal == null ? '缺失（—）' : '精确值：' + inst.tokenTotal },
+    e02Row(uiText('实例 ID'), e02Txt(inst.agentId || uiText('未知'), true)),
+    e02Row(uiText('显示名'), e02Txt(inst.displayName || uiText('未知'))),
+    e02Row(uiText('所属角色'), e02Txt(inst.roleLabel || uiText('未知'))),
+    e02Row(uiText('归属边界'), inst.boundaryKind ? e02BoundaryBadge(inst.boundaryKind) : e02Txt(uiText('未知'))),
+    e02Row(uiText('活跃时长'), e02DurNode(inst.activeMs, uiText('（角色区间并集：重叠不重复累加、间隙不计入）'))),
+    e02Row(uiText('Token 用量'), h('span', { class: 'mono', title: inst.tokenTotal == null ? uiText('缺失（—）') : uiText("精确值：{0}", inst.tokenTotal) },
       e02TokenText(inst.tokenTotal))),
-    e02Row('尝试数', e02Txt(e02CountText(inst.attemptCount), true)),
-    e02Row('缺失原因', e02Txt(inst.missingReason || '暂无')),
+    e02Row(uiText('尝试数'), e02Txt(e02CountText(inst.attemptCount), true)),
+    e02Row(uiText('缺失原因'), e02Txt(inst.missingReason || uiText('暂无'))),
   ];
   if (inst.segments && inst.segments.length) {
-    kids.push(h('div', { class: 'dim', style: 'font-size:12px;margin-top:6px' }, '角色归属段（来源：执行尝试事实层）'));
+    kids.push(h('div', { class: 'dim', style: 'font-size:12px;margin-top:6px' }, uiText('角色归属段（来源：执行尝试事实层）')));
     inst.segments.forEach((seg, i) => {
       kids.push(h('div', { style: 'border-top:1px dashed var(--line);padding:6px 0' },
         h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px' },
-          h('b', null, '段 #' + (i + 1)),
+          h('b', null, uiText("段 #{0}", (i + 1))),
           e02BoundaryBadge(seg.boundaryKind),
           h('span', { class: 'mono dim' }, e02TimeText(seg.startAt) + ' → ' + e02TimeText(seg.endAt))),
-        e02Row('段活跃时长', e02DurNode(seg.activeMs, null))));
+        e02Row(uiText('段活跃时长'), e02DurNode(seg.activeMs, null))));
     });
   }
   return h('div', { style: 'display:flex;flex-direction:column;gap:2px', 'data-e02-instance-detail': '1' }, kids);
@@ -301,8 +301,8 @@ Views.prodObsStats = async function (pid, embedOpts) {
     try { DB.projects = (await API.listProjects()).projects || []; } catch (e) { /* 落入项目不存在空态 */ }
   }
   const proj = DB.projects.find(p => String(p.id) === String(pid));
-  if (!proj) return emptyState('项目不存在',
-    h('button', { class: 'btn', onclick: () => navigate('/projects') }, '返回产线管理'));
+  if (!proj) return emptyState(uiText('项目不存在'),
+    h('button', { class: 'btn', onclick: () => navigate('/projects') }, uiText('返回产线管理')));
   const projectId = proj.id;
 
   /* ---------- URL 还原（statsReq；宿主 onSync 委托同步，batch 同款范式） ---------- */
@@ -345,17 +345,17 @@ Views.prodObsStats = async function (pid, embedOpts) {
   const totalsHost = h('div');
   const aggHost = h('div', { 'data-e02-agg': '1' });
   const backfillHost = h('div');
-  const bfReqInput = h('input', { class: 'ti', type: 'text', placeholder: '需求编号（可选，空=全部可见需求）',
-    'aria-label': '回填需求编号', style: 'width:220px' });
-  const bfSinceInput = h('input', { class: 'ti', type: 'datetime-local', 'aria-label': '回填起始时间' });
-  const bfUntilInput = h('input', { class: 'ti', type: 'datetime-local', 'aria-label': '回填截止时间' });
+  const bfReqInput = h('input', { class: 'ti', type: 'text', placeholder: uiText('需求编号（可选，空=全部可见需求）'),
+    'aria-label': uiText('回填需求编号'), style: 'width:220px' });
+  const bfSinceInput = h('input', { class: 'ti', type: 'datetime-local', 'aria-label': uiText('回填起始时间') });
+  const bfUntilInput = h('input', { class: 'ti', type: 'datetime-local', 'aria-label': uiText('回填截止时间') });
 
   if (!opts.skipHead) {
     wrap.append(pageHead({
-      crumb: [{ label: '产线管理', path: '/projects' }, { label: proj.name, path: '/projects/' + projectId },
-        { label: '产线观测', path: obsPath }, { label: '执行统计' }],
-      title: '执行统计',
-      sub: '角色 × 实例聚合（区间并集口径）· 按需求补算 · 历史回填。数值来自预计算事实层，缺失不记 0。',
+      crumb: [{ label: uiText('产线管理'), path: '/projects' }, { label: proj.name, path: '/projects/' + projectId },
+        { label: uiText('产线观测'), path: obsPath }, { label: uiText('执行统计') }],
+      title: uiText('执行统计'),
+      sub: uiText('角色 × 实例聚合（区间并集口径）· 按需求补算 · 历史回填。数值来自预计算事实层，缺失不记 0。'),
     }));
   }
 
@@ -365,7 +365,7 @@ Views.prodObsStats = async function (pid, embedOpts) {
     const options = reqItems.map(r => ({ value: r.id, label: r.id + ' · ' + (r.title || '') }));
     if (reqCode && !reqItems.some(r => r.id === reqCode)) options.unshift({ value: reqCode, label: reqCode });
     const selEl = select({
-      options: [{ value: '', label: '请选择需求' }].concat(options),
+      options: [{ value: '', label: uiText('请选择需求') }].concat(options),
       value: reqCode,
       onChange: v => {
         reqCode = v || '';
@@ -374,19 +374,19 @@ Views.prodObsStats = async function (pid, embedOpts) {
         loadStats();
       },
     });
-    selEl.setAttribute('aria-label', '选择需求');
+    selEl.setAttribute('aria-label', uiText('选择需求'));
     selEl.style.maxWidth = '420px';
     const recomputeBtn = h('button', {
       class: 'btn sm', type: 'button', 'data-e02-recompute': '1',
       disabled: (!reqCode || forbidden || (model && model.collection.state === 'running')) ? true : null,
-      title: '按需求补算执行统计（幂等：同一 attemptId+computeVersion 不重复计数）',
+      title: uiText('按需求补算执行统计（幂等：同一 attemptId+computeVersion 不重复计数）'),
       onclick: () => confirmRecompute(),
-    }, icon('hd-refresh', 14), '按需求补算');
+    }, icon('hd-refresh', 14), uiText('按需求补算'));
     // DOM append 不过滤 null（h() 才过滤）：条件子节点先组装再 append，避免渲染「null」文本
     const toolbarKids = [
-      h('span', { class: 'hint', style: 'flex:none' }, '需求'), selEl,
-      h('button', { class: 'btn sm ghost', type: 'button', title: '只读刷新当前需求统计',
-        onclick: () => loadStats() }, icon('hd-refresh', 14), '刷新'),
+      h('span', { class: 'hint', style: 'flex:none' }, uiText('需求')), selEl,
+      h('button', { class: 'btn sm ghost', type: 'button', title: uiText('只读刷新当前需求统计'),
+        onclick: () => loadStats() }, icon('hd-refresh', 14), uiText('刷新')),
       recomputeBtn,
     ];
     if (model && model.collection.state === 'running') toolbarKids.push(spinner());
@@ -402,19 +402,19 @@ Views.prodObsStats = async function (pid, embedOpts) {
     aggHost.innerHTML = '';
     if (forbidden) {
       missingHost.append(e02MissingBanner(['forbidden']));
-      aggHost.append(emptyState('无权限查看本产线执行统计'));
+      aggHost.append(emptyState(uiText('无权限查看本产线执行统计')));
       return;
     }
     if (notFound) {
-      aggHost.append(emptyState('暂无该需求的执行统计（需求不存在或当前项目不可见）'));
+      aggHost.append(emptyState(uiText('暂无该需求的执行统计（需求不存在或当前项目不可见）')));
       return;
     }
     if (loadError) {
-      aggHost.append(ErrorState({ title: '执行统计加载失败', detail: loadError, onRetry: () => loadStats() }));
+      aggHost.append(ErrorState({ title: uiText('执行统计加载失败'), detail: loadError, onRetry: () => loadStats() }));
       return;
     }
     if (!model) {
-      aggHost.append(emptyState('请选择需求后查看执行统计'));
+      aggHost.append(emptyState(uiText('请选择需求后查看执行统计')));
       return;
     }
     collectionHost.append(e02CollectionRows(model));
@@ -424,7 +424,7 @@ Views.prodObsStats = async function (pid, embedOpts) {
       missingHost.append(h('div', { role: 'status', class: 'hint', style: 'font-size:12px;line-height:1.6' }, budgetNote));
     }
     if (model.collection.state === 'not_collected' && !model.roles.length) {
-      totalsHost.append(emptyState('未采集：暂无统计事实，可发起按需求补算'));
+      totalsHost.append(emptyState(uiText('未采集：暂无统计事实，可发起按需求补算')));
       return;
     }
     totalsHost.append(e02TotalsRows(model));
@@ -433,12 +433,12 @@ Views.prodObsStats = async function (pid, embedOpts) {
 
   function openInstanceDrawer(inst) {
     const drawer = Drawer({
-      title: '实例统计明细 · ' + (inst.displayName || inst.agentId || '未知'),
+      title: uiText("实例统计明细 · {0}", (inst.displayName || inst.agentId || uiText('未知'))),
       width: 620,
       body: e02InstanceDetail(inst),
       footer: [
-        h('span', { class: 'dim', style: 'font-size:12px' }, '只读明细 · 数值来自预计算事实层（并集口径）'),
-        h('button', { class: 'btn', type: 'button', onclick: () => drawer.close() }, '关闭'),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText('只读明细 · 数值来自预计算事实层（并集口径）')),
+        h('button', { class: 'btn', type: 'button', onclick: () => drawer.close() }, uiText('关闭')),
       ],
     });
     return drawer;
@@ -449,7 +449,7 @@ Views.prodObsStats = async function (pid, embedOpts) {
     if (!reqCode) { model = null; forbidden = false; notFound = false; loadError = null; renderStats(); return; }
     const seq = ++statsSeq;
     forbidden = false; notFound = false; loadError = null;
-    aggHost.replaceChildren(Loading('执行统计加载中…'));
+    aggHost.replaceChildren(Loading(uiText('执行统计加载中…')));
     try {
       const dto = await API.getExecutionStats(projectId, reqCode, { signal: viewAbort.signal });
       if (seq !== statsSeq || !alive()) return;
@@ -461,7 +461,7 @@ Views.prodObsStats = async function (pid, embedOpts) {
       model = null;
       if (e && e.status === 403) forbidden = true;
       else if (e && e.status === 404) notFound = true;
-      else loadError = (e && e.message) || '未知错误';
+      else loadError = (e && e.message) || uiText('未知错误');
       renderStats();
     }
   }
@@ -470,16 +470,15 @@ Views.prodObsStats = async function (pid, embedOpts) {
   function confirmRecompute() {
     if (!reqCode || forbidden) return;
     const m = modal({
-      title: '按需求补算执行统计',
+      title: uiText('按需求补算执行统计'),
       width: 480,
       body: [h('div', { style: 'font-size:12.5px;line-height:1.8;color:var(--ink2)' },
-        h('p', null, '将对需求 ', h('b', { class: 'mono' }, reqCode), ' 重新归集执行统计事实。'),
-        h('p', null, '幂等保证：同一 (attemptId, computeVersion) 重复计算结果一致，不新增事实行、不重复计数；'
-          + '归集失败自动重试并留痕（重试次数与失败原因见采集状态）。'))],
+        h('p', null, uiText('将对需求 '), h('b', { class: 'mono' }, reqCode), uiText(' 重新归集执行统计事实。')),
+        h('p', null, uiText("幂等保证：同一 (attemptId, computeVersion) 重复计算结果一致，不新增事实行、不重复计数；归集失败自动重试并留痕（重试次数与失败原因见采集状态）。")))],
       footer: [
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => m.close() }, '取消'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => m.close() }, uiText('取消')),
         h('button', { class: 'btn primary', type: 'button', 'data-e02-recompute-confirm': '1',
-          onclick: () => { m.close(); doRecompute(); } }, '确认补算'),
+          onclick: () => { m.close(); doRecompute(); } }, uiText('确认补算')),
       ],
     });
   }
@@ -488,13 +487,13 @@ Views.prodObsStats = async function (pid, embedOpts) {
     try {
       await API.recomputeExecutionStats(projectId, reqCode, { signal: viewAbort.signal });
       if (!alive()) return;
-      toast('补算已发起：' + reqCode, 'green');
+      toast(uiText("补算已发起：{0}", reqCode), 'green');
       budgetNote = null;
       await loadStats();
     } catch (e) {
       if ((e && e.aborted) || !alive()) return;
       if (e && e.status === 403) { forbidden = true; model = null; renderStats(); return; }
-      toast('补算发起失败：' + ((e && e.message) || e), 'red');
+      toast(uiText("补算发起失败：{0}", ((e && e.message) || e)), 'red');
     }
   }
 
@@ -506,7 +505,7 @@ Views.prodObsStats = async function (pid, embedOpts) {
         if (!alive() || !reqCode) { stopRecomputePoll(); return; }
         if (++recomputeTicks > RECOMPUTE_MAX_TICKS) {
           stopRecomputePoll();
-          budgetNote = '归集仍在进行（轮询预算已用尽），可稍后点击「刷新」查看最新结果。';
+          budgetNote = uiText('归集仍在进行（轮询预算已用尽），可稍后点击「刷新」查看最新结果。');
           renderStats();
           return;
         }
@@ -517,8 +516,8 @@ Views.prodObsStats = async function (pid, embedOpts) {
         renderStats();
         if (model.collection.state !== 'running') {
           stopRecomputePoll();
-          if (model.collection.state === 'completed') toast('补算完成：' + reqCode, 'green');
-          else if (model.collection.state === 'failed') toast('补算失败：' + (model.collection.lastError || '原因未知'), 'red');
+          if (model.collection.state === 'completed') toast(uiText("补算完成：{0}", reqCode), 'green');
+          else if (model.collection.state === 'failed') toast(uiText("补算失败：{0}", (model.collection.lastError || uiText('原因未知'))), 'red');
         }
       },
     });
@@ -533,20 +532,20 @@ Views.prodObsStats = async function (pid, embedOpts) {
     try {
       if (sinceRaw) since = new Date(sinceRaw).toISOString();
       if (untilRaw) until = new Date(untilRaw).toISOString();
-    } catch (e) { toast('时间格式非法', 'red'); return; }
-    if (since && until && since > until) { toast('起始时间不能晚于截止时间', 'red'); return; }
-    const scopeText = (code ? '需求 ' + code : '全部可见需求')
-      + (since || until ? ' · 时间窗 ' + (since || '不限') + ' → ' + (until || '不限') : ' · 时间窗不限');
+    } catch (e) { toast(uiText('时间格式非法'), 'red'); return; }
+    if (since && until && since > until) { toast(uiText('起始时间不能晚于截止时间'), 'red'); return; }
+    const scopeText = (code ? uiText("需求 {0}", code) : uiText('全部可见需求'))
+      + (since || until ? uiText(" · 时间窗 {0} → {1}", (since || uiText('不限')), (until || uiText('不限'))) : uiText(' · 时间窗不限'));
     const m = modal({
-      title: '历史回填执行统计',
+      title: uiText('历史回填执行统计'),
       width: 480,
       body: [h('div', { style: 'font-size:12.5px;line-height:1.8;color:var(--ink2)' },
-        h('p', null, '回填范围：', h('b', null, scopeText)),
-        h('p', null, '批量离线归集（幂等去重，不重复计数），返回进度与结果统计；不影响既有轮次统计口径。'))],
+        h('p', null, uiText('回填范围：'), h('b', null, scopeText)),
+        h('p', null, uiText('批量离线归集（幂等去重，不重复计数），返回进度与结果统计；不影响既有轮次统计口径。')))],
       footer: [
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => m.close() }, '取消'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => m.close() }, uiText('取消')),
         h('button', { class: 'btn primary', type: 'button', 'data-e02-backfill-confirm': '1',
-          onclick: () => { m.close(); doBackfill(code || null, since, until); } }, '确认回填'),
+          onclick: () => { m.close(); doBackfill(code || null, since, until); } }, uiText('确认回填')),
       ],
     });
   }
@@ -564,11 +563,11 @@ Views.prodObsStats = async function (pid, embedOpts) {
       backfillTicks = 0;
       paintBackfill();
       if (backfillId) startBackfillPoll();
-      else toast('回填响应缺少 backfillId，无法跟踪进度', 'amber');
+      else toast(uiText('回填响应缺少 backfillId，无法跟踪进度'), 'amber');
     } catch (e) {
       if ((e && e.aborted) || !alive()) return;
-      if (e && e.status === 403) { toast('无权限发起历史回填', 'red'); return; }
-      toast('回填发起失败：' + ((e && e.message) || e), 'red');
+      if (e && e.status === 403) { toast(uiText('无权限发起历史回填'), 'red'); return; }
+      toast(uiText("回填发起失败：{0}", ((e && e.message) || e)), 'red');
     }
   }
 
@@ -576,17 +575,17 @@ Views.prodObsStats = async function (pid, embedOpts) {
     backfillHost.innerHTML = '';
     if (!backfillModel) return;
     const b = backfillModel;
-    const stateMeta = b.state === 'completed' ? { label: '已完成', tone: 'green' }
-      : b.state === 'failed' ? { label: '失败', tone: 'red' } : { label: '进行中', tone: 'cyan' };
+    const stateMeta = b.state === 'completed' ? { label: uiText('已完成'), tone: 'green' }
+      : b.state === 'failed' ? { label: uiText('失败'), tone: 'red' } : { label: uiText('进行中'), tone: 'cyan' };
     const progressText = (e02CountText(b.processed) === '—' ? '—' : b.processed)
       + ' / ' + (b.total == null ? '—' : b.total);
     backfillHost.append(h('div', { style: 'display:flex;flex-direction:column;gap:2px;margin-top:8px', 'data-e02-backfill-progress': '1' },
-      e02Row('回填状态', h('span', { style: 'display:inline-flex;align-items:center;gap:6px' },
+      e02Row(uiText('回填状态'), h('span', { style: 'display:inline-flex;align-items:center;gap:6px' },
         badge(stateMeta.label, stateMeta.tone), b.state === 'running' ? spinner() : null)),
-      e02Row('进度（已处理/总数）', e02Txt(progressText, true)),
-      e02Row('成功', e02Txt(e02CountText(b.succeeded), true)),
-      e02Row('失败', e02Txt(e02CountText(b.failed), true)),
-      e02Row('最近失败原因', e02Txt(b.lastError || '暂无'))));
+      e02Row(uiText('进度（已处理/总数）'), e02Txt(progressText, true)),
+      e02Row(uiText('成功'), e02Txt(e02CountText(b.succeeded), true)),
+      e02Row(uiText('失败'), e02Txt(e02CountText(b.failed), true)),
+      e02Row(uiText('最近失败原因'), e02Txt(b.lastError || uiText('暂无')))));
   }
 
   function startBackfillPoll() {
@@ -596,7 +595,7 @@ Views.prodObsStats = async function (pid, embedOpts) {
         if (!alive() || !backfillId) { stopBackfillPoll(); return; }
         if (++backfillTicks > BACKFILL_MAX_TICKS) {
           stopBackfillPoll();
-          backfillModel = Object.assign({}, backfillModel, { lastError: backfillModel.lastError || '轮询预算已用尽，回填可能仍在进行' });
+          backfillModel = Object.assign({}, backfillModel, { lastError: backfillModel.lastError || uiText('轮询预算已用尽，回填可能仍在进行') });
           paintBackfill();
           return;
         }
@@ -613,7 +612,7 @@ Views.prodObsStats = async function (pid, embedOpts) {
         paintBackfill();
         if (backfillModel.state !== 'running') {
           stopBackfillPoll();
-          toast(backfillModel.state === 'completed' ? '历史回填完成' : '历史回填失败：' + (backfillModel.lastError || '原因未知'),
+          toast(backfillModel.state === 'completed' ? uiText('历史回填完成') : uiText("历史回填失败：{0}", (backfillModel.lastError || uiText('原因未知'))),
             backfillModel.state === 'completed' ? 'green' : 'red');
         }
       },
@@ -623,29 +622,27 @@ Views.prodObsStats = async function (pid, embedOpts) {
 
   /* ---------- 面板组装 ---------- */
   wrap.append(panel({
-    title: '采集与补算', sub: '只读预计算落库 · 补算为显式受控操作（幂等）',
+    title: uiText('采集与补算'), sub: uiText('只读预计算落库 · 补算为显式受控操作（幂等）'),
     body: [reqSelHost, collectionHost, missingHost],
   }));
   wrap.append(panel({
-    title: '角色 × 实例聚合', sub: '活跃时长=角色区间并集 · Token 单一来源 · 未知角色单列对账',
+    title: uiText('角色 × 实例聚合'), sub: uiText('活跃时长=角色区间并集 · Token 单一来源 · 未知角色单列对账'),
     body: [
       totalsHost, aggHost,
       h('div', { class: 'hint', style: 'font-size:12px;line-height:1.7;margin-top:8px' },
-        '口径说明：活跃时长为同角色时间区间并集（重叠不重复累加、间隙不计入活跃）；重试尝试不重复计数；'
-        + 'Token 总量沿用既有用量统计单一来源，不叠加第二路；与既有需求轮次统计口径并行展示、互不改写。'
-        + '缺失值显示「—/暂无/统计不完整」，不记 0。点击实例行查看 segBody 式明细。'),
+        uiText("口径说明：活跃时长为同角色时间区间并集（重叠不重复累加、间隙不计入活跃）；重试尝试不重复计数；Token 总量沿用既有用量统计单一来源，不叠加第二路；与既有需求轮次统计口径并行展示、互不改写。缺失值显示「—/暂无/统计不完整」，不记 0。点击实例行查看 segBody 式明细。")),
     ],
   }));
   wrap.append(panel({
-    title: '历史回填', sub: '按需求 / 时间窗批量归集 · 返回进度与结果统计',
+    title: uiText('历史回填'), sub: uiText('按需求 / 时间窗批量归集 · 返回进度与结果统计'),
     body: [
       h('div', { class: 'row', style: 'gap:6px;align-items:center;flex-wrap:wrap' },
         bfReqInput,
-        h('span', { class: 'hint', style: 'flex:none' }, '起始'), bfSinceInput,
-        h('span', { class: 'hint', style: 'flex:none' }, '截止'), bfUntilInput,
+        h('span', { class: 'hint', style: 'flex:none' }, uiText('起始')), bfSinceInput,
+        h('span', { class: 'hint', style: 'flex:none' }, uiText('截止')), bfUntilInput,
         h('button', { class: 'btn sm', type: 'button', 'data-e02-backfill': '1',
-          title: '发起历史回填（确认漏斗；幂等去重）', onclick: () => confirmBackfill() },
-          icon('hd-refresh', 14), '发起回填')),
+          title: uiText('发起历史回填（确认漏斗；幂等去重）'), onclick: () => confirmBackfill() },
+          icon('hd-refresh', 14), uiText('发起回填'))),
       backfillHost,
     ],
   }));
@@ -658,7 +655,7 @@ Views.prodObsStats = async function (pid, embedOpts) {
       if (!alive()) return;
       reqItems = ((r.value && r.value.items) || []).map(mapLocalReq);
     } catch (e) {
-      if (alive()) toast('需求列表加载失败：' + ((e && e.message) || e), 'red');
+      if (alive()) toast(uiText("需求列表加载失败：{0}", ((e && e.message) || e)), 'red');
     }
     paintReqSelect();
   }

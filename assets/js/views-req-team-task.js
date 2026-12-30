@@ -36,17 +36,17 @@ function teamTaskBlock(req, tt, error) {
   const agentName = processing ? teamProcessingAgentName(tt, req) : '';
   return h('div', { style: 'margin-top:10px' },
     h('div', { style: 'display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap' },
-      badge('团队任务', 'purple'),
-      tt ? badge(tt.statusLabel || tt.status, tone) : badge('加载中', 'gray'),
+      badge(uiText('团队任务'), 'purple'),
+      tt ? badge(HDLocale.label(tt.statusLabel) || tt.status, tone) : badge(uiText('加载中'), 'gray'),
       processing && spinner(),
       h('span', { class: 'spacer' }),
-      req.sentAt && h('span', { class: 'dim', style: 'font-size:12px' }, '发送于 ' + timeAgo(req.sentAt))),
+      req.sentAt && h('span', { class: 'dim', style: 'font-size:12px' }, uiText("发送于 {0}", timeAgo(req.sentAt)))),
     // REQ-2026-1502：阶段流水线（阶段条 + 子任务列表 + 点击过滤 + 时长统计），
     // 声明于 views-stage-pipeline.js（加载序在本文件之后，渲染发生在运行时，与加载序无关）；
     // 旧 DTO 无 subTasks/stages 时返回 null，进度块其余部分不受影响
     renderStagePipeline(req, tt),
     h('div', { style: 'display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px' },
-      h('span', { class: 'dim', style: 'flex:none' }, '任务 ID'),
+      h('span', { class: 'dim', style: 'flex:none' }, uiText('任务 ID')),
       copyChip(tt ? tt.taskId : req.teamTaskId),
       // REQ-2026-1758：「按子任务ID回放」入口（additive）——tt 存在即渲染（含终态，回放主用于事后排障）；
       // localStorage 'hd-subtask-replay-disabled'==='1' → 不渲染，本行既有 DOM 逐字不变（AC11 前端独立开关，
@@ -55,12 +55,12 @@ function teamTaskBlock(req, tt, error) {
       tt && localStorage.getItem('hd-subtask-replay-disabled') !== '1' && typeof openSubtaskReplayDialog === 'function'
         ? h('button', {
             class: 'btn sm ghost', type: 'button',
-            title: '按子任务 ID 回放历次指派（只读，打开才加载）', 'aria-label': '按子任务ID回放',
+            title: uiText('按子任务 ID 回放历次指派（只读，打开才加载）'), 'aria-label': uiText('按子任务ID回放'),
             onclick: () => openSubtaskReplayDialog(req, tt.taskId || req.teamTaskId),
-          }, icon('hd-history', 14), '按子任务ID回放')
+          }, icon('hd-history', 14), uiText('按子任务ID回放'))
         : null),
     subTotal > 0 && h('div', { style: 'display:flex;align-items:center;gap:10px;font-size:12.5px;margin-bottom:6px' },
-      h('span', { class: 'dim', style: 'flex:none' }, '子任务进度'),
+      h('span', { class: 'dim', style: 'flex:none' }, uiText('子任务进度')),
       h('span', { class: 'mono', style: 'flex:none' }, subDone + '/' + subTotal),
       h('div', { style: 'flex:1;max-width:220px' }, progressBar(Math.round(subDone / subTotal * 100)))),
     // REQ-2026-1509 展示 / REQ-2026-1546 口径：Token 消耗行——数据源 TeamTaskProgressDto.usage（只读并入，
@@ -71,36 +71,36 @@ function teamTaskBlock(req, tt, error) {
     tt && (() => {
       const sum = sumExecUsage(tt.usage);
       return h('div', { style: 'display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px;flex-wrap:wrap' },
-        h('span', { class: 'dim', style: 'flex:none' }, 'Token 消耗'),
+        h('span', { class: 'dim', style: 'flex:none' }, uiText('Token 消耗')),
         sum
           ? h('span', { class: 'mono' }, String(sum.total))
           : h('span', { class: 'dim' }, '—'),
         sum
           ? h('details', { style: 'display:inline-flex;flex-direction:column;align-items:flex-start' },
-              h('summary', { class: 'dim', style: 'cursor:pointer;font-size:12px' }, '拆分'),
+              h('summary', { class: 'dim', style: 'cursor:pointer;font-size:12px' }, uiText('拆分')),
               h('div', { style: 'display:flex;flex-direction:column;gap:4px;margin-top:6px' },
                 h('div', { style: 'display:flex;gap:6px;align-items:baseline' },
-                  h('span', { class: 'dim', style: 'font-size:11.5px' }, '输入 tokens'),
+                  h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('输入 tokens')),
                   h('span', { class: 'mono' }, String(sum.input))),
                 h('div', { style: 'display:flex;gap:6px;align-items:baseline' },
-                  h('span', { class: 'dim', style: 'font-size:11.5px' }, '输出 tokens'),
+                  h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('输出 tokens')),
                   h('span', { class: 'mono' }, String(sum.output))),
                 h('div', { style: 'display:flex;gap:6px;align-items:baseline' },
-                  h('span', { class: 'dim', style: 'font-size:11.5px' }, '缓存命中 tokens'),
+                  h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('缓存命中 tokens')),
                   h('span', { class: 'mono' }, String(sum.cached))),
                 // 多模型逐模型明细行：model（provider）：输入/输出/缓存/total（缺失项「—」防御）
                 Array.isArray(tt.usage) && tt.usage.length > 1 && tt.usage.map(u => (u && typeof u === 'object')
                   ? h('div', { style: 'display:flex;gap:6px;align-items:baseline;flex-wrap:wrap' },
                       h('span', { class: 'dim', style: 'font-size:11.5px' },
-                        (u.model || '未知模型') + (u.provider ? '（' + u.provider + '）' : '')),
+                        (u.model || uiText('未知模型')) + (u.provider ? '（' + u.provider + '）' : '')),
                       h('span', { class: 'mono', style: 'font-size:12px' },
                         [u.inputTokens, u.outputTokens, u.cachedInputTokens, u.totalTokens]
                           .map(v => (typeof v === 'number' && Number.isFinite(v)) ? String(v) : '—').join(' / ')))
                   : null)))
-          : h('span', { class: 'dim', style: 'font-size:12px' }, '（暂无用量数据：用量采集尽力而为，失败或超出日志可查窗口时保持 —，不造数）'));
+          : h('span', { class: 'dim', style: 'font-size:12px' }, uiText('（暂无用量数据：用量采集尽力而为，失败或超出日志可查窗口时保持 —，不造数）')));
     })(),
     agentName && h('div', { style: 'font-size:12.5px;margin-bottom:6px' },
-      h('span', { class: 'dim' }, '当前处理 Agent：'), h('span', null, agentName)),
+      h('span', { class: 'dim' }, uiText('当前处理 Agent：')), h('span', null, agentName)),
     // REQ-2026-1473：blocked 时展示阻塞原因摘要 + 「阻塞详情」入口（与队列弹框共用 openBlockedDetailDialog，
     // 该全局函数声明于 views-queue.js，点击发生在运行时，与脚本加载顺序无关）。
     // 摘要取 GET /team-task 新增 blockedReason（内存观测缓存只读并入），无摘要回落默认文案（与队列同口径）；
@@ -108,14 +108,14 @@ function teamTaskBlock(req, tt, error) {
     // 阻塞解除后 tt.status 非 blocked，摘要与入口随轮询重绘自然消失
     tt && tt.status === 'blocked' && h('div', { style: 'display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px' },
       h('span', { style: 'flex:1;min-width:200px;color:var(--amber);font-size:12.5px;line-height:1.6;word-break:break-all' },
-        tt.blockedReason || '团队任务等待人工介入'),
-      h('button', { class: 'btn sm primary', onclick: () => openBlockedDetailDialog(req.id) }, '阻塞详情')),
+        tt.blockedReason || uiText('团队任务等待人工介入')),
+      h('button', { class: 'btn sm primary', onclick: () => openBlockedDetailDialog(req.id) }, uiText('阻塞详情'))),
     // REQ-2026-1646（设计 D9/§6）：「与 TL 沟通」入口——running/blocked 显示，终态不显示；
     // blocked 时与上方既有「阻塞详情」并存（后者零改动）。openTlCommDialog 声明于 views-tl-comm.js
     // （加载序在本文件之后，点击发生在运行时，与加载序无关）；对话框是独立 modal-root 堆叠层，
     // 本宿主 2.5s 轮询重绘不影响已打开的对话框；浏览者可打开只读查看（动作区按 1489 口径门禁）
     tt && (tt.status === 'running' || tt.status === 'blocked') && h('div', { style: 'display:flex;align-items:center;gap:8px;margin-bottom:6px' },
-      h('button', { class: 'btn sm', onclick: () => openTlCommDialog(req.id) }, icon('hd-chat', 14), '与 TL 沟通')),
+      h('button', { class: 'btn sm', onclick: () => openTlCommDialog(req.id) }, icon('hd-chat', 14), uiText('与 TL 沟通'))),
     // HD-BUG-xxx：子任务卡死/启动异常预警（additive）——顶层状态仍 running（如 QwenPaw 工作空间不可用
     // 反复 Run failed 但状态不回写）时，进度块仅凭状态徽标看不出问题；这里显式红字预警，
     // 随 2.5s 轮询重绘，异常解除（stalledSubtasks 清空）后自然消失
@@ -124,11 +124,11 @@ function teamTaskBlock(req, tt, error) {
         'border:1px solid var(--red);border-radius:6px;background:rgba(237,106,111,0.07)',
     },
       h('div', { style: 'color:var(--red);font-size:12.5px;font-weight:600' },
-        '⚠ 检测到 ' + tt.stalledSubtasks.length + ' 个子任务执行异常（任务整体仍显示执行中，可能已卡死）'),
+        uiText("⚠ 检测到 {0} 个子任务执行异常（任务整体仍显示执行中，可能已卡死）", tt.stalledSubtasks.length)),
       tt.stalledSubtasks.map(s => h('div', {
         style: 'color:var(--ink2);font-size:12px;line-height:1.5;word-break:break-all',
-      }, '· 「' + (s.title || s.subTaskId || '') + '」' + (s.statusLabel ? '（' + s.statusLabel + '）' : '')
-        + '：' + (s.reason || '执行异常')))),
+      }, '· 「' + (s.title || s.subTaskId || '') + '」' + (s.statusLabel ? '（' + HDLocale.label(s.statusLabel) + '）' : '')
+        + '：' + (s.reason || uiText('执行异常'))))),
     // REQ-2026-1765：「待 TL 验收」超时提示（additive 只读）——主任务 running 且子任务 pending_review
     // 满阈值（15 分钟）时，后端经 GET /team-task 直供 teamTaskReviewWait={thresholdMinutes,items[]}；
     // 位于既有红色卡死预警之下，amber 轻量提示行区分「成果已交付、等 TL 验收」与「执行异常」；
@@ -138,12 +138,12 @@ function teamTaskBlock(req, tt, error) {
     tt && tt.teamTaskReviewWait && Array.isArray(tt.teamTaskReviewWait.items) && tt.teamTaskReviewWait.items.length > 0 && h('div', {
       style: 'display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:12.5px',
     },
-      badge('待 TL 验收', 'amber'),
+      badge(uiText('待 TL 验收'), 'amber'),
       tt.teamTaskReviewWait.items.map(it => it && h('span', {
         style: 'color:var(--ink2);line-height:1.5;word-break:break-all',
-      }, '· 「' + (it.title || it.subTaskId || '') + '」：距最近更新 ' + it.minutesWaiting + ' 分钟')),
+      }, uiText("· 「{0}」：距最近更新 {1} 分钟", (it.title || it.subTaskId || ''), it.minutesWaiting))),
       h('span', { class: 'dim', style: 'font-size:12px;line-height:1.5;word-break:break-all' },
-        '仅提示，建议 TL 核对子任务成果，不代表任务故障')),
+        uiText('仅提示，建议 TL 核对子任务成果，不代表任务故障'))),
     // REQ-2026-1779（AC5）：诊断缺失显式空态——处理中且无停滞诊断事实（stalledSubtasks 缺省/空数组）
     // 时中性 dim 提示「无诊断数据」；绝不因缺诊断事实渲染停滞/异常告警（上方红色预警仅非空事实触发，
     // 逐字不变）。诊断事实存在时本行不渲染；终态无「卡死」语义不渲染；tt=null（加载中/错误态）不渲染。
@@ -151,12 +151,12 @@ function teamTaskBlock(req, tt, error) {
     tt && processing && (!Array.isArray(tt.stalledSubtasks) || tt.stalledSubtasks.length === 0) && h('div', {
       style: 'display:flex;align-items:flex-start;gap:6px;font-size:12px;margin-bottom:6px',
     }, h('span', { class: 'dim', style: 'line-height:1.6;word-break:break-all' },
-      '停滞诊断：无诊断数据（当前暂无停滞诊断事实，不代表任务异常）')),
+      uiText('停滞诊断：无诊断数据（当前暂无停滞诊断事实，不代表任务异常）'))),
     error
-      ? h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' }, '进度获取失败：' + error + '（自动重试中，不影响团队任务执行）')
+      ? h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' }, uiText("进度获取失败：{0}（自动重试中，不影响团队任务执行）", error))
       : processing
-        ? h('div', { class: 'dim', style: 'font-size:13px' }, '团队任务处理中，每 2.5s 自动刷新进度…')
-        : h('div', { class: 'dim', style: 'font-size:13px' }, '团队任务已到终态（' + (tt.statusLabel || tt.status) + '）。'));
+        ? h('div', { class: 'dim', style: 'font-size:13px' }, uiText('团队任务处理中，每 2.5s 自动刷新进度…'))
+        : h('div', { class: 'dim', style: 'font-size:13px' }, uiText("团队任务已到终态（{0}）。", (HDLocale.label(tt.statusLabel) || tt.status))));
 }
 
 /** 团队任务轮询：每 2.5s 原地刷新进度块；processing=false 终态停止并整页重绘刷新时间线。
@@ -207,7 +207,7 @@ function scheduleTeamTaskPoll(req, tick, ctx) {
         // REQ-2026-1680（§8.3）：本 epoch 终态已处理（初始回写先到）→ 不双触发 toast/render
         if (reqDetailTerminalHandled) return;
         reqDetailTerminalHandled = true;
-        toast('团队任务' + (tt.statusLabel || tt.status) + '：' + req.id,
+        toast(uiText("团队任务{0}：{1}", (HDLocale.label(tt.statusLabel) || tt.status), req.id),
           tt.status === 'completed' ? 'green' : tt.status === 'failed' ? 'red' : 'amber');
         render();
         return;
@@ -306,7 +306,7 @@ function scheduleReqPoll(req, task, ctx) {
         // REQ-2026-1680（§8.3）：本 epoch 终态已处理 → 不双触发 toast/render
         if (reqDetailTerminalHandled) { stopReqPoll(); return; }
         reqDetailTerminalHandled = true;
-        toast(t.status === 'success' ? '执行完成：' + req.id : '执行失败：' + (t.error || '见详情'),
+        toast(t.status === 'success' ? uiText("执行完成：{0}", req.id) : uiText("执行失败：{0}", (t.error || uiText('见详情'))),
           t.status === 'success' ? 'green' : 'red');
         render();
         return;

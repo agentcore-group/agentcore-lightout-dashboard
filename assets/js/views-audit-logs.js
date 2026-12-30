@@ -10,50 +10,50 @@
 
 /* ---------- action 词表 → 中文标签（设计 §4.4 词表同源消费；未知 action 原样展示，不吞不改） ---------- */
 const AUDIT_ACTION_LABELS = {
-  'auth.login.success': '登录成功',
-  'auth.login.failure': '登录失败',
-  'auth.logout': '退出登录',
-  'user.create': '创建用户',
-  'user.update': '更新用户',
-  'user.delete': '删除用户',
-  'user.grant_projects': '用户产线授权',
-  'project.create': '创建产线',
-  'project.update': '更新产线',
-  'project.delete': '删除产线',
-  'requirement.create': '创建需求',
-  'requirement.delete': '删除需求',
-  'requirement.transition': '需求状态流转',
-  'requirement.confirm_done': '确认需求完成',
-  'requirement.send_team': '需求入队（单条）',
-  'requirement.batch_send': '需求批量入队',
-  'requirement.dispatch': '需求派发',
-  'queue.enqueue': '队列入队',
-  'queue.dispatch_now': '队列立即派发',
-  'queue.retry': '队列重试',
-  'queue.cancel': '队列取消',
-  'queue.move': '队列移动',
-  'queue.remove': '退出队列',
-  'queue.analyze': '队列依赖分析',
-  'queue.auto_dispatch': '队列自动派发',
-  'queue.auto_complete': '队列自动完成',
-  'integration.update': '集成配置更新',
-  'credential.update': '凭证配置更新',
-  'app_access.save': '应用访问登记',
-  'app_access.reveal': '应用访问明文查看',
-  'app_access.clear': '应用访问清除',
-  'http.write': '其他写操作',
+  'auth.login.success': uiText('登录成功'),
+  'auth.login.failure': uiText('登录失败'),
+  'auth.logout': uiText('退出登录'),
+  'user.create': uiText('创建用户'),
+  'user.update': uiText('更新用户'),
+  'user.delete': uiText('删除用户'),
+  'user.grant_projects': uiText('用户产线授权'),
+  'project.create': uiText('创建产线'),
+  'project.update': uiText('更新产线'),
+  'project.delete': uiText('删除产线'),
+  'requirement.create': uiText('创建需求'),
+  'requirement.delete': uiText('删除需求'),
+  'requirement.transition': uiText('需求状态流转'),
+  'requirement.confirm_done': uiText('确认需求完成'),
+  'requirement.send_team': uiText('需求入队（单条）'),
+  'requirement.batch_send': uiText('需求批量入队'),
+  'requirement.dispatch': uiText('需求派发'),
+  'queue.enqueue': uiText('队列入队'),
+  'queue.dispatch_now': uiText('队列立即派发'),
+  'queue.retry': uiText('队列重试'),
+  'queue.cancel': uiText('队列取消'),
+  'queue.move': uiText('队列移动'),
+  'queue.remove': uiText('退出队列'),
+  'queue.analyze': uiText('队列依赖分析'),
+  'queue.auto_dispatch': uiText('队列自动派发'),
+  'queue.auto_complete': uiText('队列自动完成'),
+  'integration.update': uiText('集成配置更新'),
+  'credential.update': uiText('凭证配置更新'),
+  'app_access.save': uiText('应用访问登记'),
+  'app_access.reveal': uiText('应用访问明文查看'),
+  'app_access.clear': uiText('应用访问清除'),
+  'http.write': uiText('其他写操作'),
 };
 
 /* 对象类型 → 中文标签（设计 §4.4 词表 resource_type 值域；未知类型原样展示） */
 const AUDIT_RESOURCE_LABELS = {
-  user: '用户', project: '产线', requirement: '需求', queue_entry: '队列条目', integration: '集成实例',
+  user: uiText('用户'), project: uiText('产线'), requirement: uiText('需求'), queue_entry: uiText('队列条目'), integration: uiText('集成实例'),
 };
 
 /* 操作者来源徽标（actor_kind 三态可区分：用户 / 系统 / 外部推送，设计 D4） */
 const AUDIT_ACTOR_META = {
-  user: { label: '用户', tone: 'cyan' },
-  system: { label: '系统', tone: 'gray' },
-  webhook: { label: '外部推送', tone: 'purple' },
+  user: { label: uiText('用户'), tone: 'cyan' },
+  system: { label: uiText('系统'), tone: 'gray' },
+  webhook: { label: uiText('外部推送'), tone: 'purple' },
 };
 
 /* 时间展示：UTC ISO → 本地时区 YYYY-MM-DD HH:mm:ss（数据时间戳仍 UTC，设计 D7.4） */
@@ -114,36 +114,36 @@ function auditLogPage(opts) {
   }
 
   /* ---------- 筛选条控件 ---------- */
-  const usernameIn = input({ placeholder: '输入完整用户名', value: '' });
-  const resourceIdIn = input({ placeholder: '输入完整 ID', value: '' });
+  const usernameIn = input({ placeholder: uiText('输入完整用户名'), value: '' });
+  const resourceIdIn = input({ placeholder: uiText('输入完整 ID'), value: '' });
   const actionSel = select({
-    options: [{ value: '', label: '全部动作' }].concat(Object.keys(AUDIT_ACTION_LABELS).map(k => ({
+    options: [{ value: '', label: uiText('全部动作') }].concat(Object.keys(AUDIT_ACTION_LABELS).map(k => ({
       value: k, label: AUDIT_ACTION_LABELS[k],
     }))),
     value: '', onChange: v => { filters.action = v; reload(); },
   });
   const typeSel = select({
-    options: [{ value: '', label: '全部对象类型' }].concat(Object.keys(AUDIT_RESOURCE_LABELS).map(k => ({
+    options: [{ value: '', label: uiText('全部对象类型') }].concat(Object.keys(AUDIT_RESOURCE_LABELS).map(k => ({
       value: k, label: AUDIT_RESOURCE_LABELS[k],
     }))),
     value: '', onChange: v => { filters.resourceType = v; reload(); },
   });
   const resultSel = select({
-    options: [{ value: '', label: '全部结果' }, { value: 'success', label: '成功' }, { value: 'failure', label: '失败' }],
+    options: [{ value: '', label: uiText('全部结果') }, { value: 'success', label: uiText('成功') }, { value: 'failure', label: uiText('失败') }],
     value: '', onChange: v => { filters.result = v; reload(); },
   });
   const fromIn = input({ type: 'datetime-local', value: '' });
   const toIn = input({ type: 'datetime-local', value: '' });
   fromIn.setAttribute('step', '1');
   toIn.setAttribute('step', '1');
-  fromIn.setAttribute('aria-label', '起始时间');
-  toIn.setAttribute('aria-label', '截止时间');
+  fromIn.setAttribute('aria-label', uiText('起始时间'));
+  toIn.setAttribute('aria-label', uiText('截止时间'));
   fromIn.addEventListener('change', () => { filters.from = fromIn.value; reload(); });
   toIn.addEventListener('change', () => { filters.to = toIn.value; reload(); });
   let projSel = null;
   if (platform) {
     projSel = select({
-      options: [{ value: '', label: '全部产线' }].concat((DB.projects || []).map(p => ({ value: String(p.id), label: p.name }))),
+      options: [{ value: '', label: uiText('全部产线') }].concat((DB.projects || []).map(p => ({ value: String(p.id), label: p.name }))),
       value: '', onChange: v => { filters.projectId = v; reload(); },
     });
   }
@@ -161,9 +161,9 @@ function auditLogPage(opts) {
   const field = (label, control) => h('label', { class: 'audit-filter' },
     h('span', { class: 'hint' }, label), control);
   const extra = h('div', { id: 'audit-extra', class: 'audit-extra', hidden: true },
-    field('对象类型', typeSel), field('对象 ID', resourceIdIn),
-    field('起始时间', fromIn), field('截止时间', toIn));
-  const extraLabel = h('span', null, '更多筛选');
+    field(uiText('对象类型'), typeSel), field(uiText('对象 ID'), resourceIdIn),
+    field(uiText('起始时间'), fromIn), field(uiText('截止时间'), toIn));
+  const extraLabel = h('span', null, uiText('更多筛选'));
   const toggle = h('button', { class: 'btn ghost audit-more', type: 'button',
     'aria-controls': 'audit-extra', 'aria-expanded': 'false', onclick: () => {
       extra.hidden = !extra.hidden;
@@ -173,24 +173,24 @@ function auditLogPage(opts) {
     } }, icon('hd-filter', 16), extraLabel);
   function updateExtraLabel() {
     const count = [filters.resourceType, filters.resourceId.trim(), filters.from, filters.to].filter(Boolean).length;
-    extraLabel.textContent = (extra.hidden ? '更多筛选' : '收起筛选') + (count ? ' · ' + count : '');
+    extraLabel.textContent = (extra.hidden ? uiText('更多筛选') : uiText('收起筛选')) + (count ? ' · ' + count : '');
   }
-  usernameIn.setAttribute('aria-label', '用户名');
-  actionSel.setAttribute('aria-label', '动作');
-  resultSel.setAttribute('aria-label', '结果');
-  if (projSel) projSel.setAttribute('aria-label', '产线');
-  const filterBar = h('div', { class: 'audit-filters', role: 'search', 'aria-label': '筛选审计记录' },
+  usernameIn.setAttribute('aria-label', uiText('用户名'));
+  actionSel.setAttribute('aria-label', uiText('动作'));
+  resultSel.setAttribute('aria-label', uiText('结果'));
+  if (projSel) projSel.setAttribute('aria-label', uiText('产线'));
+  const filterBar = h('div', { class: 'audit-filters', role: 'search', 'aria-label': uiText('筛选审计记录') },
     h('div', { class: 'audit-primary' + (platform ? '' : ' audit-project') },
       h('div', { class: 'resource-search' }, icon('hd-search', 16), usernameIn),
       actionSel, resultSel, projSel,
       h('div', { class: 'audit-actions' },
-        h('button', { class: 'btn primary', type: 'button', onclick: reload }, '查询'),
-        h('button', { class: 'btn ghost', type: 'button', onclick: resetFilters }, '重置'))),
+        h('button', { class: 'btn primary', type: 'button', onclick: reload }, uiText('查询')),
+        h('button', { class: 'btn ghost', type: 'button', onclick: resetFilters }, uiText('重置')))),
     extra);
 
   /* ---------- 表格单元格 ---------- */
   function actorCell(it) {
-    const meta = AUDIT_ACTOR_META[it.actorKind] || { label: it.actorKind || '未知', tone: 'gray' };
+    const meta = AUDIT_ACTOR_META[it.actorKind] || { label: it.actorKind || uiText('未知'), tone: 'gray' };
     return h('span', { style: 'display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap' },
       h('span', null, it.username || '—'), badge(meta.label, meta.tone));
   }
@@ -208,9 +208,9 @@ function auditLogPage(opts) {
       it.resourceId ? h('span', { class: 'mono', style: 'font-size:12.5px' }, it.resourceId) : null);
   }
   function projectCell(it) {
-    if (it.projectId == null) return h('span', { class: 'dim' }, '平台级');
+    if (it.projectId == null) return h('span', { class: 'dim' }, uiText('平台级'));
     const p = (DB.projects || []).find(x => x.id === it.projectId);
-    return h('span', null, p ? p.name : '产线 ' + it.projectId);
+    return h('span', null, p ? p.name : uiText("产线 {0}", it.projectId));
   }
   /* 行展开块：detail JSON 只读 pretty-print + UA（设计 D7.4；写入侧已保证 detail 零凭证，D3） */
   function detailBlock(it) {
@@ -218,25 +218,25 @@ function auditLogPage(opts) {
     try { json = JSON.stringify(it.detail == null ? {} : it.detail, null, 2); }
     catch (e) { json = String(it.detail); }
     return h('div', { style: 'display:flex;flex-direction:column;gap:6px' },
-      h('div', { class: 'hint' }, '详情（detail，只读）'),
+      h('div', { class: 'hint' }, uiText('详情（detail，只读）')),
       h('pre', { class: 'mono', style: 'margin:0;padding:8px 10px;background:var(--bg1);border:1px solid var(--line);border-radius:6px;font-size:12px;white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto' }, json),
       h('div', { class: 'hint', style: 'word-break:break-all' }, 'User-Agent：' + (it.ua || '—')));
   }
 
   const tableHost = h('div', { class: 'audit-table record-list' });
   const pagerHost = h('div', null);
-  const countSub = h('span', null, '共 0 条');
+  const countSub = h('span', null, uiText('共 0 条'));
 
   function renderTable() {
     const cols = platform
-      ? ['时间', '操作者', '动作', '对象', '产线', '结果', 'IP']
-      : ['时间', '操作者', '动作', '对象', '结果', 'IP'];
+      ? [uiText('时间'), uiText('操作者'), uiText('动作'), uiText('对象'), uiText('产线'), uiText('结果'), 'IP']
+      : [uiText('时间'), uiText('操作者'), uiText('动作'), uiText('对象'), uiText('结果'), 'IP'];
     const colspan = String(cols.length);
     const thead = h('thead', null, h('tr', null, cols.map(c => h('th', null, c))));
     const tbody = h('tbody', null);
     const rowRefs = new Map(); // id → {tr, detailTr}（单槽展开切换，不做 DOM 查询）
     if (!items.length) {
-      tbody.append(h('tr', null, h('td', { colspan }, emptyState('暂无审计记录'))));
+      tbody.append(h('tr', null, h('td', { colspan }, emptyState(uiText('暂无审计记录')))));
     }
     items.forEach(it => {
       const cells = [
@@ -247,11 +247,11 @@ function auditLogPage(opts) {
       ];
       if (platform) cells.push(projectCell(it));
       cells.push(
-        it.result === 'success' ? badge('成功', 'green') : badge('失败', 'red'),
+        it.result === 'success' ? badge(uiText('成功'), 'green') : badge(uiText('失败'), 'red'),
         h('span', { class: 'mono', style: 'font-size:12.5px' }, it.ip || '—'));
       const open = expandedId === it.id;
       const tr = h('tr', { class: 'click', tabindex: '0', 'aria-expanded': open ? 'true' : 'false',
-        title: '点击展开详情与 User-Agent' }, cells.map((c, i) => h('td', { 'data-label': cols[i] }, c)));
+        title: uiText('点击展开详情与 User-Agent') }, cells.map((c, i) => h('td', { 'data-label': cols[i] }, c)));
       const detailTr = h('tr', { style: open ? '' : 'display:none' },
         h('td', { colspan, style: 'background:var(--bg2);padding:10px 16px' }, detailBlock(it)));
       const toggle = () => {
@@ -279,24 +279,24 @@ function auditLogPage(opts) {
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const go = p => { if (p >= 1 && p <= totalPages && p !== page) { page = p; load(); } };
     const sizeSel = select({
-      options: [20, 50, 100, 200].map(n => ({ value: String(n), label: '每页 ' + n + ' 条' })),
+      options: [20, 50, 100, 200].map(n => ({ value: String(n), label: uiText("每页 {0} 条", n) })),
       value: String(pageSize),
       onChange: v => { pageSize = Number(v); page = 1; load(); },
     });
-    sizeSel.setAttribute('aria-label', '每页条数');
-    pagerHost.replaceChildren(h('div', { role: 'navigation', 'aria-label': '审计日志分页',
+    sizeSel.setAttribute('aria-label', uiText('每页条数'));
+    pagerHost.replaceChildren(h('div', { role: 'navigation', 'aria-label': uiText('审计日志分页'),
       style: 'display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap' },
-      h('span', { style: 'font-size:12.5px;color:var(--ink2)' }, '共 ' + total + ' 条 · 第 ' + page + '/' + totalPages + ' 页'),
+      h('span', { style: 'font-size:12.5px;color:var(--ink2)' }, uiText("共 {0} 条 · 第 {1}/{2} 页", total, page, totalPages)),
       h('div', { style: 'flex:1' }),
-      h('button', { class: 'btn sm ghost', disabled: page <= 1 ? true : null, onclick: () => go(page - 1) }, '上一页'),
-      h('button', { class: 'btn sm ghost', disabled: page >= totalPages ? true : null, onclick: () => go(page + 1) }, '下一页'),
+      h('button', { class: 'btn sm ghost', disabled: page <= 1 ? true : null, onclick: () => go(page - 1) }, uiText('上一页')),
+      h('button', { class: 'btn sm ghost', disabled: page >= totalPages ? true : null, onclick: () => go(page + 1) }, uiText('下一页')),
       h('div', { style: 'width:130px;flex:none' }, sizeSel)));
   }
 
   /* ---------- 数据加载（三态 + 403 无权限空态 + 竞态守卫） ---------- */
   function load() {
     const token = ++loadToken;
-    tableHost.replaceChildren(Loading('审计日志加载中…'));
+    tableHost.replaceChildren(Loading(uiText('审计日志加载中…')));
     pagerHost.replaceChildren();
     const p = platform ? API.getAuditLogs(buildQuery()) : API.getProjectAuditLogs(proj.id, buildQuery());
     p.then(res => {
@@ -307,21 +307,21 @@ function auditLogPage(opts) {
       const totalPages = Math.max(1, Math.ceil(total / pageSize));
       if (page > totalPages) { page = totalPages; load(); return; }
       expandedId = null;
-      countSub.textContent = '共 ' + total + ' 条';
+      countSub.textContent = uiText("共 {0} 条", total);
       renderTable();
       renderPager();
     }).catch(err => {
       if (token !== loadToken || stale()) return;
       if (err && err.status === 403) {
         // 无权限空态（项目页 developer/viewer 深链 / 平台页会话角色变化）：重试无意义，不给重试按钮
-        countSub.textContent = '共 0 条';
+        countSub.textContent = uiText('共 0 条');
         tableHost.replaceChildren(emptyState(platform
-          ? '审计日志仅管理员可见'
-          : '你没有查看本产线操作审计的权限。仅限平台管理员、产线负责人和产线管理员查看。'));
+          ? uiText('审计日志仅管理员可见')
+          : uiText('你没有查看本产线操作审计的权限。仅限平台管理员、产线负责人和产线管理员查看。')));
         return;
       }
-      toast('审计日志加载失败：' + (err && err.message || '未知错误'), 'red');
-      tableHost.replaceChildren(ErrorState({ title: '审计日志加载失败', detail: err && err.message, onRetry: load }));
+      toast(uiText("审计日志加载失败：{0}", (err && err.message || uiText('未知错误'))), 'red');
+      tableHost.replaceChildren(ErrorState({ title: uiText('审计日志加载失败'), detail: err && err.message, onRetry: load }));
     });
   }
   function reload() {
@@ -333,7 +333,7 @@ function auditLogPage(opts) {
   }
 
   /* ---------- 骨架 ---------- */
-  wrap.append(panel({ class: 'audit-results', title: platform ? '全平台操作记录' : '当前产线操作记录',
+  wrap.append(panel({ class: 'audit-results', title: platform ? uiText('全平台操作记录') : uiText('当前产线操作记录'),
     sub: countSub, actions: [toggle], flush: true, body: [filterBar, tableHost] }));
   wrap.append(pagerHost);
 
@@ -346,8 +346,8 @@ function auditLogPage(opts) {
 /* ---------- 平台「审计日志」页（仅 admin 入口；非 admin 深链门禁空态，不发请求，设计 D7.1） ---------- */
 Views.auditLogs = function () {
   if (!Auth.isAdmin()) {
-    return emptyState('审计日志仅管理员可见',
-      h('button', { class: 'btn', onclick: () => navigate('/dashboard') }, '返回产线总览'));
+    return emptyState(uiText('审计日志仅管理员可见'),
+      h('button', { class: 'btn', onclick: () => navigate('/dashboard') }, uiText('返回产线总览')));
   }
   return auditLogPage({ mode: 'platform' });
 };

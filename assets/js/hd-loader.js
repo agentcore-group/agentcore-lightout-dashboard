@@ -61,7 +61,7 @@ const HDLoader = (function () {
         node.remove();
         fileState.set(url, { status: 'failed', promise: null });
         fb.failed++;
-        reject(new Error('模块加载超时：' + url));
+        reject(new Error(uiText("模块加载超时：{0}", url)));
       }, FILE_TIMEOUT_MS);
       node.onload = () => {
         if (done) return; done = true;
@@ -77,7 +77,7 @@ const HDLoader = (function () {
         node.remove();
         fileState.set(url, { status: 'failed', promise: null });
         fb.failed++;
-        reject(new Error('模块加载失败：' + url));
+        reject(new Error(uiText("模块加载失败：{0}", url)));
       };
       document.head.append(node);
     });
@@ -193,10 +193,10 @@ function hdEntry(bundle, name, args) {
   const bundles = Array.isArray(bundle) ? bundle : [bundle]; // R3：支持多 bundle 入口（如 openProjectSourcesModal 需 settings+reqDetail）
   return HDLoader.forRoute(bundles).then(() => {
     const fn = window[name];
-    if (typeof fn !== 'function' || fn.__hdStub) throw new Error('模块函数缺失：' + name);
+    if (typeof fn !== 'function' || fn.__hdStub) throw new Error(uiText("模块函数缺失：{0}", name));
     return fn.apply(null, args);
   }).catch(err => {
-    try { toast('模块加载失败：' + ((err && err.message) || '请重试'), 'red'); } catch (e) { /* toast 不可用时静默 */ }
+    try { toast(uiText("模块加载失败：{0}", ((err && err.message) || uiText('请重试'))), 'red'); } catch (e) { /* toast 不可用时静默 */ }
   });
 }
 function openCreateReq() { return hdEntry('reqActions', 'openCreateReq', arguments); }

@@ -53,11 +53,11 @@ function e09CountText(n) {
 }
 
 /** 文本字段：null/空串 → 「暂无」；有值原样字符串化（reason 占位文案逐字透传） */
-function e09Text(v) { return (v == null || v === '') ? '暂无' : String(v); }
+function e09Text(v) { return (v == null || v === '') ? uiText('暂无') : String(v); }
 
 /** ISO 时间 → 展示文本（fmtEvtTime 同款；缺失/解析失败 → 「未知」） */
 function e09TimeText(iso) {
-  if (!iso) return '未知';
+  if (!iso) return uiText('未知');
   return (typeof fmtEvtTime === 'function') ? fmtEvtTime(iso) : String(iso);
 }
 
@@ -65,37 +65,37 @@ function e09TimeText(iso) {
 
 /** 三态标记（AC1）：键 → 中文标签 + 徽标色调（stateLabel 在场以服务端为准） */
 const E09_STATES = [
-  { key: 'configured', label: '已配置', tone: 'gray' },
-  { key: 'loaded',     label: '已加载', tone: 'cyan' },
-  { key: 'invoked',    label: '已调用', tone: 'green' },
+  { key: 'configured', label: uiText('已配置'), tone: 'gray' },
+  { key: 'loaded',     label: uiText('已加载'), tone: 'cyan' },
+  { key: 'invoked',    label: uiText('已调用'), tone: 'green' },
 ];
 const E09_STATE_META = E09_STATES.reduce((m, s) => (m[s.key] = s, m), {});
 
 /** 人工决定（AC4，粘性字段服务端权威）：confirmed/rejected/null（null=待人工决定） */
 const E09_DECISIONS = [
-  { key: 'confirmed', label: '确认', badge: '人工已确认', tone: 'green' },
-  { key: 'rejected',  label: '驳回', badge: '人工已驳回', tone: 'red' },
+  { key: 'confirmed', label: uiText('确认'), badge: uiText('人工已确认'), tone: 'green' },
+  { key: 'rejected',  label: uiText('驳回'), badge: uiText('人工已驳回'), tone: 'red' },
 ];
 const E09_DECISION_META = E09_DECISIONS.reduce((m, d) => (m[d.key] = d, m), {});
 
 /** 建议种类（kind）：skill_state=成员×Skill 三态；version_mix=快照版本混用 */
-const E09_KIND_LABEL = { skill_state: 'Skill 状态', version_mix: '版本混用' };
+const E09_KIND_LABEL = { skill_state: uiText('Skill 状态'), version_mix: uiText('版本混用') };
 
 /** 调用证据读取态（evidence.eventsState）：诚实披露，非 ok 不下调用结论（AC1/AC5） */
 const E09_EVENTS_STATE = {
-  ok:           { label: '证据完整', tone: 'green' },
-  truncated:    { label: '证据截断', tone: 'amber' },
-  forbidden:    { label: '证据无权限', tone: 'red' },
-  uncollected:  { label: '证据未归集', tone: 'amber' },
-  no_execution: { label: '无执行记录', tone: 'gray' },
+  ok:           { label: uiText('证据完整'), tone: 'green' },
+  truncated:    { label: uiText('证据截断'), tone: 'amber' },
+  forbidden:    { label: uiText('证据无权限'), tone: 'red' },
+  uncollected:  { label: uiText('证据未归集'), tone: 'amber' },
+  no_execution: { label: uiText('无执行记录'), tone: 'gray' },
 };
 
 /** 决定筛选（GET decision 查询参数词表；pending=未决定） */
 const E09_DECISION_FILTERS = [
-  { key: '', label: '全部' },
-  { key: 'pending', label: '待决定' },
-  { key: 'confirmed', label: '已确认' },
-  { key: 'rejected', label: '已驳回' },
+  { key: '', label: uiText('全部') },
+  { key: 'pending', label: uiText('待决定') },
+  { key: 'confirmed', label: uiText('已确认') },
+  { key: 'rejected', label: uiText('已驳回') },
 ];
 
 /* ---------- 归一（契约 DTO 白名单直消费；FE 不重算三态判定、不推导提示词归因） ---------- */
@@ -104,7 +104,7 @@ const E09_DECISION_FILTERS = [
     外包一层 data-e09-state-badge 锚点（界面断言用例定位；真实 DOM/测试替身同构） */
 function e09StateBadge(it) {
   const m = E09_STATE_META[it && it.state];
-  const label = (it && it.stateLabel) || (m ? m.label : '未知');
+  const label = (it && it.stateLabel) || (m ? m.label : uiText('未知'));
   return h('span', { 'data-e09-state-badge': (it && it.state) || 'unknown', style: 'display:inline-flex' },
     badge(label, m ? m.tone : 'gray'));
 }
@@ -113,7 +113,7 @@ function e09StateBadge(it) {
 function e09DecisionBadge(it) {
   const m = E09_DECISION_META[it && it.manualDecision];
   return h('span', { 'data-e09-decision-badge': (it && it.manualDecision) || 'pending', style: 'display:inline-flex' },
-    m ? badge(m.badge, m.tone) : badge('待人工决定', 'gray'));
+    m ? badge(m.badge, m.tone) : badge(uiText('待人工决定'), 'gray'));
 }
 
 /** 调用证据读取态徽标 + 说明（eventsDetail 逐字透传） */
@@ -238,7 +238,7 @@ function e09CapsuleStyle(selected) {
 
 /** 筛选胶囊组（三态 / 人工决定；role=button + aria-pressed + 键盘可达；切换经服务端查询参数重取） */
 function e09FilterCapsules(filters, current, onPick, anchor) {
-  const row = h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap', role: 'group', 'aria-label': anchor === 'state' ? '按三态筛选建议' : '按人工决定筛选建议' });
+  const row = h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap', role: 'group', 'aria-label': anchor === 'state' ? uiText('按三态筛选建议') : uiText('按人工决定筛选建议') });
   filters.forEach(f => {
     const on = String(current || '') === String(f.key);
     const cap = h('span', {
@@ -260,14 +260,14 @@ function e09SummaryBlock(summary) {
     h('div', { class: 'dim', style: 'font-size:11.5px;margin-bottom:2px' }, label),
     h('div', { class: 'mono', style: 'font-size:20px;font-weight:600' }, e09CountText(v)));
   return h('div', { style: 'display:flex;gap:12px;flex-wrap:wrap', 'data-e09-summary': '1' },
-    cell('建议总数', s.total, '该需求已落库建议条数（含已失效）'),
-    cell('已配置', s.configured, '仅配置声明（E01 快照 skillRefs + getSkillDetail 声明）'),
-    cell('已加载', s.loaded, '配置声明 + 观测成员 + E02 活动证据'),
-    cell('已调用', s.invoked, '观测事件白名单键精确命中的直接调用证据'),
-    cell('待决定', s.pending, '尚无人工确认/驳回'),
-    cell('已确认', s.confirmed, '人工确认（粘性，refresh 不覆盖）'),
-    cell('已驳回', s.rejected, '人工驳回（粘性，refresh 不覆盖）'),
-    cell('已失效', s.stale, 'refresh 后配置中已不存在（保留人工决定）'));
+    cell(uiText('建议总数'), s.total, uiText('该需求已落库建议条数（含已失效）')),
+    cell(uiText('已配置'), s.configured, uiText('仅配置声明（E01 快照 skillRefs + getSkillDetail 声明）')),
+    cell(uiText('已加载'), s.loaded, uiText('配置声明 + 观测成员 + E02 活动证据')),
+    cell(uiText('已调用'), s.invoked, uiText('观测事件白名单键精确命中的直接调用证据')),
+    cell(uiText('待决定'), s.pending, uiText('尚无人工确认/驳回')),
+    cell(uiText('已确认'), s.confirmed, uiText('人工确认（粘性，refresh 不覆盖）')),
+    cell(uiText('已驳回'), s.rejected, uiText('人工驳回（粘性，refresh 不覆盖）')),
+    cell(uiText('已失效'), s.stale, uiText('refresh 后配置中已不存在（保留人工决定）')));
 }
 
 /** 口径注记（notes 原样列表） */
@@ -292,34 +292,34 @@ function e09EvidenceDetail(it) {
   const body = [];
   /* 读取态披露（ok/truncated/forbidden/uncollected/no_execution + detail 逐字） */
   body.push(h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px', 'data-e09-events-state-row': '1' },
-    h('span', { class: 'dim', style: 'font-size:12px' }, '调用证据读取态'),
+    h('span', { class: 'dim', style: 'font-size:12px' }, uiText('调用证据读取态')),
     e09EventsStateBadge(e.eventsState),
     e.eventsDetail ? h('span', { style: 'font-size:12px;color:var(--ink2);word-break:break-all' }, e.eventsDetail) : null));
 
   /* 配置快照声明（已配置源） */
-  body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, '配置快照声明（' + e.snapshots.length + '）'));
+  body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, uiText("配置快照声明（{0}）", e.snapshots.length)));
   if (e.snapshots.length) {
     body.push(h('div', { class: 'stack', style: 'gap:4px', 'data-e09-ev-snapshots': '1' }, e.snapshots.map(sn =>
       h('div', { style: 'border:1px dashed var(--line);border-radius:6px;padding:6px 8px;font-size:12px' },
         h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
-          badge(sn.source || '快照', 'gray'),
+          badge(sn.source || uiText('快照'), 'gray'),
           sn.ref ? h('span', { class: 'mono', style: 'word-break:break-all' }, sn.ref) : null,
-          sn.bindingEvent ? badge('绑定：' + sn.bindingEvent, 'gray') : null,
-          sn.roundNo != null ? h('span', { class: 'dim' }, '第 ' + sn.roundNo + ' 轮') : null,
-          sn.attemptNo != null ? h('span', { class: 'dim' }, '第 ' + sn.attemptNo + ' 次尝试') : null,
+          sn.bindingEvent ? badge(uiText("绑定：{0}", sn.bindingEvent), 'gray') : null,
+          sn.roundNo != null ? h('span', { class: 'dim' }, uiText("第 {0} 轮", sn.roundNo)) : null,
+          sn.attemptNo != null ? h('span', { class: 'dim' }, uiText("第 {0} 次尝试", sn.attemptNo)) : null,
           h('span', { class: 'mono dim', style: 'font-size:11px' }, e09TimeText(sn.capturedAt))),
         sn.teamTaskId ? h('div', { style: 'margin-top:2px' }, copyChip(String(sn.teamTaskId))) : null))));
   } else {
-    body.push(h('div', { class: 'dim', style: 'font-size:12px' }, '暂无配置快照样本'));
+    body.push(h('div', { class: 'dim', style: 'font-size:12px' }, uiText('暂无配置快照样本')));
   }
 
   /* E02 执行统计（已加载源） */
-  body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, '执行统计样本（' + e.attempts.length + '）'));
+  body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, uiText("执行统计样本（{0}）", e.attempts.length)));
   if (e.attempts.length) {
     body.push(table({
-      cols: [{ label: '尝试' }, { label: '结果' }, { label: '事件数', w: '70px' }, { label: '活跃时长', w: '90px' }, { label: '归集态' }],
+      cols: [{ label: uiText('尝试') }, { label: uiText('结果') }, { label: uiText('事件数'), w: '70px' }, { label: uiText('活跃时长'), w: '90px' }, { label: uiText('归集态') }],
       rows: e.attempts,
-      empty: '暂无执行统计样本',
+      empty: uiText('暂无执行统计样本'),
       render: a => [
         h('span', { class: 'mono', style: 'font-size:11.5px;word-break:break-all' }, a.attemptId || '—'),
         a.outcome ? badge(a.outcome, a.outcome === 'success' ? 'green' : a.outcome === 'failed' ? 'red' : 'gray') : h('span', { class: 'dim' }, '—'),
@@ -329,20 +329,20 @@ function e09EvidenceDetail(it) {
       ],
     }));
   } else {
-    body.push(h('div', { class: 'dim', style: 'font-size:12px' }, '暂无执行统计样本'));
+    body.push(h('div', { class: 'dim', style: 'font-size:12px' }, uiText('暂无执行统计样本')));
   }
   if (e.subtasks.length) {
-    body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, '子任务活动样本（' + e.subtasks.length + '）'));
+    body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, uiText("子任务活动样本（{0}）", e.subtasks.length)));
     body.push(h('div', { class: 'stack', style: 'gap:4px', 'data-e09-ev-subtasks': '1' }, e.subtasks.map(st =>
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;border:1px dashed var(--line);border-radius:6px;padding:4px 8px' },
         copyChip(String(st.subtaskId || '—')),
         st.agentId ? h('span', { class: 'mono dim', style: 'font-size:11px' }, st.agentId) : null,
-        h('span', { class: 'mono' }, e09CountText(st.eventCount) + ' 事件')))));
+        h('span', { class: 'mono' }, uiText("{0} 事件", e09CountText(st.eventCount)))))));
   }
 
   /* 调用事件段（AC1 结构守卫：仅 invoked 渲染；configured/loaded 不渲染实际调用类结论） */
   if (it.state === 'invoked') {
-    body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, '直接调用证据事件（' + e.events.length + '）'));
+    body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, uiText("直接调用证据事件（{0}）", e.events.length)));
     if (e.events.length) {
       body.push(h('div', { class: 'stack', style: 'gap:4px', 'data-e09-invocation-events': '1' }, e.events.map(ev =>
         h('div', { style: 'border:1px dashed var(--line);border-radius:6px;padding:6px 8px;font-size:12px' },
@@ -352,35 +352,35 @@ function e09EvidenceDetail(it) {
             h('span', { class: 'mono dim', style: 'font-size:11px' }, e09TimeText(ev.occurredAt)),
             ev.actorId ? h('span', { class: 'mono dim', style: 'font-size:11px;word-break:break-all' }, ev.actorId) : null),
           h('div', { style: 'margin-top:2px;color:var(--ink2)' },
-            '命中键：' + e09Text(ev.matchedKey) + ' = ' + e09Text(ev.matchedValue))))));
+            uiText("命中键：{0} = {1}", e09Text(ev.matchedKey), e09Text(ev.matchedValue)))))));
     } else {
-      body.push(h('div', { class: 'dim', style: 'font-size:12px' }, '暂无调用事件样本'));
+      body.push(h('div', { class: 'dim', style: 'font-size:12px' }, uiText('暂无调用事件样本')));
     }
   } else if (it.state === 'configured') {
     body.push(h('div', { class: 'hint', style: 'font-size:12px;line-height:1.7;margin-top:8px', 'data-e09-configured-note': '1' },
-      '仅配置声明：无观测成员/活动/调用证据，不产生实际调用类结论（三态判定服务端权威，前端不重算）。'));
+      uiText('仅配置声明：无观测成员/活动/调用证据，不产生实际调用类结论（三态判定服务端权威，前端不重算）。')));
   }
 
   /* 提示词版本引用（仅 SHA-256 引用，绝不渲染提示词全文；AC2 缺历史时为空） */
-  body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, '提示词版本引用（' + e.promptRefs.length + '）'));
+  body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, uiText("提示词版本引用（{0}）", e.promptRefs.length)));
   if (e.promptRefs.length) {
     body.push(h('div', { class: 'stack', style: 'gap:4px', 'data-e09-ev-promptrefs': '1' }, e.promptRefs.map(pr =>
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px' },
-        h('span', { class: 'dim' }, '快照 #' + e09CountText(pr.snapshotId)),
-        h('span', { class: 'mono', style: 'word-break:break-all', title: 'SHA-256 引用（E01 同口径，不存/不显提示词全文）' }, pr.ref || '—')))));
+        h('span', { class: 'dim' }, uiText("快照 #{0}", e09CountText(pr.snapshotId))),
+        h('span', { class: 'mono', style: 'word-break:break-all', title: uiText('SHA-256 引用（E01 同口径，不存/不显提示词全文）') }, pr.ref || '—')))));
   } else {
-    body.push(h('div', { class: 'dim', style: 'font-size:12px' }, '暂无历史版本引用（缺历史版本快照时不指向具体提示词）'));
+    body.push(h('div', { class: 'dim', style: 'font-size:12px' }, uiText('暂无历史版本引用（缺历史版本快照时不指向具体提示词）')));
   }
 
   /* getSkillDetail 配置声明投影（失败 null 诚实缺省） */
   if (e.skillDeclaration) {
     const sd = e.skillDeclaration;
-    body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, 'Skill 配置声明（getSkillDetail 投影）'));
+    body.push(h('div', { style: 'font-size:12.5px;font-weight:600;margin:8px 0 4px' }, uiText('Skill 配置声明（getSkillDetail 投影）')));
     body.push(h('div', { 'data-e09-ev-skilldecl': '1' },
-      e09Row('最新版本', h('span', { class: 'mono' }, e09Text(sd.latestVersion))),
-      e09Row('编辑中版本', h('span', { class: 'mono' }, e09Text(sd.editingVersion))),
-      e09Row('版本数', h('span', { class: 'mono' }, e09CountText(sd.versionCount))),
-      e09Row('草稿模式', e09Text(sd.draftMode))));
+      e09Row(uiText('最新版本'), h('span', { class: 'mono' }, e09Text(sd.latestVersion))),
+      e09Row(uiText('编辑中版本'), h('span', { class: 'mono' }, e09Text(sd.editingVersion))),
+      e09Row(uiText('版本数'), h('span', { class: 'mono' }, e09CountText(sd.versionCount))),
+      e09Row(uiText('草稿模式'), e09Text(sd.draftMode))));
   }
   return h('div', { style: 'display:flex;flex-direction:column;gap:2px', 'data-e09-evidence': '1' }, body);
 }
@@ -397,47 +397,46 @@ function e09SuggestionCard(it, opts) {
     it.skillName ? h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, it.skillName) : null,
     it.agentId ? h('span', { class: 'mono dim', style: 'font-size:11px;word-break:break-all' }, it.agentId) : null,
     h('span', { class: 'spacer' }),
-    it.stale ? badge('已失效', 'amber') : null,
+    it.stale ? badge(uiText('已失效'), 'amber') : null,
     e09DecisionBadge(it));
   const body = [];
   if (it.title) body.push(h('div', { style: 'font-size:13px;font-weight:600;line-height:1.6;margin-bottom:4px;word-break:break-all' }, it.title));
   /* 可能原因（AC2）：reason 逐字渲染——缺历史版本快照时服务端占位「无法归因到提示词版本」原样展示，
      FE 绝不本地推导提示词归因 */
   body.push(h('div', { style: 'font-size:12.5px;line-height:1.7;margin-bottom:4px', 'data-e09-reason': '1' },
-    h('span', { class: 'dim' }, '可能原因：'), e09Text(it.reason)));
+    h('span', { class: 'dim' }, uiText('可能原因：')), e09Text(it.reason)));
   if (it.counterExample) {
     body.push(h('div', { style: 'font-size:12.5px;line-height:1.7;margin-bottom:4px', 'data-e09-counter': '1' },
-      h('span', { class: 'dim' }, '反例：'), it.counterExample));
+      h('span', { class: 'dim' }, uiText('反例：')), it.counterExample));
   }
   if (it.suggestedAdjustment) {
     body.push(h('div', { style: 'font-size:12.5px;line-height:1.7;margin-bottom:4px' },
-      h('span', { class: 'dim' }, '建议调整：'), it.suggestedAdjustment));
+      h('span', { class: 'dim' }, uiText('建议调整：')), it.suggestedAdjustment));
   }
   if (it.verificationMetric) {
     body.push(h('div', { style: 'font-size:12.5px;line-height:1.7;margin-bottom:4px' },
-      h('span', { class: 'dim' }, '验证指标：'), it.verificationMetric));
+      h('span', { class: 'dim' }, uiText('验证指标：')), it.verificationMetric));
   }
   /* AC1 结构守卫：仅配置声明明示无实际调用证据（调用证据段只在 invoked 渲染，见证据抽屉） */
   if (it.state === 'configured') {
     body.push(h('div', { class: 'hint', style: 'font-size:11.5px;line-height:1.6;margin-bottom:4px', 'data-e09-configured-note': '1' },
-      '仅配置声明，无实际调用证据（不产生实际调用类结论）。'));
+      uiText('仅配置声明，无实际调用证据（不产生实际调用类结论）。')));
   }
   /* 人工决定痕迹（粘性字段服务端权威；审计由服务端 audit_log 记录） */
   if (it.manualDecision && it.manualBy) {
     body.push(h('div', { style: 'font-size:11.5px;color:var(--ink-3)', 'data-e09-manual-trace': '1' },
-      '决定人：' + it.manualBy + (it.manualAt ? ' · ' + e09TimeText(it.manualAt) : '') +
-      (it.manualNote ? ' · 备注：' + it.manualNote : '')));
+      uiText("决定人：{0}{1}{2}", it.manualBy, (it.manualAt ? ' · ' + e09TimeText(it.manualAt) : ''), (it.manualNote ? uiText(" · 备注：{0}", it.manualNote) : ''))));
   }
   /* 证据回查 + 一键带入 E06（AC3） */
   const batchQs = e09BatchQuery(it.batchCompare);
   const actions = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px' },
     h('button', { class: 'btn sm', type: 'button', 'data-e09-evidence-open': it.id != null ? String(it.id) : '',
-      title: '回查该建议的证据样本（配置快照 / 执行统计 / 调用事件 / 版本引用）',
-      onclick: () => { if (typeof o.onEvidence === 'function') o.onEvidence(it); } }, icon('hd-inspect', 14), '回查证据样本'),
+      title: uiText('回查该建议的证据样本（配置快照 / 执行统计 / 调用事件 / 版本引用）'),
+      onclick: () => { if (typeof o.onEvidence === 'function') o.onEvidence(it); } }, icon('hd-inspect', 14), uiText('回查证据样本')),
     h('button', { class: 'btn sm ghost', type: 'button', 'data-e09-batch': it.id != null ? String(it.id) : '',
       disabled: batchQs ? null : '',
-      title: batchQs ? '一键带入 E06 执行批次 A/B 对比（复用批次对比分享链接参数还原 A/B 组）' : '该建议无可用批次对比编号',
-      onclick: () => { if (batchQs && typeof o.onBatch === 'function') o.onBatch(it); } }, icon('chart', 14), '带入批次对比'));
+      title: batchQs ? uiText('一键带入 E06 执行批次 A/B 对比（复用批次对比分享链接参数还原 A/B 组）') : uiText('该建议无可用批次对比编号'),
+      onclick: () => { if (batchQs && typeof o.onBatch === 'function') o.onBatch(it); } }, icon('chart', 14), uiText('带入批次对比')));
   body.push(actions);
   /* 人工确认/驳回（AC4，E05 tdHintCard 标注范式：内联按钮 + aria-pressed + 点按已选=撤销） */
   if (o.canDecide && typeof o.onDecide === 'function' && it.id != null) {
@@ -445,12 +444,12 @@ function e09SuggestionCard(it, opts) {
       class: 'btn sm ' + (it.manualDecision === d.key ? 'primary' : 'ghost'), type: 'button',
       'data-e09-decision': d.key,
       'aria-pressed': it.manualDecision === d.key ? 'true' : 'false',
-      title: it.manualDecision === d.key ? '撤销「' + d.badge + '」（恢复待决定）' : '人工' + d.label + '该建议（仅落库本表，不改配置、不下发任务）',
+      title: it.manualDecision === d.key ? uiText("撤销「{0}」（恢复待决定）", d.badge) : uiText("人工{0}该建议（仅落库本表，不改配置、不下发任务）", d.label),
       onclick: () => o.onDecide(it.id, it.manualDecision === d.key ? null : d.key),
     }, d.label));
     body.push(h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center' },
-      h('span', { class: 'dim', style: 'font-size:11.5px' }, '人工决定：'), btns,
-      h('span', { class: 'dim', style: 'font-size:11px' }, '（确认后只落库建议表，不自动改配置；刷新不覆盖人工决定）')));
+      h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('人工决定：')), btns,
+      h('span', { class: 'dim', style: 'font-size:11px' }, uiText('（确认后只落库建议表，不自动改配置；刷新不覆盖人工决定）'))));
   }
   const card = h('div', { style: 'border:1px solid var(--line);border-radius:8px;background:var(--bg1);padding:10px 12px',
     'data-e09-suggestion': it.id != null ? String(it.id) : '', 'data-e09-state': it.state || 'unknown' }, head, h('div', null, body));
@@ -461,7 +460,7 @@ function e09SuggestionCard(it, opts) {
 function e09SuggestionList(model, opts) {
   const items = (model && model.items) || [];
   if (!items.length) {
-    return emptyState(opts && opts.emptyText ? opts.emptyText : '暂无优化建议');
+    return emptyState(opts && opts.emptyText ? opts.emptyText : uiText('暂无优化建议'));
   }
   return h('div', { class: 'stack', style: 'gap:8px', 'data-e09-list': '1' },
     items.map(it => e09SuggestionCard(it, opts)));
@@ -476,8 +475,8 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
     try { DB.projects = (await API.listProjects()).projects || []; } catch (e) { /* 落入项目不存在空态 */ }
   }
   const proj = DB.projects.find(p => String(p.id) === String(pid));
-  if (!proj) return emptyState('项目不存在',
-    h('button', { class: 'btn', onclick: () => navigate('/projects') }, '返回产线管理'));
+  if (!proj) return emptyState(uiText('项目不存在'),
+    h('button', { class: 'btn', onclick: () => navigate('/projects') }, uiText('返回产线管理')));
   const projectId = proj.id;
   const canDevelop = Auth.isAdmin() || (proj && canDevelopProject(proj));
 
@@ -527,10 +526,10 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
 
   if (!opts.skipHead) {
     wrap.append(pageHead({
-      crumb: [{ label: '产线管理', path: '/projects' }, { label: proj.name, path: '/projects/' + projectId },
-        { label: '产线观测', path: obsPath }, { label: '优化建议' }],
-      title: '优化建议',
-      sub: '配置与行为证据生成优化建议：三态标记（已配置/已加载/已调用）· 证据回查 · 一键带入 E06 批次对比 · 人工确认/驳回（粘性，不改配置、不下发任务）。',
+      crumb: [{ label: uiText('产线管理'), path: '/projects' }, { label: proj.name, path: '/projects/' + projectId },
+        { label: uiText('产线观测'), path: obsPath }, { label: uiText('优化建议') }],
+      title: uiText('优化建议'),
+      sub: uiText('配置与行为证据生成优化建议：三态标记（已配置/已加载/已调用）· 证据回查 · 一键带入 E06 批次对比 · 人工确认/驳回（粘性，不改配置、不下发任务）。'),
     }));
   }
 
@@ -540,7 +539,7 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
     const options = reqItems.map(r => ({ value: r.id, label: r.id + ' · ' + (r.title || '') }));
     if (reqCode && !reqItems.some(r => r.id === reqCode)) options.unshift({ value: reqCode, label: reqCode });
     const selEl = select({
-      options: [{ value: '', label: '请选择需求' }].concat(options),
+      options: [{ value: '', label: uiText('请选择需求') }].concat(options),
       value: reqCode,
       onChange: v => {
         reqCode = v || '';
@@ -549,9 +548,9 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
         loadSuggestions();
       },
     });
-    selEl.setAttribute('aria-label', '选择需求');
+    selEl.setAttribute('aria-label', uiText('选择需求'));
     selEl.style.maxWidth = '420px';
-    reqSelHost.append(h('span', { class: 'hint', style: 'flex:none' }, '需求'), selEl);
+    reqSelHost.append(h('span', { class: 'hint', style: 'flex:none' }, uiText('需求')), selEl);
   }
 
   function paintFilters() {
@@ -559,11 +558,11 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
     if (!reqCode) return;
     filterHost.append(
       h('div', { class: 'row', style: 'gap:6px;align-items:center;flex-wrap:wrap' },
-        h('span', { class: 'hint', style: 'flex:none' }, '三态'),
-        e09FilterCapsules([{ key: '', label: '全部' }].concat(E09_STATES.map(s => ({ key: s.key, label: s.label }))),
+        h('span', { class: 'hint', style: 'flex:none' }, uiText('三态')),
+        e09FilterCapsules([{ key: '', label: uiText('全部') }].concat(E09_STATES.map(s => ({ key: s.key, label: s.label }))),
           stateFilter, k => { stateFilter = k || ''; syncSugUrl(); loadSuggestions(); }, 'state')),
       h('div', { class: 'row', style: 'gap:6px;align-items:center;flex-wrap:wrap' },
-        h('span', { class: 'hint', style: 'flex:none' }, '人工决定'),
+        h('span', { class: 'hint', style: 'flex:none' }, uiText('人工决定')),
         e09FilterCapsules(E09_DECISION_FILTERS, decisionFilter,
           k => { decisionFilter = k || ''; syncSugUrl(); loadSuggestions(); }, 'decision')));
   }
@@ -573,13 +572,13 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
     actionHost.innerHTML = '';
     if (canDevelop && reqCode) {
       actionHost.append(h('button', { class: 'btn sm', type: 'button', 'data-e09-generate': '1',
-        title: '按 E01 配置快照 + E02 执行统计 + 观测事件生成/刷新建议（幂等；显式触发，不自动；人工决定刷新不覆盖）',
-        onclick: doGenerate }, icon('hd-bulb', 14), '生成/刷新建议'));
+        title: uiText('按 E01 配置快照 + E02 执行统计 + 观测事件生成/刷新建议（幂等；显式触发，不自动；人工决定刷新不覆盖）'),
+        onclick: doGenerate }, icon('hd-bulb', 14), uiText('生成/刷新建议')));
     }
-    actionHost.append(h('button', { class: 'btn sm ghost', type: 'button', title: '只读刷新已落库建议（不触发生成）',
-      onclick: () => loadSuggestions() }, icon('hd-refresh', 14), '刷新'));
+    actionHost.append(h('button', { class: 'btn sm ghost', type: 'button', title: uiText('只读刷新已落库建议（不触发生成）'),
+      onclick: () => loadSuggestions() }, icon('hd-refresh', 14), uiText('刷新')));
     actionHost.append(h('span', { class: 'dim', style: 'font-size:11.5px' },
-      '打开/刷新不触发生成；除人工确认落库与审计外全程只读（不改配置、不下发任务）。'));
+      uiText('打开/刷新不触发生成；除人工确认落库与审计外全程只读（不改配置、不下发任务）。')));
   }
 
   async function doGenerate() {
@@ -590,13 +589,11 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
       if (seq !== decideSeq || !alive()) return;
       generated = true;
       const errs = (r && r.errors) || [];
-      toast('生成完成：新增 ' + e09CountText(r && r.created) + ' · 更新 ' + e09CountText(r && r.updated)
-        + ' · 不变 ' + e09CountText(r && r.unchanged) + ' · 标失效 ' + e09CountText(r && r.staleMarked)
-        + (errs.length ? ' · ' + errs.length + ' 个执行读取异常（诚实缺省）' : ''), errs.length ? 'amber' : 'green');
+      toast(uiText("生成完成：新增 {0} · 更新 {1} · 不变 {2} · 标失效 {3}{4}", e09CountText(r && r.created), e09CountText(r && r.updated), e09CountText(r && r.unchanged), e09CountText(r && r.staleMarked), (errs.length ? uiText(" · {0} 个执行读取异常（诚实缺省）", errs.length) : '')), errs.length ? 'amber' : 'green');
       loadSuggestions();
     } catch (e) {
       if ((e && e.aborted) || !alive()) return;
-      toast('生成失败：' + ((e && e.message) || e), 'red');
+      toast(uiText("生成失败：{0}", ((e && e.message) || e)), 'red');
     }
   }
 
@@ -612,24 +609,24 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
         if (i >= 0) model.items[i] = e09Suggestion(updated);
       }
       const meta = E09_DECISION_META[decision];
-      toast(decision ? '已' + (meta ? meta.label : '决定') + '该建议（仅落库，不改配置；刷新不覆盖人工决定）' : '已撤销人工决定', 'green');
+      toast(decision ? uiText("已{0}该建议（仅落库，不改配置；刷新不覆盖人工决定）", (meta ? meta.label : uiText('决定'))) : uiText('已撤销人工决定'), 'green');
       paintList(); // 原位即时反馈（E05 同款）；汇总计数随后经只读 GET 取服务端权威值
       loadSuggestions();
     } catch (e) {
       if ((e && e.aborted) || !alive()) return;
-      toast('人工决定失败：' + ((e && e.message) || e), 'red');
+      toast(uiText("人工决定失败：{0}", ((e && e.message) || e)), 'red');
     }
   }
 
   /* ---------- 证据回查抽屉（AC3，复用既有 Drawer 范式） ---------- */
   function openEvidenceDrawer(it) {
     const drawer = Drawer({
-      title: '证据样本 · ' + (it.skillName || it.suggestionKey || ('建议 #' + it.id)),
+      title: uiText("证据样本 · {0}", (it.skillName || it.suggestionKey || (uiText("建议 #{0}", it.id)))),
       width: 640,
       body: e09EvidenceDetail(it),
       footer: [
-        h('span', { class: 'dim', style: 'font-size:12px' }, '只存引用不存原文 · 提示词仅 SHA-256 引用 · 审计由服务端记录'),
-        h('button', { class: 'btn', type: 'button', onclick: () => drawer.close() }, '关闭'),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText('只存引用不存原文 · 提示词仅 SHA-256 引用 · 审计由服务端记录')),
+        h('button', { class: 'btn', type: 'button', onclick: () => drawer.close() }, uiText('关闭')),
       ],
     });
     return drawer;
@@ -640,8 +637,8 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
      既有 URL 还原入口，bcDedupe/addCodes 同机制）；不重复开发带入逻辑、不用旧基线功能替代。 */
   function carryToBatch(it) {
     const qs = e09BatchQuery(it.batchCompare);
-    if (!qs) { toast('该建议无可用批次对比编号', 'amber'); return; }
-    toast('已带入执行批次对比（A 组 ' + it.batchCompare.a.length + ' 个编号）', 'green');
+    if (!qs) { toast(uiText('该建议无可用批次对比编号'), 'amber'); return; }
+    toast(uiText("已带入执行批次对比（A 组 {0} 个编号）", it.batchCompare.a.length), 'green');
     navigate('/projects/' + projectId + '/observation?tab=batch&' + qs);
   }
 
@@ -651,9 +648,9 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
     if (forbidden) {
       bannerHost.append(h('div', { role: 'status', 'data-e09-missing': 'forbidden',
         style: 'display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;font-size:12.5px;line-height:1.7;padding:10px 12px;border:1px solid var(--line);border-radius:6px;color:var(--ink2)' },
-        badge('无权限', 'red'),
+        badge(uiText('无权限'), 'red'),
         h('span', { style: 'flex:1;min-width:200px;word-break:break-all' },
-          '无权限：当前账号没有本需求优化建议的查看权限，数据不可见（权限与项目隔离沿用现有实现）。')));
+          uiText('无权限：当前账号没有本需求优化建议的查看权限，数据不可见（权限与项目隔离沿用现有实现）。'))));
     }
   }
 
@@ -661,8 +658,7 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
     summaryHost.innerHTML = '';
     if (!model) return;
     summaryHost.append(panel({
-      title: '汇总', sub: '三态与人工决定计数（服务端权威，前端只渲染）'
-        + (model.ruleVersion ? ' · 规则版本 ' + model.ruleVersion : ''),
+      title: uiText('汇总'), sub: uiText("三态与人工决定计数（服务端权威，前端只渲染）{0}", (model.ruleVersion ? uiText(" · 规则版本 {0}", model.ruleVersion) : '')),
       body: [e09SummaryBlock(model.summary)],
     }));
   }
@@ -676,9 +672,9 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
       onDecide: decideSuggestion,
       onEvidence: openEvidenceDrawer,
       onBatch: carryToBatch,
-      emptyText: filtering ? '当前筛选口径下暂无建议（三态/人工决定筛选为服务端查询参数）'
-        : (generated ? '本次生成未产出建议（无配置快照或无差异证据，诚实缺省不造数）'
-          : '该需求尚未生成优化建议。请显式点击「生成/刷新建议」（打开/刷新页签不触发生成）。'),
+      emptyText: filtering ? uiText('当前筛选口径下暂无建议（三态/人工决定筛选为服务端查询参数）')
+        : (generated ? uiText('本次生成未产出建议（无配置快照或无差异证据，诚实缺省不造数）')
+          : uiText('该需求尚未生成优化建议。请显式点击「生成/刷新建议」（打开/刷新页签不触发生成）。')),
     }));
   }
 
@@ -698,7 +694,7 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
     if (!reqCode) { model = null; forbidden = false; notFound = false; loadError = null; stateHost.innerHTML = ''; renderAll(); return; }
     const seq = ++sugSeq;
     forbidden = false; notFound = false; loadError = null;
-    stateHost.replaceChildren(Loading('优化建议加载中…'));
+    stateHost.replaceChildren(Loading(uiText('优化建议加载中…')));
     try {
       const params = {};
       if (stateFilter) params.state = stateFilter;
@@ -713,21 +709,21 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
       model = null;
       if (e && e.status === 403) forbidden = true;
       else if (e && e.status === 404) notFound = true;
-      else loadError = (e && e.message) || '未知错误';
+      else loadError = (e && e.message) || uiText('未知错误');
       renderAll();
       if (loadError) {
-        stateHost.replaceChildren(ErrorState({ title: '优化建议加载失败', detail: loadError, onRetry: () => loadSuggestions() }));
+        stateHost.replaceChildren(ErrorState({ title: uiText('优化建议加载失败'), detail: loadError, onRetry: () => loadSuggestions() }));
       } else if (notFound) {
-        stateHost.replaceChildren(emptyState('暂无该需求的优化建议数据（需求不存在或当前项目不可见）'));
+        stateHost.replaceChildren(emptyState(uiText('暂无该需求的优化建议数据（需求不存在或当前项目不可见）')));
       } else if (forbidden) {
-        stateHost.replaceChildren(emptyState('无权限查看本需求优化建议'));
+        stateHost.replaceChildren(emptyState(uiText('无权限查看本需求优化建议')));
       }
     }
   }
 
   /* ---------- 面板组装 ---------- */
   wrap.append(panel({
-    title: '优化建议清单', sub: '三态标记（已配置/已加载/已调用）· 可能原因/反例/建议调整/验证指标 · 证据回查 · 一键带入 E06 批次对比 · 人工确认/驳回',
+    title: uiText('优化建议清单'), sub: uiText('三态标记（已配置/已加载/已调用）· 可能原因/反例/建议调整/验证指标 · 证据回查 · 一键带入 E06 批次对比 · 人工确认/驳回'),
     body: [reqSelHost, filterHost, actionHost, bannerHost, stateHost, summaryHost, listHost, notesHost],
   }));
 
@@ -739,7 +735,7 @@ Views.prodObsSuggestions = async function (pid, embedOpts) {
       if (!alive()) return;
       reqItems = ((r.value && r.value.items) || []).map(mapLocalReq);
     } catch (e) {
-      if (alive()) toast('需求列表加载失败：' + ((e && e.message) || e), 'red');
+      if (alive()) toast(uiText("需求列表加载失败：{0}", ((e && e.message) || e)), 'red');
     }
     paintReqSelect();
   }

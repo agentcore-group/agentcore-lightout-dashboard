@@ -173,13 +173,13 @@ async function copyText(text) {
 function copyChip(text) {
   const txt = String(text);
   // 鼠标与键盘共用的复制逻辑：成功/失败 toast 文案保持原样
-  const doCopy = () => copyText(txt).then(ok => toast(ok ? '已复制 ' + txt : '复制失败，请手动复制', ok ? 'green' : 'red'));
+  const doCopy = () => copyText(txt).then(ok => toast(ok ? uiText("已复制 {0}", txt) : uiText('复制失败，请手动复制'), ok ? 'green' : 'red'));
   return h('span', {
     class: 'mono',
     role: 'button',
     tabindex: '0',
-    title: '点击复制 ' + txt,
-    'aria-label': '点击复制 ' + txt,
+    title: uiText("点击复制 {0}", txt),
+    'aria-label': uiText("点击复制 {0}", txt),
     style: 'display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:var(--ink2)',
     onclick: e => { e.stopPropagation(); doCopy(); },
     onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); doCopy(); } },
@@ -195,7 +195,7 @@ function srcTag(key) {
   const kind = typeof srcKindOf === 'function' ? srcKindOf(key) : key;
   const m = SRC_META[kind];
   if (!m) return null;
-  return h('span', { class: 'src ' + m.cls, title: '数据源：' + m.name + (key !== kind ? '（实例 ' + key + '）' : '') },
+  return h('span', { class: 'src ' + m.cls, title: uiText("数据源：{0}{1}", m.name, (key !== kind ? uiText("（实例 {0}）", key) : '')) },
     m.name + (key !== kind ? ' · ' + key : ''));
 }
 function priTag(p) {
@@ -239,7 +239,7 @@ function pageHead(opts) {
     h('div', { class: 'page-actions' }, ...(opts.actions || [])));
 }
 function breadcrumb(items) {
-  return h('nav', { class: 'breadcrumb', 'aria-label': '面包屑' },
+  return h('nav', { class: 'breadcrumb', 'aria-label': uiText('面包屑') },
     items.map((it, i) => {
       const parts = [];
       if (i > 0) parts.push(h('span', { class: 'sep' }, '/'));
@@ -303,7 +303,7 @@ function table(opts) {
         tr.addEventListener('keydown', e => { if (e.target === tr && e.key === 'Enter') opts.onRow(r); });
       }
       return tr;
-    }) : [h('tr', null, h('td', { colspan: String(opts.cols.length) }, emptyState(opts.empty || '暂无数据')))]);
+    }) : [h('tr', null, h('td', { colspan: String(opts.cols.length) }, emptyState(opts.empty || uiText('暂无数据'))))]);
   return h('table', { class: 'tbl' }, thead, tbody);
 }
 function emptyState(text, actionBtn) {
@@ -359,8 +359,8 @@ function toast(msg, tone) {
 function errorToast(root, msg) {
   const text = String(msg);
   const msgEl = h('span', { class: 'toast-msg' }, text);
-  const btn = h('button', { class: 'toast-copy', type: 'button', title: '复制完整错误提示', onclick: onCopy },
-    icon('copy', 13), h('span', null, '复制'));
+  const btn = h('button', { class: 'toast-copy', type: 'button', title: uiText('复制完整错误提示'), onclick: onCopy },
+    icon('copy', 13), h('span', null, uiText('复制')));
   const el = h('div', { class: 'toast t-red', role: 'alert' }, msgEl, btn);
   root.append(el);
 
@@ -397,8 +397,8 @@ function errorToast(root, msg) {
   function revertLater(ms) {
     clearTimeout(revertTimer);
     revertTimer = setTimeout(() => {
-      btn.title = '复制完整错误提示';
-      setBtn(null, 'copy', '复制');
+      btn.title = uiText('复制完整错误提示');
+      setBtn(null, 'copy', uiText('复制'));
     }, ms);
   }
   async function onCopy() {
@@ -406,13 +406,13 @@ function errorToast(root, msg) {
     const ok = await copyText(text);
     btn.disabled = false;
     if (ok) {
-      setBtn('ok', 'check', '已复制');
-      btn.title = '完整错误提示已复制到剪贴板';
+      setBtn('ok', 'check', uiText('已复制'));
+      btn.title = uiText('完整错误提示已复制到剪贴板');
       revertLater(2000);
     } else {
       // clipboard API 与 execCommand 都失败：按钮态提示手动复制，并预先选中文本，用户直接 Ctrl+C 即可
-      setBtn('fail', 'alert', '复制失败');
-      btn.title = '自动复制不可用：已为你选中提示文本，请按 Ctrl+C 手动复制';
+      setBtn('fail', 'alert', uiText('复制失败'));
+      btn.title = uiText('自动复制不可用：已为你选中提示文本，请按 Ctrl+C 手动复制');
       const sel = window.getSelection();
       const range = document.createRange();
       range.selectNodeContents(msgEl);
@@ -432,7 +432,7 @@ function actionToast(msg, opts) {
   const root = document.getElementById('toast-root');
   const msgEl = h('span', { class: 'toast-msg' }, String(msg));
   const btn = h('button', { class: 'toast-copy', type: 'button', onclick: () => { dismiss(); if (typeof o.onAction === 'function') o.onAction(); } },
-    o.buttonLabel || '查看');
+    o.buttonLabel || uiText('查看'));
   const el = h('div', { class: 'toast t-' + (o.tone || 'amber') + ' toast-action', role: 'status' }, msgEl, btn);
   root.append(el);
 
@@ -461,12 +461,12 @@ function actionToast(msg, opts) {
 
 function confirmDlg(opts) {
   modal({
-    title: opts.title || '确认操作', width: 420,
+    title: opts.title || uiText('确认操作'), width: 420,
     body: h('div', { style: 'font-size:13.5px;color:var(--ink2);line-height:1.7' }, opts.text),
     footer: [
-      h('button', { class: 'btn', onclick: () => closeAllModals() }, '取消'),
+      h('button', { class: 'btn', onclick: () => closeAllModals() }, uiText('取消')),
       h('button', { class: 'btn ' + (opts.danger ? 'danger' : 'primary'), onclick: () => { closeAllModals(); opts.onOk && opts.onOk(); } },
-        opts.okText || '确定'),
+        opts.okText || uiText('确定')),
     ],
   });
 }
@@ -519,10 +519,10 @@ function richText(opts) {
       if (opts.uploadImage) {
         // 上传模式：超限中文拦截不插入；上传成功插入引用 img（即时预览 objectURL，登记以便撤销）；
         // 失败中文 toast 不插入——绝不静默内联兜底，杜绝新增大 base64
-        if (file.size > BODY_IMAGE_MAX_BYTES) { toast('图片过大，单张不超过 10MB', 'red'); return; }
+        if (file.size > BODY_IMAGE_MAX_BYTES) { toast(uiText('图片过大，单张不超过 10MB'), 'red'); return; }
         Promise.resolve(opts.uploadImage(file)).then(res => {
           const logical = res && res.url;
-          if (!logical) throw new Error('上传响应缺少图片地址');
+          if (!logical) throw new Error(uiText('上传响应缺少图片地址'));
           if (!el.isConnected) return; // 弹窗已关闭：不插入（预览 objectURL 未创建，无泄漏）
           const previewUrl = URL.createObjectURL(file);
           const img = insertImageAtCursor(el, previewUrl);
@@ -530,11 +530,11 @@ function richText(opts) {
           img.setAttribute('data-body-src', logical);
           img.dataset.objectUrl = previewUrl; // 登记：revokeBodyImages / rtValForSave 统一撤销
         }).catch(err => {
-          toast('图片上传失败：' + ((err && err.message) || '未知错误') + '，请重试', 'red');
+          toast(uiText("图片上传失败：{0}，请重试", ((err && err.message) || uiText('未知错误'))), 'red');
         });
         return;
       }
-      if (file.size > 3 * 1024 * 1024) { toast('图片过大，单张不超过 3MB', 'red'); return; }
+      if (file.size > 3 * 1024 * 1024) { toast(uiText('图片过大，单张不超过 3MB'), 'red'); return; }
       const reader = new FileReader();
       reader.onload = () => insertImageAtCursor(el, reader.result);
       reader.readAsDataURL(file);
@@ -551,7 +551,7 @@ function insertImageAtCursor(el, src) {
   let range = (sel && sel.rangeCount && el.contains(sel.anchorNode)) ? sel.getRangeAt(0) : null;
   if (!range) { range = document.createRange(); range.selectNodeContents(el); range.collapse(false); }
   const img = document.createElement('img');
-  img.src = src; img.className = 'req-img'; img.alt = '需求贴图';
+  img.src = src; img.className = 'req-img'; img.alt = uiText('需求贴图');
   range.deleteContents(); range.insertNode(img);
   range.setStartAfter(img); range.collapse(true);
   sel.removeAllRanges(); sel.addRange(range);
@@ -588,7 +588,7 @@ function bodyImageFail(img) {
     try { URL.revokeObjectURL(img.dataset.objectUrl); } catch (e) { /* 撤销失败忽略 */ }
     delete img.dataset.objectUrl;
   }
-  img.replaceWith(h('span', { class: 'dim', style: 'font-size:12.5px' }, '图片加载失败'));
+  img.replaceWith(h('span', { class: 'dim', style: 'font-size:12.5px' }, uiText('图片加载失败')));
 }
 
 /** 水合宿主内全部正文参考图（渲染后 additive 步骤，不改渲染编排）：
@@ -629,7 +629,7 @@ function ideaRichText(opts) {
   const el = h('div', {
     class: 'ti rich-text idea-rich-text', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true',
     'data-ph': opts.placeholder || '', tabindex: '0', id: opts.id || null,
-    'aria-label': '想法（可输入文字与图片）',
+    'aria-label': uiText('想法（可输入文字与图片）'),
   });
   // img 元素 → {file, mimeType, url}：键为 DOM 节点，节点回收即引用可回收（不写 localStorage、不落盘）
   const refs = new WeakMap();
@@ -671,7 +671,7 @@ function ideaRichText(opts) {
   /** 增删后统一刷新：存活图按 DOM 顺序重编「图 N」alt/title、回调计数、空内容恢复占位符 */
   function refresh() {
     const list = imgs();
-    list.forEach((img, i) => { img.alt = '图 ' + (i + 1); img.title = '图 ' + (i + 1); });
+    list.forEach((img, i) => { img.alt = uiText("图 {0}", (i + 1)); img.title = uiText("图 {0}", (i + 1)); });
     // 无图且纯文本为空：清除浏览器残留（<br> 等），恢复 :empty 占位显示（仅想法控件）
     if (!list.length && !text().trim()) el.replaceChildren();
     if (opts.onCount) opts.onCount(list.length);
@@ -685,26 +685,26 @@ function ideaRichText(opts) {
     const have = count();
     // 张数：整批拦截（与后端请求级拒绝一致；N = 已有 + 本次尝试总数）
     if (have + files.length > maxCount) {
-      toast('最多上传 ' + maxCount + ' 张图片（当前 ' + (have + files.length) + ' 张）', 'red');
+      toast(uiText("最多上传 {0} 张图片（当前 {1} 张）", maxCount, (have + files.length)), 'red');
       return;
     }
     files.forEach(file => {
       const no = count() + 1; // 该图将占位的 1-based 序号（后端 detail「第 N 张」同口径）
       const mime = String(file.type || '').trim().toLowerCase();
       if (mimes.indexOf(mime) < 0) {
-        toast('第 ' + no + ' 张图片格式不支持（仅 PNG/JPEG/WebP）', 'red');
+        toast(uiText("第 {0} 张图片格式不支持（仅 PNG/JPEG/WebP）", no), 'red');
         return;
       }
       // base64 字符数 = ceil(二进制字节数 / 3) * 4（标准 base64 精确换算），与后端 data.length ≤4MiB 同口径；
       // 空文件对应后端 INVALID_BASE64；发起时 readDraftImages 再按实际字符数兜底复核
       const b64Len = Math.ceil(file.size / 3) * 4;
-      if (!b64Len) { toast('第 ' + no + ' 张图片数据无效（须为裸 base64，不含 data: 前缀）', 'red'); return; }
+      if (!b64Len) { toast(uiText("第 {0} 张图片数据无效（须为裸 base64，不含 data: 前缀）", no), 'red'); return; }
       // REQ-2026-1717（设计 §2.3）：传入 maxFileBytes 时插入大小门后移为原始文件口径
       // （降尺寸后 3–20MB 原图可受理，处理后 4MiB base64 硬门由调用方发起时把守）；不传时口径不变
       if (maxFileBytes) {
-        if (file.size > maxFileBytes) { toast('第 ' + no + ' 张图片文件过大（原始文件不超过 20MB），请压缩或裁剪后重试', 'red'); return; }
+        if (file.size > maxFileBytes) { toast(uiText("第 {0} 张图片文件过大（原始文件不超过 20MB），请压缩或裁剪后重试", no), 'red'); return; }
       } else if (b64Len > maxB64) {
-        toast('第 ' + no + ' 张图片超出大小限制（单图 base64 不超过 4MB）', 'red'); return;
+        toast(uiText("第 {0} 张图片超出大小限制（单图 base64 不超过 4MB）", no), 'red'); return;
       }
       const url = URL.createObjectURL(file);
       const img = insertImageAtCursor(el, url);
@@ -843,33 +843,33 @@ function arrowSep() { return h('span', { class: 'stage-arrow' }, icon('arrow', 1
    消费表与路由附带/入口桩见 app.js routeBundles 注释。
    ============================================================ */
 // 种类标签（原 views-settings.js；views-projects.js 产线卡片渲染消费）
-window.KIND_LABEL = { req: '需求', repo: '代码库', cicd: '流水线', agent: 'Agent' };
+window.KIND_LABEL = { req: uiText('需求'), repo: uiText('代码库'), cicd: uiText('流水线'), agent: 'Agent' };
 // 队列状态展示元数据（原 views-queue.js；views-req-detail.js 队列状态徽标消费）
 window.QUEUE_META = {
-  pending:   { label: '排队中',    tone: 'amber' },
-  sent:      { label: '已发送',    tone: 'cyan'  },
-  completed: { label: '已完成',    tone: 'green' },
-  failed:    { label: '失败',      tone: 'red'   },
-  cancelled: { label: '已取消',    tone: 'gray'  },
-  round_done: { label: '待确认',   tone: 'amber' },
+  pending:   { label: uiText('排队中'),    tone: 'amber' },
+  sent:      { label: uiText('已发送'),    tone: 'cyan'  },
+  completed: { label: uiText('已完成'),    tone: 'green' },
+  failed:    { label: uiText('失败'),      tone: 'red'   },
+  cancelled: { label: uiText('已取消'),    tone: 'gray'  },
+  round_done: { label: uiText('待确认'),   tone: 'amber' },
 };
 // 用户角色元数据（原 views-users.js；views-profile.js 消费）
-window.USER_ROLES = { admin: { label: '管理员', tone: 'purple' }, member: { label: '成员', tone: 'gray' } };
+window.USER_ROLES = { admin: { label: uiText('管理员'), tone: 'purple' }, member: { label: uiText('成员'), tone: 'gray' } };
 // AgentCore 区域清单（原 views-settings.js；views-agent-teams.js 团队表单消费）
 window.AGENTCORE_REGIONS = [
-  { id: 'cn-hangzhou', label: '华东1（杭州）' },
-  { id: 'cn-shanghai', label: '华东2（上海）' },
-  { id: 'cn-beijing', label: '华北2（北京）' },
+  { id: 'cn-hangzhou', label: uiText('华东1（杭州）') },
+  { id: 'cn-shanghai', label: uiText('华东2（上海）') },
+  { id: 'cn-beijing', label: uiText('华北2（北京）') },
 ];
 // 相对时间助手（原 views-repos.js；req-team-task/cicd/cloud/agent-teams/team-templates 等广泛消费）
 window.timeAgo = function timeAgo(iso) {
   if (!iso) return '—';
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
   if (isNaN(s)) return String(iso);
-  if (s < 60) return '刚刚';
-  if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
-  if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
-  if (s < 86400 * 30) return Math.floor(s / 86400) + ' 天前';
+  if (s < 60) return uiText('刚刚');
+  if (s < 3600) return uiText("{0} 分钟前", Math.floor(s / 60));
+  if (s < 86400) return uiText("{0} 小时前", Math.floor(s / 3600));
+  if (s < 86400 * 30) return uiText("{0} 天前", Math.floor(s / 86400));
   return new Date(iso).toLocaleDateString();
 };
 // 队列时刻助手（原 views-queue.js；workflow/tl-comm/settings 消费）
@@ -883,12 +883,12 @@ window.fmtQueueTime = function fmtQueueTime(iso) {
 // 通用确认弹窗（原 views-queue.js；tl-comm/design-digest/req-workflow/workflow 消费；仅依赖 core modal/h）
 window.queueConfirmDlg = function queueConfirmDlg(opts) {
   const mm = modal({
-    title: opts.title || '确认操作', width: 420,
+    title: opts.title || uiText('确认操作'), width: 420,
     body: h('div', { style: 'font-size:13.5px;color:var(--ink2);line-height:1.7' }, opts.text),
     footer: [
-      h('button', { class: 'btn', onclick: () => mm.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => mm.close() }, uiText('取消')),
       h('button', { class: 'btn ' + (opts.danger ? 'danger' : 'primary'), onclick: () => { mm.close(); opts.onOk && opts.onOk(); } },
-        opts.okText || '确定'),
+        opts.okText || uiText('确定')),
     ],
   });
   return mm;
@@ -903,13 +903,13 @@ window.targetLabel = function targetLabel(t) {
 /* ---------- REQ-2026-1747 R3：跨 bundle 残余缺口下沉 core（同 R2 范式，源文件保留定义） ---------- */
 // 摘要解析状态元数据 + 徽标（原 views-design-digest.js；views-queue.js 队列表格 parse-badge 渲染期消费，R3-2）
 window.DIGEST_PARSE_META = {
-  none:     { label: '未解析',           tone: 'gray'  },
-  skipped:  { label: '无资料跳过',       tone: 'gray'  },
-  parsing:  { label: '解析中',           tone: 'cyan'  },
-  done:     { label: '解析完成',         tone: 'green' },
-  partial:  { label: '部分成功',         tone: 'amber' },
-  failed:   { label: '解析失败',         tone: 'red'   },
-  bypassed: { label: '已按原始资料继续', tone: 'gray'  },
+  none:     { label: uiText('未解析'),           tone: 'gray'  },
+  skipped:  { label: uiText('无资料跳过'),       tone: 'gray'  },
+  parsing:  { label: uiText('解析中'),           tone: 'cyan'  },
+  done:     { label: uiText('解析完成'),         tone: 'green' },
+  partial:  { label: uiText('部分成功'),         tone: 'amber' },
+  failed:   { label: uiText('解析失败'),         tone: 'red'   },
+  bypassed: { label: uiText('已按原始资料继续'), tone: 'gray'  },
 };
 window.digestParseBadge = function digestParseBadge(parseStatus, parseError) {
   if (!parseStatus || parseStatus === 'none' || parseStatus === 'skipped') return null;
@@ -928,9 +928,9 @@ window.digestParseBadge = function digestParseBadge(parseStatus, parseError) {
 // 数据源系统名映射 + 行内数据源显示（原 views-settings.js；views-projects.js 项目卡片渲染期消费，R3-3）。
 // settings 恢复独立 bundle 后，sourceLabel 须 core 恒可用（失败隔离：settings 故障不牵连主流程）。srcKindOf 已在 data.js。
 window.PROV_NAME = {
-  req:   { jira: 'Jira', tapd: 'TAPD', yunxiao: '云效 Projex', feishu: '飞书项目' },
-  repo:  { codeup: '云效 Codeup', gitlab: 'GitLab', codearts: '华为 CodeArts', gitea: 'Gitea', forgejo: 'Forgejo' },
-  cicd:  { flow: '云效 Flow', jenkins: 'Jenkins', codearts: '华为 CodeArts' },
+  req:   { jira: 'Jira', tapd: 'TAPD', yunxiao: uiText('云效 Projex'), feishu: uiText('飞书项目') },
+  repo:  { codeup: uiText('云效 Codeup'), gitlab: 'GitLab', codearts: uiText('华为 CodeArts'), gitea: 'Gitea', forgejo: 'Forgejo' },
+  cicd:  { flow: uiText('云效 Flow'), jenkins: 'Jenkins', codearts: uiText('华为 CodeArts') },
   agent: { agentcore: 'AgentCore' },
 };
 window.sourceLabel = function sourceLabel(kind, provider) {
@@ -944,7 +944,7 @@ window.searchSelect = function searchSelect(opts) {
   opts = opts || {};
   let projects = [];
   let current = opts.value || '';
-  const search = input({ placeholder: opts.placeholder || '搜索项目…' });
+  const search = input({ placeholder: opts.placeholder || uiText('搜索项目…') });
   search.style.cssText = 'display:none;width:100%;height:28px;font-size:12.5px';
   const sel = h('select', { class: 'ti' });
   const status = h('span', { class: 'hint', style: 'display:none;font-size:11.5px;color:var(--ink3)' });
@@ -952,9 +952,9 @@ window.searchSelect = function searchSelect(opts) {
   function build() {
     const kw = search.value.trim().toLowerCase();
     const list = [];
-    if (opts.noneLabel !== false) list.push({ value: '', label: opts.noneLabel || '不绑定项目' });
+    if (opts.noneLabel !== false) list.push({ value: '', label: opts.noneLabel || uiText('不绑定项目') });
     if (current && !projects.some(p => p.id === current))
-      list.push({ value: current, label: current + '（项目不存在）' });
+      list.push({ value: current, label: uiText("{0}（项目不存在）", current) });
     for (const p of projects) {
       if (kw && !(String(p.name || '').toLowerCase().includes(kw) || String(p.id).includes(kw))) continue;
       list.push({ value: p.id, label: p.name + '（' + p.id + '）' });
@@ -972,16 +972,16 @@ window.searchSelect = function searchSelect(opts) {
       sel.disabled = false;
       search.style.display = projects.length > 8 ? '' : 'none';
       build();
-      setStatus(projects.length ? '' : '该实例下暂无可选项目');
+      setStatus(projects.length ? '' : uiText('该实例下暂无可选项目'));
     },
     setLoading: v => {
       sel.disabled = v;
-      if (v) { setStatus('正在拉取云效项目…'); sel.replaceChildren(h('option', { value: '', selected: null }, '加载中…')); }
+      if (v) { setStatus(uiText('正在拉取云效项目…')); sel.replaceChildren(h('option', { value: '', selected: null }, uiText('加载中…'))); }
     },
     setError: msg => {
       sel.disabled = false;
       build();
-      setStatus('拉取失败：' + (msg || '未知错误'));
+      setStatus(uiText("拉取失败：{0}", (msg || uiText('未知错误'))));
     },
   };
 };

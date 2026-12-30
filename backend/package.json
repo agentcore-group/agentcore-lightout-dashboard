@@ -1,6 +1,6 @@
 {
   "name": "lightout-backend",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "黑灯产线 BFF：BFF + 适配器模式，聚合云效 / AgentCore / Jira / GitLab / Jenkins",
   "private": true,
   "type": "commonjs",

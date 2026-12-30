@@ -11,7 +11,7 @@ let pipeLogSeq = 0;
 
 function fmtDur(ms) {
   const s = Math.round(ms / 1000);
-  return s < 60 ? s + ' 秒' : Math.floor(s / 60) + ' 分 ' + String(s % 60).padStart(2, '0') + ' 秒';
+  return s < 60 ? uiText("{0} 秒", s) : uiText("{0} 分 {1} 秒", Math.floor(s / 60), String(s % 60).padStart(2, '0'));
 }
 
 function jenkinsStatus(j) {
@@ -25,10 +25,10 @@ function mapJenkinsJob(j) {
   const b = j.lastBuild;
   const st = jenkinsStatus(j);
   return {
-    id: j.name, name: j.name, repo: 'freestyle · Jenkins 内置节点',
-    source: 'jenkins', trigger: 'Webhook / 手动',
-    target: { type: 'ecs', name: 'Jenkins 内置节点' },
-    stages: ['Webhook 触发', 'Shell 构建'],
+    id: j.name, name: j.name, repo: uiText('freestyle · Jenkins 内置节点'),
+    source: 'jenkins', trigger: uiText('Webhook / 手动'),
+    target: { type: 'ecs', name: uiText('Jenkins 内置节点') },
+    stages: [uiText('Webhook 触发'), uiText('Shell 构建')],
     lastRun: {
       no: b ? b.number : 0, status: st,
       time: b && b.timestamp ? timeAgo(new Date(b.timestamp).toISOString()) : '—',
@@ -46,10 +46,10 @@ function mapFlowPipeline(f) {
       : (st === 'FAIL' || st === 'FAILED') ? 'failed' : 'idle';
   return {
     id: 'flow-' + f.pipelineId, name: f.name,
-    repo: '云效 Flow · #' + f.pipelineId,
-    source: 'flow', trigger: '手动 / 定时 / Webhook',
-    target: { type: 'ecs', name: '云效 Flow 托管' },
-    stages: ['流水线同步（只读）'],
+    repo: uiText("云效 Flow · #{0}", f.pipelineId),
+    source: 'flow', trigger: uiText('手动 / 定时 / Webhook'),
+    target: { type: 'ecs', name: uiText('云效 Flow 托管') },
+    stages: [uiText('流水线同步（只读）')],
     lastRun: {
       no: 0, status,
       // 创建时间不代表运行时间。缺少构建统计时保持空值。
@@ -68,10 +68,10 @@ function mapCodeArtsResource(f) {
   return {
     id: (isBuild ? 'ca-b-' : 'ca-p-') + f.id,
     name: f.name,
-    repo: '华为 CodeArts · ' + (isBuild ? '构建任务' : '流水线'),
-    source: 'codearts', trigger: 'CodeArts 控制台 / Webhook',
-    target: { type: 'codearts', name: 'CodeArts 托管' },
-    stages: ['流水线同步（只读）'],
+    repo: uiText("华为 CodeArts · {0}", (isBuild ? uiText('构建任务') : uiText('流水线'))),
+    source: 'codearts', trigger: uiText('CodeArts 控制台 / Webhook'),
+    target: { type: 'codearts', name: uiText('CodeArts 托管') },
+    stages: [uiText('流水线同步（只读）')],
     lastRun: {
       no: lr && lr.no ? lr.no : 0, status,
       time: lr && lr.startTime ? timeAgo(lr.startTime) : '—',
@@ -108,7 +108,7 @@ async function mergePipelineStats(fresh) {
       statsKey, () => API.getStatsOverview(proj.id, since), { ttlMs: 10000 })).value;
     // 统计端点慢响应返回时项目可能已切换：丢弃，避免旧项目统计改写当前项目的 PIPE_CACHE/DB.pipelines
     if (state.projectId !== pid) {
-      console.info('[竞态守卫] 丢弃过期流水线统计：项目已切换', pid, '→', state.projectId);
+      console.info(uiText('[竞态守卫] 丢弃过期流水线统计：项目已切换'), pid, '→', state.projectId);
       return;
     }
     if (PIPE_CACHE) PIPE_CACHE.stats = stats;
@@ -137,11 +137,11 @@ function pipelinePairFor(source, inst, mode) {
   const isFlow = source === 'flow' || kind === 'flow';
   const suffix = inst && inst !== srcKindOf(inst) ? ' · ' + inst : '';
   if (isCodeArts) {
-    return { inst: inst || '', source: 'codearts', label: '华为 CodeArts' + suffix,
+    return { inst: inst || '', source: 'codearts', label: uiText("华为 CodeArts{0}", suffix),
       get: () => API.getCodeArtsPipelines(inst), sync: () => API.syncCodeArtsPipelines(inst) };
   }
   return isFlow
-    ? { inst: inst || '', source: 'flow', label: '云效 Flow' + suffix,
+    ? { inst: inst || '', source: 'flow', label: uiText("云效 Flow{0}", suffix),
         get: () => API.getFlowPipelines(inst), sync: () => API.syncFlowPipelines(inst),
         mode: mode === 'central' ? 'central' : 'region' }
     : { inst: inst || '', source: 'jenkins', label: 'Jenkins' + suffix,
@@ -158,8 +158,8 @@ function pipelineApiPair() {
 /* 数据源选择器选项文案：系统类型 + 实例名（+ 中心版版本标识，REQ-2026-1697；Region 逐字不变） */
 function pipelineSourceLabel(p) {
   const base = SRC_META[p.source]?.name || p.source;
-  if (p.source === 'flow') return resourceSourceName(resourceInstance(p)) + (p.mode === 'central' ? '（中心版）' : '');
-  const ver = p.mode === 'central' ? '·中心版' : '';
+  if (p.source === 'flow') return resourceSourceName(resourceInstance(p)) + (p.mode === 'central' ? uiText('（中心版）') : '');
+  const ver = p.mode === 'central' ? uiText('·中心版') : '';
   return p.inst ? base + '（' + p.inst + ver + '）' : base;
 }
 
@@ -180,11 +180,11 @@ function pipeSubLabel(p) {
     const f = p.realCodeArts || {};
     const lr = f.lastRun;
     const st = lr && RUN_STATUS[lr.status] ? RUN_STATUS[lr.status].label : '';
-    return (f.kind === 'build' ? '构建' : '流水线')
-      + (lr ? ' · ' + (lr.no ? '#' + lr.no + ' ' : '') + st : ' · 未运行');
+    return (f.kind === 'build' ? uiText('构建') : uiText('流水线'))
+      + (lr ? ' · ' + (lr.no ? '#' + lr.no + ' ' : '') + st : uiText(' · 未运行'));
   }
   const st = jenkinsStatus(p.realJob);
-  return st === 'idle' ? '未构建' : '#' + p.realJob.lastBuild.number + ' ' + RUN_STATUS[st].label;
+  return st === 'idle' ? uiText('未构建') : '#' + p.realJob.lastBuild.number + ' ' + RUN_STATUS[st].label;
 }
 
 function availablePipelineSystems(status) {
@@ -219,7 +219,7 @@ function startPipeBackgroundSync(kind, inst, pid) {
         : await API.syncPipelines(inst);
       // 竞态守卫（REQ-2026-1525）：项目已切换 → 丢弃过期同步结果，不写 DB/缓存/广播
       if (state.projectId !== pid) {
-        console.info('[竞态守卫] 丢弃过期流水线后台同步：项目已切换', pid, '→', state.projectId);
+        console.info(uiText('[竞态守卫] 丢弃过期流水线后台同步：项目已切换'), pid, '→', state.projectId);
         return;
       }
       snap = { items: r.items, syncedAt: r.syncedAt, lastError: null };
@@ -230,7 +230,7 @@ function startPipeBackgroundSync(kind, inst, pid) {
       if (kind !== 'codearts') await mergePipelineStats(); // 统计失败内部静默（现状语义），不影响快照回填
     } catch (e) {
       if (state.projectId !== pid) {
-        console.info('[竞态守卫] 丢弃过期流水线后台同步失败：项目已切换', pid, '→', state.projectId);
+        console.info(uiText('[竞态守卫] 丢弃过期流水线后台同步失败：项目已切换'), pid, '→', state.projectId);
         return;
       }
       DB.pipelines = [];
@@ -257,7 +257,7 @@ async function fetchPipelineSnapshot(inst, pid, force) {
   // 写缓存前校验项目未切换：旧项目慢响应丢弃并记录，不得覆盖当前项目数据
   const stale = () => {
     if (state.projectId === pid) return false;
-    console.info('[竞态守卫] 丢弃过期流水线快照：项目已切换', pid, '→', state.projectId);
+    console.info(uiText('[竞态守卫] 丢弃过期流水线快照：项目已切换'), pid, '→', state.projectId);
     return true;
   };
   if (isFlowProvider()) {
@@ -339,7 +339,7 @@ window.addEventListener('hd-snapshot-synced', ev => {
 /* 流水线始终保存显式选择。不同实例可能存在同名 Job，不能按名称跨实例沿用。 */
 function openImportPipelineModal(pair, sources) {
   const project = currentProject();
-  if (!project) { toast('请先选择产线', 'amber'); return; }
+  if (!project) { toast(uiText('请先选择产线'), 'amber'); return; }
   openResourcePicker({
     project, kind: 'cicd', pair, sources, initialItems: DB.pipelines,
     selected: new Set(project.sources?.cicd?.selected || []),
@@ -351,12 +351,12 @@ function openImportPipelineModal(pair, sources) {
       await API.updateProjectSource(project.id, 'cicd', {
         provider: resourceInstance(p), locator: { mode: 'pick', excluded: [] }, selected,
       });
-      toast('已更新「' + project.name + '」的流水线选择', 'green');
+      toast(uiText("已更新「{0}」的流水线选择", project.name), 'green');
       invalidatePipeSnapCache();
       API.listProjects().then(({ projects }) => {
         DB.projects = projects;
         if (state.projectId === project.id) render();
-      }).catch(e => toast('刷新列表失败，' + e.message, 'red'));
+      }).catch(e => toast(uiText("刷新列表失败，{0}", e.message), 'red'));
     },
   });
 }
@@ -366,7 +366,7 @@ Views.pipeList = async function (embedded) {
   const pipeListSeq = renderSeq;
   const entryPid = state.projectId;
   const project = currentProject();
-  if (!project) return emptyState('请先选择产线', h('button', { class: 'btn', onclick: () => navigate('/projects') }, '产线管理'));
+  if (!project) return emptyState(uiText('请先选择产线'), h('button', { class: 'btn', onclick: () => navigate('/projects') }, uiText('产线管理')));
   const sourceStatus = {};
   let pipeSources;
   const load = () => loadPipelineSnapshot().catch(e => {
@@ -386,27 +386,27 @@ Views.pipeList = async function (embedded) {
   const canManage = canManageProject(project);
   const connected = pipeSources.some(p => resourceInstance(p) === resourceInstance(pair));
   const controls = h('div', null);
-  const searchInput = input({ placeholder: '搜索流水线名称…', id: 'pipe-search' });
-  searchInput.setAttribute('aria-label', '搜索流水线名称');
+  const searchInput = input({ placeholder: uiText('搜索流水线名称…'), id: 'pipe-search' });
+  searchInput.setAttribute('aria-label', uiText('搜索流水线名称'));
   searchInput.addEventListener('input', drawList);
   const search = h('div', { class: 'resource-search' }, icon('hd-search', 16), searchInput);
   const stats = h('span', { class: 'resource-stats' });
   const sync = h('button', { class: 'btn sm ghost', onclick: async () => {
     sync.disabled = true;
-    sync.textContent = '同步中…';
+    sync.textContent = uiText('同步中…');
     try {
       await loadPipelineSnapshot(true);
       if (renderSeq !== pipeListSeq || state.projectId !== entryPid) return;
       drawList();
       window.dispatchEvent(new CustomEvent('hd-snapshot-synced', { detail: { kind: 'pipe', projectId: entryPid } }));
-      toast('流水线已同步', 'green');
+      toast(uiText('流水线已同步'), 'green');
     } catch (e) {
-      toast('同步失败，' + e.message, 'red');
+      toast(uiText("同步失败，{0}", e.message), 'red');
     } finally {
       sync.disabled = false;
-      sync.textContent = '立即同步';
+      sync.textContent = uiText('立即同步');
     }
-  } }, '立即同步');
+  } }, uiText('立即同步'));
   function drawControls() {
     controls.innerHTML = '';
     controls.append(resourceToolbar({
@@ -423,16 +423,16 @@ Views.pipeList = async function (embedded) {
    *  任何情况下不再写 excluded、不回落「全部 + 排除」 */
   function removePipeline(p) {
     const proj = currentProject();
-    if (!proj) { toast('请先创建并选择产线', 'amber'); return; }
+    if (!proj) { toast(uiText('请先创建并选择产线'), 'amber'); return; }
     const label = p.source === 'jenkins' ? 'Jenkins Job'
-      : p.source === 'codearts' ? '华为 CodeArts 流水线/构建任务'
-        : '云效 Flow 流水线';
+      : p.source === 'codearts' ? uiText('华为 CodeArts 流水线/构建任务')
+        : uiText('云效 Flow 流水线');
     confirmDlg({
-      title: '从产线移除流水线', okText: '移除',
-      text: '从「' + proj.name + '」移除「' + p.name + '」？' + label + ' 上的资源和运行记录都会保留。',
+      title: uiText('从产线移除流水线'), okText: uiText('移除'),
+      text: uiText("从「{0}」移除「{1}」？{2} 上的资源和运行记录都会保留。", proj.name, p.name, label),
       onOk: () => {
         const proj = currentProject();
-        if (!proj) { toast('请先创建并选择产线', 'amber'); return; }
+        if (!proj) { toast(uiText('请先创建并选择产线'), 'amber'); return; }
         const s = (proj.sources && proj.sources.cicd) || {};
         const current = Array.isArray(s.selected) ? s.selected : [];
         let selected;
@@ -450,11 +450,11 @@ Views.pipeList = async function (embedded) {
           selected,
         })
           .then(() => {
-            toast('已从产线移除「' + p.name + '」', 'green');
+            toast(uiText("已从产线移除「{0}」", p.name), 'green');
             invalidatePipeSnapCache(); // REQ-2026-1719（设计 §5.2）：删除引用写路径成功，快照缓存失效
             return API.listProjects().then(({ projects }) => { DB.projects = projects; render(); });
           })
-          .catch(e => toast('移除失败，' + e.message, 'red'));
+          .catch(e => toast(uiText("移除失败，{0}", e.message), 'red'));
       },
     });
   }
@@ -464,21 +464,21 @@ Views.pipeList = async function (embedded) {
     const scoped = projectFilter(DB.pipelines, 'cicd');
     const kw = searchInput.value.trim().toLowerCase();
     const rows = kw ? scoped.filter(p => p.name.toLowerCase().includes(kw)) : scoped;
-    const count = (kw ? '匹配 ' + rows.length + ' / ' : '共 ') + scoped.length + ' 条流水线';
+    const count = uiText("{0} 条流水线", (kw ? uiText("匹配 {0} / ", rows.length) : uiText('共 ')) + scoped.length);
     const buildToday = PIPE_CACHE?.stats?.buildToday;
     const updated = PIPE_CACHE?.syncedAt;
-    stats.textContent = count + (buildToday == null ? '' : '　今日构建 ' + buildToday + ' 次')
-      + (updated ? '　最近同步 ' + timeAgo(updated) : '');
+    stats.textContent = count + (buildToday == null ? '' : uiText("　今日构建 {0} 次", buildToday))
+      + (updated ? uiText("　最近同步 {0}", timeAgo(updated)) : '');
     listHost.innerHTML = '';
     listHost.append(panel({ flush: true, body: [table({
     cols: [
-      { label: '流水线' }, { label: '触发方式', w: '190px' }, { label: '运行平台', w: '155px' },
-      { label: '最近运行' }, { label: '操作', w: '142px' },
+      { label: uiText('流水线') }, { label: uiText('触发方式'), w: '190px' }, { label: uiText('运行平台'), w: '155px' },
+      { label: uiText('最近运行') }, { label: uiText('操作'), w: '142px' },
     ],
     rows,
-    empty: kw && scoped.length ? '没有匹配的流水线'
-      : connected && PIPE_CACHE?.lastError ? '同步失败，' + PIPE_CACHE.lastError
-        : connected && !DB.pipelines.length ? '当前实例没有可用流水线，请检查访问权限或重新同步。'
+    empty: kw && scoped.length ? uiText('没有匹配的流水线')
+      : connected && PIPE_CACHE?.lastError ? uiText("同步失败，{0}", PIPE_CACHE.lastError)
+        : connected && !DB.pipelines.length ? uiText('当前实例没有可用流水线，请检查访问权限或重新同步。')
           : resourceEmptyText('cicd', pipeSources, sourceStatus, canManage, DB.pipelines.length),
     render: p => {
       const rs = RUN_STATUS[p.lastRun.status];
@@ -495,8 +495,8 @@ Views.pipeList = async function (embedded) {
             dot(rs.dot.split(' ')[0], rs.dot.includes('pulse')), h('span', { class: 'cell-main' }, noLabel + ' ' + rs.label)),
           h('div', { class: 'cell-sub' }, p.lastRun.time + (p.lastRun.duration !== '—' ? ' · ' + p.lastRun.duration : ''))),
         h('span', { class: 'resource-row-tools' },
-          h('button', { class: 'btn sm ghost', onclick: () => navigate('/cicd/' + p.id) }, '详情'),
-          canManage ? h('button', { class: 'btn sm ghost', 'aria-label': '从产线移除 ' + p.name, onclick: () => removePipeline(p) }, '移除') : null),
+          h('button', { class: 'btn sm ghost', onclick: () => navigate('/cicd/' + p.id) }, uiText('详情')),
+          canManage ? h('button', { class: 'btn sm ghost', 'aria-label': uiText("从产线移除 {0}", p.name), onclick: () => removePipeline(p) }, uiText('移除')) : null),
       ];
     },
     onRow: p => navigate('/cicd/' + p.id),
@@ -541,7 +541,7 @@ function mapFlowRun(r) {
   return {
     no: r.pipelineRunId,
     status,
-    trigger: r.triggerMode === 4 ? '手动' : '自动',
+    trigger: r.triggerMode === 4 ? uiText('手动') : uiText('自动'),
     time: r.startTime ? timeAgo(r.startTime) : '—',
     duration: !running && start > 0 && end >= start ? fmtDur(end - start) : '—',
   };
@@ -624,7 +624,7 @@ Views.pipeDetail = async function (id, runNo) {
     try { runs = await recordedPipelineRuns(p, projectId); } catch (e) { /* 保留实时接口原错误和重试入口 */ }
   }
   const recorded = needsFallback && runs.length > 0;
-  const suffix = recorded ? '（快照）' : '';
+  const suffix = recorded ? uiText('（快照）') : '';
   const latestRun = runs[0] || null;
   const neverRun = !runsError && !runs.length && !snapshotRun;
   const wantNo = runNo != null && (p.source === 'codearts'
@@ -637,27 +637,27 @@ Views.pipeDetail = async function (id, runNo) {
   // 页头运行上下文 badge（设计 §5.3 渲染定案表）：所选=最近时单枚「（即最近运行）」，编号/状态与列表首行同源
   const runBadgeText = (prefix, r, suffix) => prefix + ' #' + r.no + ' · ' + RUN_STATUS[r.status].label + (suffix || '');
   let latestBadge;
-  if (latestRun) latestBadge = badge(runBadgeText('最近运行', latestRun, suffix), RUN_STATUS[latestRun.status].tone);
+  if (latestRun) latestBadge = badge(runBadgeText(uiText('最近运行'), latestRun, suffix), RUN_STATUS[latestRun.status].tone);
   else if (runsError) latestBadge = snapshotRun
-    ? badge(runBadgeText('最近运行', snapshotRun, '（快照）'), RUN_STATUS[snapshotRun.status].tone)
-    : badge('最近运行：拉取失败', 'red');
-  else if (neverRun) latestBadge = badge('从未运行', 'gray');
-  else latestBadge = badge(runBadgeText('最近运行', snapshotRun, '（快照）'), RUN_STATUS[snapshotRun.status].tone);
+    ? badge(runBadgeText(uiText('最近运行'), snapshotRun, uiText('（快照）')), RUN_STATUS[snapshotRun.status].tone)
+    : badge(uiText('最近运行：拉取失败'), 'red');
+  else if (neverRun) latestBadge = badge(uiText('从未运行'), 'gray');
+  else latestBadge = badge(runBadgeText(uiText('最近运行'), snapshotRun, uiText('（快照）')), RUN_STATUS[snapshotRun.status].tone);
   let selectedBadge = null;
-  if (selectedRun) selectedBadge = badge(runBadgeText('所选运行', selectedRun, (selectedIsLatest ? '（即最近运行）' : '') + suffix), RUN_STATUS[selectedRun.status].tone);
-  else if (selectedMissing) selectedBadge = badge('所选运行 #' + wantNo + ' · ' + (runsError ? '未拉取到' : '不在最近记录'), runsError ? 'red' : 'amber');
+  if (selectedRun) selectedBadge = badge(runBadgeText(uiText('所选运行'), selectedRun, (selectedIsLatest ? uiText('（即最近运行）') : '') + suffix), RUN_STATUS[selectedRun.status].tone);
+  else if (selectedMissing) selectedBadge = badge(uiText("所选运行 #{0} · {1}", wantNo, (runsError ? uiText('未拉取到') : uiText('不在最近记录'))), runsError ? 'red' : 'amber');
   const ctxBadges = [];
   if (selectedBadge) ctxBadges.push(selectedBadge);
   if (!selectedIsLatest) ctxBadges.push(latestBadge);
 
   // 阶段视图 panel actions 文案（与页头同源语义；从未运行/拉取失败不显示 #0）
   let stageAction;
-  if (selectedRun) stageAction = '所选：#' + selectedRun.no + ' ' + RUN_STATUS[selectedRun.status].label + suffix;
-  else if (selectedMissing) stageAction = '所选：#' + wantNo + '（未拉取到）';
-  else if (latestRun) stageAction = '最近：#' + latestRun.no + ' ' + RUN_STATUS[latestRun.status].label + suffix;
-  else if (runsError) stageAction = snapshotRun ? '最近：#' + snapshotRun.no + ' ' + RUN_STATUS[snapshotRun.status].label + '（快照）' : '最近：拉取失败';
-  else if (neverRun) stageAction = '暂无运行';
-  else stageAction = '最近：#' + snapshotRun.no + ' ' + RUN_STATUS[snapshotRun.status].label + '（快照）';
+  if (selectedRun) stageAction = uiText("所选：#{0} {1}{2}", selectedRun.no, RUN_STATUS[selectedRun.status].label, suffix);
+  else if (selectedMissing) stageAction = uiText("所选：#{0}（未拉取到）", wantNo);
+  else if (latestRun) stageAction = uiText("最近：#{0} {1}{2}", latestRun.no, RUN_STATUS[latestRun.status].label, suffix);
+  else if (runsError) stageAction = snapshotRun ? uiText("最近：#{0} {1}（快照）", snapshotRun.no, RUN_STATUS[snapshotRun.status].label) : uiText('最近：拉取失败');
+  else if (neverRun) stageAction = uiText('暂无运行');
+  else stageAction = uiText("最近：#{0} {1}（快照）", snapshotRun.no, RUN_STATUS[snapshotRun.status].label);
 
   /* REQ-2026-1550（设计 §4.1 判定表）：失败日志目标运行——深链所选运行优先；
      selectedMissing（深链运行号不在最近记录）不拉日志、保持占位（所选状态未知，不以他运行日志顶替）；
@@ -669,13 +669,12 @@ Views.pipeDetail = async function (id, runNo) {
   wrap.append(pageHead({
     title: p.name,
     // 快照未命中兜底时名称只能以资源 id 显示：追加诚实提示，不虚构真实流水线名（设计 §5.3）
-    sub: p.repo + ' · 触发：' + p.trigger + ' · 来源：' + SRC_META[p.source].name
-      + (snapshotFallback ? ' · 快照未加载，名称以流水线标识显示' : ''),
+    sub: uiText("{0} · 触发：{1} · 来源：{2}{3}", p.repo, p.trigger, SRC_META[p.source].name, (snapshotFallback ? uiText(' · 快照未加载，名称以流水线标识显示') : '')),
     actions: [
-      h('button', { class: 'btn ghost', onclick: () => navigate(listPath) }, icon('hd-back', 18), '返回流水线列表'),
-      p.realCodeArts ? badge('只读导入', 'gray') : h('button', { class: 'btn primary', id: 'run-btn', onclick: () => (p.realPipeline
+      h('button', { class: 'btn ghost', onclick: () => navigate(listPath) }, icon('hd-back', 18), uiText('返回流水线列表')),
+      p.realCodeArts ? badge(uiText('只读导入'), 'gray') : h('button', { class: 'btn primary', id: 'run-btn', onclick: () => (p.realPipeline
         ? triggerFlowPipeline(p)
-        : runRealPipeline(p)) }, icon('hd-play', 16), '立即运行'),
+        : runRealPipeline(p)) }, icon('hd-play', 16), uiText('立即运行')),
     ],
   }));
   // 运行上下文独立行（pageHead sub 之下，badge 呈现）：所选运行 / 最近运行双语义位（设计 §5.3）
@@ -684,21 +683,21 @@ Views.pipeDetail = async function (id, runNo) {
   // 阶段视图（REQ-2026-1528 设计 §5.4 E3）：Flow/Jenkins 现有接口均不含阶段级数据——
   // 不再渲染占位阶段 chips，改为按源区分的诚实内联提示（与 E1 拉取失败/E2 从未运行文案互异，可同屏共存）
   const noStageText = p.source === 'flow'
-    ? '云效 Flow 运行记录不含阶段明细，可在云效控制台查看。'
+    ? uiText('云效 Flow 运行记录不含阶段明细，可在云效控制台查看。')
     : p.source === 'codearts'
-      ? 'CodeArts 运行记录为只读导入，可在 CodeArts 控制台查看阶段明细。'
-      : 'Jenkins 快照不含阶段明细。';
+      ? uiText('CodeArts 运行记录为只读导入，可在 CodeArts 控制台查看阶段明细。')
+      : uiText('Jenkins 快照不含阶段明细。');
   wrap.append(panel({
-    title: '阶段视图', sub: p.target.name,
+    title: uiText('阶段视图'), sub: p.target.name,
     actions: [h('span', { class: 'dim', style: 'font-size:12px' }, stageAction)],
     body: [h('div', { class: 'stage-note' }, noStageText),
       h('div', { class: wantRunLog ? 'log sm' : 'hint', id: 'pipe-log', style: 'margin-top:12px' },
         h('div', null, h('span', { class: 't' }, wantRunLog
-          ? '正在拉取运行 #' + logTargetRun.no + ' 的失败日志…'
-          : needsFallback ? '实时记录暂不可用，快照不含构建日志。'
-          : p.realCodeArts ? '触发运行与查看完整日志请前往 CodeArts 控制台。'
-          : p.realJob ? '完整构建日志请前往 Jenkins 查看。'
-          : '选择失败的运行记录可查看失败日志。')))] }));
+          ? uiText("正在拉取运行 #{0} 的失败日志…", logTargetRun.no)
+          : needsFallback ? uiText('实时记录暂不可用，快照不含构建日志。')
+          : p.realCodeArts ? uiText('触发运行与查看完整日志请前往 CodeArts 控制台。')
+          : p.realJob ? uiText('完整构建日志请前往 Jenkins 查看。')
+          : uiText('选择失败的运行记录可查看失败日志。'))))] }));
 
   /* 运行记录 panel（设计 §5.4 判定顺序 E1 → E2）：
      E1 拉取失败 → ErrorState + 重试（不得把失败误报为「从未运行」）；
@@ -706,29 +705,29 @@ Views.pipeDetail = async function (id, runNo) {
      其余 → 运行表：行/编号可点击进 /cicd/:id/run/:no（URL 可分享、刷新可复原），所选行 badge 高亮 */
   let runsBody;
   const retry = needsFallback ? ErrorState({
-    title: runsError ? '实时运行记录拉取失败' : '实时接口未返回运行记录',
-    detail: runsError || '可稍后重试，或在源平台核对运行记录。', onRetry: () => render(),
+    title: runsError ? uiText('实时运行记录拉取失败') : uiText('实时接口未返回运行记录'),
+    detail: runsError || uiText('可稍后重试，或在源平台核对运行记录。'), onRetry: () => render(),
   }) : null;
   if (needsFallback && !recorded) {
     runsBody = null;
   } else if (neverRun) {
     runsBody = emptyState(p.realCodeArts
-      ? '该流水线/构建任务暂无可见运行记录（CodeArts 只读导入，触发请前往 CodeArts 控制台）'
-      : '该流水线从未运行：点击「立即运行」触发首次构建，或检查源平台触发配置');
+      ? uiText('该流水线/构建任务暂无可见运行记录（CodeArts 只读导入，触发请前往 CodeArts 控制台）')
+      : uiText('该流水线从未运行：点击「立即运行」触发首次构建，或检查源平台触发配置'));
   } else {
     runsBody = table({
-      cols: [{ label: '编号', w: '120px', cls: 'mono' }, { label: '状态', w: '100px' }, { label: '触发', w: '150px' }, { label: '时间', w: '140px' }, { label: '耗时', w: '110px' }],
+      cols: [{ label: uiText('编号'), w: '120px', cls: 'mono' }, { label: uiText('状态'), w: '100px' }, { label: uiText('触发'), w: '150px' }, { label: uiText('时间'), w: '140px' }, { label: uiText('耗时'), w: '110px' }],
       rows: runs,
-      empty: '最近拉取窗口暂无运行记录',
+      empty: uiText('最近拉取窗口暂无运行记录'),
       render: r => {
         const rs = RUN_STATUS[r.status] || RUN_STATUS.idle;
         const isSel = wantNo != null && String(r.no) === wantNo;
         return [
           h('span', { style: 'display:inline-flex;gap:6px;align-items:center' },
-            h('button', { type: 'button', title: '定位运行 #' + r.no,
+            h('button', { type: 'button', title: uiText("定位运行 #{0}", r.no),
               style: 'background:none;border:none;padding:0;cursor:pointer;color:var(--action-fg);font:inherit',
               onclick: e => { e.stopPropagation(); navigate('/cicd/' + p.id + '/run/' + r.no); } }, '#' + r.no),
-            isSel ? badge('所选', 'cyan') : null),
+            isSel ? badge(uiText('所选'), 'cyan') : null),
           h('span', { style: 'display:inline-flex;gap:7px;align-items:center' },
             dot(rs.dot.split(' ')[0], rs.dot.includes('pulse')), rs.label),
           h('span', null, r.trigger),
@@ -740,8 +739,8 @@ Views.pipeDetail = async function (id, runNo) {
     });
   }
   wrap.append(h('div', { class: 'mt' }, panel({
-    title: '运行记录', class: 'run-history record-list', actions: [h('span', { class: 'dim', style: 'font-size:12px' },
-      recorded ? '今日构建快照 · ' + runs.length + ' 次' : needsFallback ? '暂无可用记录' : '实时拉取最近 10 次')],
+    title: uiText('运行记录'), class: 'run-history record-list', actions: [h('span', { class: 'dim', style: 'font-size:12px' },
+      recorded ? uiText("今日构建快照 · {0} 次", runs.length) : needsFallback ? uiText('暂无可用记录') : uiText('实时拉取最近 10 次'))],
     flush: true,
     body: [retry, runsBody] })));
 
@@ -750,30 +749,30 @@ Views.pipeDetail = async function (id, runNo) {
     lines.map(line => h('li', null, line)));
   if (p.realCodeArts) {
     wrap.append(h('div', { class: 'mt' }, panel({
-      title: '同步链路', sub: '华为 CodeArts → 黑灯产线（只读导入）',
+      title: uiText('同步链路'), sub: uiText('华为 CodeArts → 黑灯产线（只读导入）'),
       body: [integrationSteps(
-        'AK/SK 签名调用 CodeArts Pipeline / Build OpenAPI，按 CodeArts 项目同步列表',
-        '运行记录走 /api/codearts/resources/:id/runs（详情页实时只读拉取）',
-        '触发运行与完整日志请前往 CodeArts 控制台（本平台只读导入）',
+        uiText('AK/SK 签名调用 CodeArts Pipeline / Build OpenAPI，按 CodeArts 项目同步列表'),
+        uiText('运行记录走 /api/codearts/resources/:id/runs（详情页实时只读拉取）'),
+        uiText('触发运行与完整日志请前往 CodeArts 控制台（本平台只读导入）'),
       )] })));
   } else if (p.realPipeline) {
     wrap.append(h('div', { class: 'mt' }, panel({
-      title: '同步链路', sub: '云效 Flow → 黑灯产线',
+      title: uiText('同步链路'), sub: uiText('云效 Flow → 黑灯产线'),
       body: [integrationSteps(
-        '云效标准版实例以 PAT（x-yunxiao-token）调用 /oapi/v1/flow/pipelines 同步列表',
-        '运行记录走 GET /oapi/v1/flow/pipelines/{id}/runs（最新在前）',
-        '触发运行走 POST /oapi/v1/flow/pipelines/{id}/runs（创建新运行，返回 pipelineRunId）',
+        uiText('云效标准版实例以 PAT（x-yunxiao-token）调用 /oapi/v1/flow/pipelines 同步列表'),
+        uiText('运行记录走 GET /oapi/v1/flow/pipelines/{id}/runs（最新在前）'),
+        uiText('触发运行走 POST /oapi/v1/flow/pipelines/{id}/runs（创建新运行，返回 pipelineRunId）'),
       )] })));
   } else {
-    const triggerUrl = (p.realJob && p.realJob.url ? p.realJob.url.replace(/\/+$/, '') : '') + '/build?token=<远程触发token>';
+    const triggerUrl = uiText("{0}/build?token=<远程触发token>", (p.realJob && p.realJob.url ? p.realJob.url.replace(/\/+$/, '') : ''));
     wrap.append(h('div', { class: 'mt' }, panel({
-      title: '触发集成', sub: 'GitLab → Jenkins → 黑灯产线',
+      title: uiText('触发集成'), sub: uiText('GitLab → Jenkins → 黑灯产线'),
       body: [h('pre', { class: 'code' }, [
-        '# 1. GitLab push 经 Webhook 远程触发（GitLab 侧已配置）',
+        uiText('# 1. GitLab push 经 Webhook 远程触发（GitLab 侧已配置）'),
         'curl -X POST -u admin:<API-Token> "' + triggerUrl + '"',
         '',
-        '# 2. 平台 BFF 每 20s 轮询构建状态并写入 event_log',
-        '# 3. 生产形态：平台具公网入口后改由 POST /api/webhooks/jenkins 推送（验签 X-Jenkins-Token）',
+        uiText('# 2. 平台 BFF 每 20s 轮询构建状态并写入 event_log'),
+        uiText('# 3. 生产形态：平台具公网入口后改由 POST /api/webhooks/jenkins 推送（验签 X-Jenkins-Token）'),
       ].join('\n'))] })));
   }
   /* REQ-2026-1550（设计 §4.2）：失败日志两阶段渲染——不 await 日志请求，运行记录与整页照常返回；
@@ -800,7 +799,7 @@ async function fillPipeLog(gen, pipelineId, runNo, inst) {
   let el = guard();
   if (!el) return;
   removePipeLogSearch();   // REQ-2026-1621：重入（含 L1 重试）先重置查找状态，加载态不残留工具条
-  el.replaceChildren(h('div', null, h('span', { class: 't' }, '正在拉取运行 #' + runNo + ' 的失败日志…')));
+  el.replaceChildren(h('div', null, h('span', { class: 't' }, uiText("正在拉取运行 #{0} 的失败日志…", runNo))));
   let dto;
   try {
     dto = await API.getFlowPipelineRunLog(pipelineId, runNo, inst);
@@ -809,9 +808,9 @@ async function fillPipeLog(gen, pipelineId, runNo, inst) {
     if (!el) return;
     /* L1 拉取失败（冻结文案）：诚实提示 + 云效控制台引导；重试仅重发日志请求原位更新，不整页 render */
     el.replaceChildren(
-      h('div', null, h('span', { class: 'err' }, '失败日志拉取失败：' + e.message + '。运行记录不受影响；完整日志请前往云效控制台查看。')),
+      h('div', null, h('span', { class: 'err' }, uiText("失败日志拉取失败：{0}。运行记录不受影响；完整日志请前往云效控制台查看。", e.message))),
       h('div', { style: 'margin-top:8px' },
-        h('button', { class: 'btn', onclick: () => fillPipeLog(gen, pipelineId, runNo, inst) }, '重试')));
+        h('button', { class: 'btn', onclick: () => fillPipeLog(gen, pipelineId, runNo, inst) }, uiText('重试'))));
     return;
   }
   el = guard();
@@ -833,23 +832,23 @@ function renderPipeLog(el, dto, runNo, gen) {
   removePipeLogSearch();   // REQ-2026-1621：任何非成功态（L1/L2 降级）均不呈现查找工具条
   /* L2 诚实降级（200 + degraded 标记，与传输/上游失败 L1 严格区分；文案冻结逐字） */
   if (dto.degraded === 'no-failed-job') {
-    el.replaceChildren(h('div', null, h('span', { class: 't' }, '未定位到该运行的失败任务日志（运行失败但无失败任务明细），请前往云效控制台查看。')));
+    el.replaceChildren(h('div', null, h('span', { class: 't' }, uiText('未定位到该运行的失败任务日志（运行失败但无失败任务明细），请前往云效控制台查看。'))));
     return;
   }
   if (dto.degraded === 'empty-log' || !dto.log) {
-    el.replaceChildren(h('div', null, h('span', { class: 't' }, '该运行的失败日志为空（可能已被清理），请前往云效控制台查看。')));
+    el.replaceChildren(h('div', null, h('span', { class: 't' }, uiText('该运行的失败日志为空（可能已被清理），请前往云效控制台查看。'))));
     return;
   }
   /* 信息行：运行号 + 失败任务名（多失败任务如实提示展示首个）+ 拉取时间本地化短时间（文案冻结逐字） */
-  let info = '运行 #' + runNo + ' · 失败任务：' + (dto.job ? dto.job.name : '—');
-  if (dto.failedJobCount > 1) info += '（共 ' + dto.failedJobCount + ' 个失败任务，展示首个）';
+  let info = uiText("运行 #{0} · 失败任务：{1}", runNo, (dto.job ? dto.job.name : '—'));
+  if (dto.failedJobCount > 1) info += uiText("（共 {0} 个失败任务，展示首个）", dto.failedJobCount);
   const ft = new Date(dto.fetchedAt);
-  info += ' · 拉取于 ' + (isNaN(ft.getTime()) ? String(dto.fetchedAt) : ft.toLocaleTimeString('zh-CN', { hour12: false }));
+  info += uiText(" · 拉取于 {0}", (isNaN(ft.getTime()) ? String(dto.fetchedAt) : ft.toLocaleTimeString(HDLocale.tag, { hour12: false })));
   const infoNode = h('div', null, h('span', { class: 't' }, info));
   /* 截断/上游提示（条件渲染，诚实告知片段边界；文案冻结逐字）。信息行与提示不属于日志正文，不参与查找 */
   const tailNodes = [];
-  if (dto.truncated) tailNodes.push(h('div', null, h('span', { class: 't' }, '（日志过长，仅展示尾部 ≤200 行 / 16KB 片段）')));
-  if (dto.upstreamMore) tailNodes.push(h('div', null, h('span', { class: 't' }, '（上游仍有更新日志未拉取，完整日志请前往云效控制台查看）')));
+  if (dto.truncated) tailNodes.push(h('div', null, h('span', { class: 't' }, uiText('（日志过长，仅展示尾部 ≤200 行 / 16KB 片段）'))));
+  if (dto.upstreamMore) tailNodes.push(h('div', null, h('span', { class: 't' }, uiText('（上游仍有更新日志未拉取，完整日志请前往云效控制台查看）'))));
 
   /* 日志正文行（仅当前已加载尾部片段 ≤200 行/16KB；查找不触发任何全量拉取或新后端请求） */
   const lines = String(dto.log).split('\n');
@@ -917,16 +916,16 @@ function renderPipeLog(el, dto, runNo, gen) {
 
   const countEl = h('span', { class: 'pipe-log-search-count', 'aria-live': 'polite' });
   const input = h('input', { type: 'text', class: 'ti pipe-log-search-input',
-    placeholder: '在已加载日志内查找（不区分大小写）', 'aria-label': '在已加载日志内查找关键字' });
-  const prevBtn = h('button', { class: 'btn sm', type: 'button', 'data-nav': 'prev', title: '上一个命中' }, '上一个');
-  const nextBtn = h('button', { class: 'btn sm', type: 'button', 'data-nav': 'next', title: '下一个命中' }, '下一个');
-  const clearBtn = h('button', { class: 'btn sm ghost', type: 'button', 'data-act': 'clear', title: '清除关键字' }, '清除');
+    placeholder: uiText('在已加载日志内查找（不区分大小写）'), 'aria-label': uiText('在已加载日志内查找关键字') });
+  const prevBtn = h('button', { class: 'btn sm', type: 'button', 'data-nav': 'prev', title: uiText('上一个命中') }, uiText('上一个'));
+  const nextBtn = h('button', { class: 'btn sm', type: 'button', 'data-nav': 'next', title: uiText('下一个命中') }, uiText('下一个'));
+  const clearBtn = h('button', { class: 'btn sm ghost', type: 'button', 'data-act': 'clear', title: uiText('清除关键字') }, uiText('清除'));
 
   function updateCount() {
     const kw = input.value;
     if (!kw) { countEl.textContent = ''; prevBtn.disabled = true; nextBtn.disabled = true; return; }
-    if (!hits.length) { countEl.textContent = '命中 0 处'; prevBtn.disabled = true; nextBtn.disabled = true; return; }
-    countEl.textContent = '命中 ' + hits.length + ' 处 · ' + (cur + 1) + '/' + hits.length;
+    if (!hits.length) { countEl.textContent = uiText('命中 0 处'); prevBtn.disabled = true; nextBtn.disabled = true; return; }
+    countEl.textContent = uiText("命中 {0} 处 · {1}/{2}", hits.length, (cur + 1), hits.length);
     prevBtn.disabled = false; nextBtn.disabled = false;
   }
 
@@ -980,8 +979,8 @@ Views.cicdStation = async function (pid, mode) {
     try { DB.projects = (await API.listProjects()).projects || []; } catch (e) { /* 落入项目不存在空态 */ }
   }
   const proj = DB.projects.find(p => String(p.id) === String(pid));
-  if (!proj) return emptyState('项目不存在',
-    h('button', { class: 'btn', onclick: () => navigate('/projects') }, '返回产线管理'));
+  if (!proj) return emptyState(uiText('项目不存在'),
+    h('button', { class: 'btn', onclick: () => navigate('/projects') }, uiText('返回产线管理')));
   // 进入项目上下文：与 projectDetail 逐字同款（列表与侧栏项目切换器同步）
   if (state.projectId !== proj.id) {
     state.projectId = proj.id;
@@ -1000,16 +999,16 @@ Views.cicdStation = async function (pid, mode) {
 
   const wrap = h('div', null);
   wrap.append(pageHead({
-    crumb: [{ label: '产线管理', path: '/projects' }, { label: proj.name, path: '/projects/' + proj.id }, { label: '流水线', path: '/projects/' + proj.id + '/cicd' }],
-    title: isBuild ? '构建视角' : '部署视角',
+    crumb: [{ label: uiText('产线管理'), path: '/projects' }, { label: proj.name, path: '/projects/' + proj.id }, { label: uiText('流水线'), path: '/projects/' + proj.id + '/cicd' }],
+    title: isBuild ? uiText('构建视角') : uiText('部署视角'),
     sub: isBuild
-      ? '查看首页「构建」统计中的全部运行，包括进行中和失败的构建。'
-      : '首页「部署」统计今日运行成功的次数。请对照环境版本和运行记录，确认哪些版本已上线。',
+      ? uiText('查看首页「构建」统计中的全部运行，包括进行中和失败的构建。')
+      : uiText('首页「部署」统计今日运行成功的次数。请对照环境版本和运行记录，确认哪些版本已上线。'),
     actions: [SegControl({
-      ariaLabel: '工位视角',
+      ariaLabel: uiText('工位视角'),
       options: [
-        { value: 'build', label: '构建 · 今日全部', title: '今日全部运行（全状态）' },
-        { value: 'deploy', label: '部署 · 今日成功', title: '今日成功运行 + 环境版本核验' },
+        { value: 'build', label: uiText('构建 · 今日全部'), title: uiText('今日全部运行（全状态）') },
+        { value: 'deploy', label: uiText('部署 · 今日成功'), title: uiText('今日成功运行 + 环境版本核验') },
       ],
       active: mode,
       onChange: v => { if (v !== mode) navigate('/projects/' + proj.id + '/cicd/' + v); },
@@ -1021,10 +1020,10 @@ Views.cicdStation = async function (pid, mode) {
     const total = Number(data.total) || 0;
     const refKeyCount = Number(data.refKeyCount) || 0;
     wrap.append(h('div', { class: 'kpis', style: 'grid-template-columns:repeat(2,1fr)' },
-      h('div', { class: 'kpi' }, h('div', { class: 'lbl' }, h('span', null, isBuild ? '今日构建（次）' : '今日成功（次）')), h('div', { class: 'num' }, String(total))),
-      h('div', { class: 'kpi' }, h('div', { class: 'lbl' }, h('span', null, '流水线（条）')), h('div', { class: 'num' }, String(refKeyCount)))));
+      h('div', { class: 'kpi' }, h('div', { class: 'lbl' }, h('span', null, isBuild ? uiText('今日构建（次）') : uiText('今日成功（次）'))), h('div', { class: 'num' }, String(total))),
+      h('div', { class: 'kpi' }, h('div', { class: 'lbl' }, h('span', null, uiText('流水线（条）'))), h('div', { class: 'num' }, String(refKeyCount)))));
     wrap.append(h('div', { class: 'hint', style: 'margin:-10px 0 16px' },
-      '从本地时间今天零点起统计，同一流水线的相同运行号只计一次。'));
+      uiText('从本地时间今天零点起统计，同一流水线的相同运行号只计一次。')));
   }
 
   // 运行清单（两模式共用列）；端点失败 → ErrorState + 重试；空态两模式文案互异
@@ -1034,17 +1033,17 @@ Views.cicdStation = async function (pid, mode) {
   const canLocate = r => r.resourceId != null && r.buildNo != null;
   const locate = r => navigate('/cicd/' + r.resourceId + '/run/' + r.buildNo);
   wrap.append(panel({
-    title: isBuild ? '今日构建运行' : '今日成功运行',
+    title: isBuild ? uiText('今日构建运行') : uiText('今日成功运行'),
     class: 'station-runs-table record-list',
-    sub: isBuild ? '' : '成功运行 ≠ 已上线',
-    actions: [h('span', { class: 'dim', style: 'font-size:12px' }, dataErr ? '加载失败' : '共 ' + runRows.length + ' 条 · 最新在前')],
+    sub: isBuild ? '' : uiText('成功运行 ≠ 已上线'),
+    actions: [h('span', { class: 'dim', style: 'font-size:12px' }, dataErr ? uiText('加载失败') : uiText("共 {0} 条 · 最新在前", runRows.length))],
     flush: true,
     body: [dataErr
       ? ErrorState({ detail: dataErr, onRetry: () => render() })
       : table({
-          cols: [{ label: '流水线' }, { label: '运行号', w: '90px', cls: 'mono' }, { label: '状态', w: '100px' }, { label: '时间', w: '130px' }, { label: '耗时', w: '110px' }, { label: '', w: '110px' }],
+          cols: [{ label: uiText('流水线') }, { label: uiText('运行号'), w: '90px', cls: 'mono' }, { label: uiText('状态'), w: '100px' }, { label: uiText('时间'), w: '130px' }, { label: uiText('耗时'), w: '110px' }, { label: '', w: '110px' }],
           rows: runRows,
-          empty: isBuild ? '今日暂无构建运行' : '今日暂无成功运行',
+          empty: isBuild ? uiText('今日暂无构建运行') : uiText('今日暂无成功运行'),
           render: r => {
             const rs = RUN_STATUS[r.status] || RUN_STATUS.idle;
             return [
@@ -1057,7 +1056,7 @@ Views.cicdStation = async function (pid, mode) {
               h('span', { class: 'num' }, r.occurredAt ? fmtEvtTime(r.occurredAt) : '—'),
               h('span', { class: 'num' }, r.durationMs ? fmtDur(r.durationMs) : '—'),
               canLocate(r)
-                ? h('button', { class: 'btn sm', onclick: e => { e.stopPropagation(); locate(r); } }, '运行详情')
+                ? h('button', { class: 'btn sm', onclick: e => { e.stopPropagation(); locate(r); } }, uiText('运行详情'))
                 : h('span', { class: 'dim' }, '—'),
             ];
           },
@@ -1069,18 +1068,18 @@ Views.cicdStation = async function (pid, mode) {
   if (!isBuild) {
     const envBody = h('div', null);
     wrap.append(h('div', { class: 'mt' }, panel({
-      title: '环境版本核验',
-      sub: '环境=服务部署环境（/version 同源，推断口径），非单条运行的部署目标；运行↔版本无自动关联，需人工对照。',
+      title: uiText('环境版本核验'),
+      sub: uiText('环境=服务部署环境（/version 同源，推断口径），非单条运行的部署目标；运行↔版本无自动关联，需人工对照。'),
       body: [envBody],
     })));
     const loadEnv = () => {
       envBody.innerHTML = '';
-      envBody.append(Loading('正在拉取环境版本…'));
+      envBody.append(Loading(uiText('正在拉取环境版本…')));
       API.getEnvVersions().then(res => {
         envBody.innerHTML = '';
-        envBody.append(stationEnvRow('自身环境', res.self, null));
+        envBody.append(stationEnvRow(uiText('自身环境'), res.self, null));
         const peer = res.peer || {};
-        envBody.append(stationEnvRow('对端环境', peer.reachable ? peer.version : null, peer));
+        envBody.append(stationEnvRow(uiText('对端环境'), peer.reachable ? peer.version : null, peer));
       }).catch(e => {
         envBody.innerHTML = '';
         envBody.append(ErrorState({ detail: e.message, onRetry: loadEnv }));
@@ -1100,20 +1099,20 @@ Views.cicdStation = async function (pid, mode) {
    env 名与中文原因）。环境/地域复用 app.js CONN_ENV_LABELS/CONN_REGION_LABELS 映射，未知一律兜底不猜测 */
 function stationEnvRow(label, v, peer) {
   const envRaw = v ? v.env : (peer && peer.env);
-  const envLabel = CONN_ENV_LABELS[envRaw] || '未知环境';
+  const envLabel = CONN_ENV_LABELS[envRaw] || uiText('未知环境');
   const row = h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--border)' },
     h('span', { style: 'width:72px;color:var(--ink-2);font-size:12.5px' }, label),
     badge(envLabel, v ? 'cyan' : 'gray'));
   if (!v) {
     row.append(h('span', { class: 'hint' }, peer
-      ? '对端环境不可达（' + (peer.detail || '未知原因') + '）'
-      : '版本未知'));
+      ? uiText("对端环境不可达（{0}）", (peer.detail || uiText('未知原因')))
+      : uiText('版本未知')));
     return row;
   }
-  const ver = v.version && v.version !== 'unknown' ? 'v' + v.version : '版本未知';
+  const ver = v.version && v.version !== 'unknown' ? 'v' + v.version : uiText('版本未知');
   row.append(h('span', { class: 'mono', style: 'font-size:12.5px' }, ver));
   if (v.commitSha && v.commitSha !== 'unknown') row.append(copyChip(String(v.commitSha).slice(0, 7)));
-  row.append(h('span', { class: 'dim', style: 'font-size:12px' }, CONN_REGION_LABELS[v.region] || '未知地域'));
+  row.append(h('span', { class: 'dim', style: 'font-size:12px' }, CONN_REGION_LABELS[v.region] || uiText('未知地域')));
   return row;
 }
 
@@ -1126,10 +1125,10 @@ function stationEnvRow(label, v, peer) {
 
 /** grade 枚举 → 中文徽标（枚举 token 英文为代码惯例，展示一律中文，§5.2 同色映射） */
 const RC_GRADE_META = {
-  consistent: { label: '一致', tone: 'green' },
-  behind: { label: '滞后', tone: 'amber' },
-  diverged: { label: '回滚或分叉', tone: 'red' },
-  unknown: { label: '未知', tone: 'gray' },
+  consistent: { label: uiText('一致'), tone: 'green' },
+  behind: { label: uiText('滞后'), tone: 'amber' },
+  diverged: { label: uiText('回滚或分叉'), tone: 'red' },
+  unknown: { label: uiText('未知'), tone: 'gray' },
 };
 const rcGradeMeta = g => RC_GRADE_META[g] || RC_GRADE_META.unknown;
 
@@ -1139,7 +1138,7 @@ function rcShaGroup(label, sha, title) {
     h('span', { style: 'font-size:12px;color:var(--ink-3)' }, label));
   if (sha) {
     const chip = copyChip(String(sha).slice(0, 7));
-    if (title) { chip.title = title + '（点击复制）'; chip.setAttribute('aria-label', title + '，点击复制'); }
+    if (title) { chip.title = uiText("{0}（点击复制）", title); chip.setAttribute('aria-label', uiText("{0}，点击复制", title)); }
     g.append(chip);
   } else {
     g.append(h('span', { class: 'dim', title: title || null }, '—'));
@@ -1158,13 +1157,13 @@ function releaseConsistencyPanel(projectId) {
 
   const refreshBtn = h('button', {
     class: 'btn sm ghost',
-    'aria-label': '立即刷新发布一致性（绕过服务端缓存）',
+    'aria-label': uiText('立即刷新发布一致性（绕过服务端缓存）'),
     onclick: () => { if (refreshBtn.getAttribute('aria-disabled') !== 'true') load('1', false); },
-  }, icon('hd-refresh', 16), '刷新');
+  }, icon('hd-refresh', 16), uiText('刷新'));
 
   const host = h('div', null, panel({
-    title: '发布一致性',
-    sub: '按仓库比对目标提交（main HEAD）× 最近成功运行制品提交 × 集成/验证环境实际 commitSha；祖先判定经云效提交比较，不可判一律「未知」。只读核验，不触发任何运行。',
+    title: uiText('发布一致性'),
+    sub: uiText('按仓库比对目标提交（main HEAD）× 最近成功运行制品提交 × 集成/验证环境实际 commitSha；祖先判定经云效提交比较，不可判一律「未知」。只读核验，不触发任何运行。'),
     actions: [refreshBtn],
     body: [body],
   }));
@@ -1192,28 +1191,28 @@ function releaseConsistencyPanel(projectId) {
     const focusKey = active && host.contains(active) ? active.getAttribute('data-rc-focus') : null;
     if (!lastData) {
       body.innerHTML = '';
-      body.append(Loading('正在核验发布一致性…'));
+      body.append(Loading(uiText('正在核验发布一致性…')));
     } else if (!silent) {
       refreshBtn.setAttribute('aria-disabled', 'true');
-      refreshBtn.replaceChildren(spinner(), '刷新中…');
+      refreshBtn.replaceChildren(spinner(), uiText('刷新中…'));
     }
     let res = null, err = null;
     try { res = await API.getReleaseConsistency(projectId, refresh || undefined); }
     catch (e) { err = e; }
     busyAction = false;
     refreshBtn.removeAttribute('aria-disabled');
-    refreshBtn.replaceChildren(icon('hd-refresh', 16), '刷新');
+    refreshBtn.replaceChildren(icon('hd-refresh', 16), uiText('刷新'));
     if (!host.isConnected) return;   // 视图已切换：停渲染停轮询（kbSyncPanel:636-641 同构）
     if (err) {
       lastOk = false;
       if (lastData) {
         // 刷新失败：保留旧行；手动刷新给中文 toast，静默轮询不打扰（停轮询等手动重试）
-        if (!silent) toast('刷新发布一致性失败：' + err.message, 'red');
+        if (!silent) toast(uiText("刷新发布一致性失败：{0}", err.message), 'red');
         return;
       }
       body.innerHTML = '';
-      const detail = err.status === 401 ? '未登录或登录已过期，请重新登录'
-        : err.status === 403 ? (err.message || '你没有访问该项目的权限')
+      const detail = err.status === 401 ? uiText('未登录或登录已过期，请重新登录')
+        : err.status === 403 ? (err.message || uiText('你没有访问该项目的权限'))
         : err.message;
       body.append(ErrorState({ detail, onRetry: () => load(null, false) }));
       return;
@@ -1232,7 +1231,7 @@ function releaseConsistencyPanel(projectId) {
     body.innerHTML = '';
     const repos = res.repos || [];
     if (!repos.length) {
-      body.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, res.note || '项目未绑定代码仓库'));
+      body.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, res.note || uiText('项目未绑定代码仓库')));
       return;
     }
     if (res.note) {
@@ -1260,7 +1259,7 @@ function rcRepoRow(r, res) {
 
   const row = h('div', {
     style: 'padding:9px 0;border-bottom:1px solid var(--border)' + (abnormal ? ';cursor:pointer' : ''),
-    title: abnormal ? (runOk ? '点击排查：直达最近成功运行详情' : '点击排查：前往仓库页') : null,
+    title: abnormal ? (runOk ? uiText('点击排查：直达最近成功运行详情') : uiText('点击排查：前往仓库页')) : null,
     onclick: abnormal ? () => { if (runOk) goRun(); else goRepo(); } : null,
   });
 
@@ -1272,42 +1271,41 @@ function rcRepoRow(r, res) {
 
   // 目标：source='indexed' → dim 注「索引兜底」（title 承载降级原因）；null → dim「—」
   const tgt = r.target || {};
-  const tgtGroup = rcShaGroup('目标', tgt.commitSha,
-    tgt.commitSha ? '目标提交（' + (tgt.branch || 'main') + ' HEAD）：' + tgt.commitSha : (tgt.reason || '目标提交不可得'));
+  const tgtGroup = rcShaGroup(uiText('目标'), tgt.commitSha,
+    tgt.commitSha ? uiText("目标提交（{0} HEAD）：{1}", (tgt.branch || 'main'), tgt.commitSha) : (tgt.reason || uiText('目标提交不可得')));
   if (tgt.source === 'indexed') {
-    tgtGroup.append(h('span', { class: 'dim', style: 'font-size:12px', title: tgt.reason || '实时获取失败，引用最近索引提交（可能滞后）' }, '索引兜底'));
+    tgtGroup.append(h('span', { class: 'dim', style: 'font-size:12px', title: tgt.reason || uiText('实时获取失败，引用最近索引提交（可能滞后）') }, uiText('索引兜底')));
   }
   line1.append(tgtGroup);
 
   // 制品：ok=短码 chip；no-success-run=琥珀「无成功运行」；no-pipeline=dim「未绑定流水线」；unknown=灰「未知」
   const artGroup = h('span', { style: 'display:inline-flex;align-items:center;gap:5px' },
-    h('span', { style: 'font-size:12px;color:var(--ink-3)' }, '制品'));
+    h('span', { style: 'font-size:12px;color:var(--ink-3)' }, uiText('制品')));
   if (art.status === 'ok' && art.commitSha) {
     const chip = copyChip(String(art.commitSha).slice(0, 7));
-    const ctx = '制品提交：' + art.commitSha + ' · ' + (art.pipelineName || '流水线') +
-      (art.pipelineRunId != null ? ' #' + art.pipelineRunId : '');
-    chip.title = ctx + '（点击复制）';
-    chip.setAttribute('aria-label', ctx + '，点击复制');
+    const ctx = uiText("制品提交：{0} · {1}{2}", art.commitSha, (art.pipelineName || uiText('流水线')), (art.pipelineRunId != null ? ' #' + art.pipelineRunId : ''));
+    chip.title = uiText("{0}（点击复制）", ctx);
+    chip.setAttribute('aria-label', uiText("{0}，点击复制", ctx));
     artGroup.append(chip);
   } else if (art.status === 'no-success-run') {
-    artGroup.append(h('span', { style: 'color:var(--amber)', title: art.reason || '最近运行记录中无成功运行' }, '无成功运行'));
+    artGroup.append(h('span', { style: 'color:var(--amber)', title: art.reason || uiText('最近运行记录中无成功运行') }, uiText('无成功运行')));
   } else if (art.status === 'no-pipeline') {
-    artGroup.append(h('span', { class: 'dim', title: art.reason || '项目未绑定流水线' }, '未绑定流水线'));
+    artGroup.append(h('span', { class: 'dim', title: art.reason || uiText('项目未绑定流水线') }, uiText('未绑定流水线')));
   } else {
-    const b = badge('未知', 'gray');
+    const b = badge(uiText('未知'), 'gray');
     if (art.reason) b.title = art.reason;
     artGroup.append(b);
   }
   line1.append(artGroup);
 
   // 集成/验证：环境 commitSha 短码（顶层 environments）＋迷你判级徽标（repo.envs 同色映射）
-  for (const [key, label] of [['integration', '集成'], ['verification', '验证']]) {
+  for (const [key, label] of [['integration', uiText('集成')], ['verification', uiText('验证')]]) {
     const envInfo = envsTop[key] || {};
     const envJudge = envs[key] || {};
     const jm = rcGradeMeta(envJudge.grade);
     const envTitle = envInfo.commitSha
-      ? label + '环境实际提交：' + envInfo.commitSha
-      : (envInfo.detail || envJudge.reason || label + '环境提交不可得');
+      ? uiText("{0}环境实际提交：{1}", label, envInfo.commitSha)
+      : (envInfo.detail || envJudge.reason || uiText("{0}环境提交不可得", label));
     const g = rcShaGroup(label, envInfo.reachable === false ? null : envInfo.commitSha, envTitle);
     const mini = badge(jm.label, jm.tone);
     mini.style.fontSize = '11px';
@@ -1324,7 +1322,7 @@ function rcRepoRow(r, res) {
     const seen = new Set();
     const pushReason = (text, tone) => { if (text && !seen.has(text)) { seen.add(text); reasons.push({ text, tone }); } };
     if (r.reason) pushReason(r.reason, meta.tone);
-    for (const [key, label] of [['integration', '集成环境'], ['verification', '验证环境']]) {
+    for (const [key, label] of [['integration', uiText('集成环境')], ['verification', uiText('验证环境')]]) {
       const e = envs[key];
       if (e && e.grade !== 'consistent' && e.reason) {
         // 行级 reason 常已含环境名前缀；逐环境原因补前缀后按全文去重，避免同文重复两行
@@ -1343,16 +1341,16 @@ function rcRepoRow(r, res) {
   // 行 3：服务端采样时间＋排查入口（运行详情仅在有运行号时显示；按钮 stopPropagation，键盘等价可达）
   const line3 = h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px' },
     h('span', { class: 'dim', style: 'font-size:12px', title: res.sampledAt || '' },
-      '服务端采样 ' + fmtEvtTime(res.sampledAt)),
+      uiText("服务端采样 {0}", fmtEvtTime(res.sampledAt))),
     h('span', { style: 'flex:1' }),
     runOk ? h('button', {
       class: 'btn sm', 'data-rc-focus': 'run-' + r.repoId,
       onclick: e => { e.stopPropagation(); goRun(); },
-    }, '运行详情') : null,
+    }, uiText('运行详情')) : null,
     h('button', {
       class: 'btn sm ghost', 'data-rc-focus': 'repo-' + r.repoId,
       onclick: e => { e.stopPropagation(); goRepo(); },
-    }, '仓库'));
+    }, uiText('仓库')));
   row.append(line3);
   return row;
 }
@@ -1368,12 +1366,12 @@ function rcRepoRow(r, res) {
 
 /** v2 包含性判级中文徽标（服务端 grade 透传；未知 token → 待核实，不虚构） */
 const PAW_V2_GRADE_META = {
-  consistent: { label: '一致', tone: 'green' },
-  behind: { label: '主线已前移', tone: 'amber' },
-  diverged: { label: '回滚或分叉', tone: 'red' },
-  unknown: { label: '待核实', tone: 'gray' },
+  consistent: { label: uiText('一致'), tone: 'green' },
+  behind: { label: uiText('主线已前移'), tone: 'amber' },
+  diverged: { label: uiText('回滚或分叉'), tone: 'red' },
+  unknown: { label: uiText('待核实'), tone: 'gray' },
 };
-const pawV2GradeMeta = g => PAW_V2_GRADE_META[g] || { label: '待核实', tone: 'gray' };
+const pawV2GradeMeta = g => PAW_V2_GRADE_META[g] || { label: uiText('待核实'), tone: 'gray' };
 
 function pawEnvVerifyPanel(projectId) {
   const body = h('div', null);
@@ -1385,13 +1383,13 @@ function pawEnvVerifyPanel(projectId) {
 
   const refreshBtn = h('button', {
     class: 'btn sm ghost',
-    'aria-label': '立即刷新 Paw 环境实测核验（绕过服务端缓存）',
+    'aria-label': uiText('立即刷新 Paw 环境实测核验（绕过服务端缓存）'),
     onclick: () => { if (enabled && refreshBtn.getAttribute('aria-disabled') !== 'true') loadData(true); },
-  }, icon('hd-refresh', 16), '刷新');
+  }, icon('hd-refresh', 16), uiText('刷新'));
 
   host.append(panel({
-    title: 'Paw 环境实测核验（v2）',
-    sub: '按环境关联展示 /version 实测 SHA、制品 run 与包含性判级（服务端判定，复用 1685 口径）；申请值/最新成功 run/当前 HEAD 均不冒充实测，证据不全显式「待核实」；主线前移不要求复跑已验证环境。只读观测，不触发任何运行。',
+    title: uiText('Paw 环境实测核验（v2）'),
+    sub: uiText('按环境关联展示 /version 实测 SHA、制品 run 与包含性判级（服务端判定，复用 1685 口径）；申请值/最新成功 run/当前 HEAD 均不冒充实测，证据不全显式「待核实」；主线前移不要求复跑已验证环境。只读观测，不触发任何运行。'),
     actions: [refreshBtn],
     body: [body],
   }));
@@ -1423,24 +1421,24 @@ function pawEnvVerifyPanel(projectId) {
     busy = true;
     if (lastData) {
       refreshBtn.setAttribute('aria-disabled', 'true');
-      refreshBtn.replaceChildren(spinner(), '刷新中…');
+      refreshBtn.replaceChildren(spinner(), uiText('刷新中…'));
     } else {
       body.innerHTML = '';
-      body.append(Loading('正在核验环境实测版本…'));
+      body.append(Loading(uiText('正在核验环境实测版本…')));
     }
     let res = null, err = null;
     try { res = await API.getReleaseConsistency(projectId, refresh ? '1' : undefined); }
     catch (e) { err = e; }
     busy = false;
     refreshBtn.removeAttribute('aria-disabled');
-    refreshBtn.replaceChildren(icon('hd-refresh', 16), '刷新');
+    refreshBtn.replaceChildren(icon('hd-refresh', 16), uiText('刷新'));
     if (!host.isConnected || !enabled) return;
     if (err || !res) {
-      const detail = err && err.status === 401 ? '未登录或登录已过期，请重新登录'
-        : err && err.status === 403 ? (err.message || '你没有访问该项目的权限')
-        : (err && err.message) || '核验失败';
+      const detail = err && err.status === 401 ? uiText('未登录或登录已过期，请重新登录')
+        : err && err.status === 403 ? (err.message || uiText('你没有访问该项目的权限'))
+        : (err && err.message) || uiText('核验失败');
       body.innerHTML = '';
-      body.append(ErrorState({ title: '环境实测核验失败', detail, onRetry: () => loadData(false) }));
+      body.append(ErrorState({ title: uiText('环境实测核验失败'), detail, onRetry: () => loadData(false) }));
       return;
     }
     lastData = res;
@@ -1452,7 +1450,7 @@ function pawEnvVerifyPanel(projectId) {
     if (res.note) body.append(h('div', { style: 'font-size:12.5px;color:var(--ink-2);margin-bottom:6px;word-break:break-all' }, String(res.note)));
     const repos = Array.isArray(res.repos) ? res.repos : [];
     if (!repos.length) {
-      body.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, '项目未绑定代码仓库，无环境实测核验对象'));
+      body.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('项目未绑定代码仓库，无环境实测核验对象')));
       return;
     }
     repos.forEach(r => {
@@ -1464,51 +1462,51 @@ function pawEnvVerifyPanel(projectId) {
         badge(String(r.name || r.repoId || '—'), 'gray'), gradeBadge));
       // 双环境 /version 实测（environments 槽位；缺失 → 待核实）
       const envs = res.environments || {};
-      for (const [key, label] of [['integration', '集成环境'], ['verification', '验证环境']]) {
+      for (const [key, label] of [['integration', uiText('集成环境')], ['verification', uiText('验证环境')]]) {
         const slot = envs[key] || {};
-        const reach = slot.reachable === true ? badge('实测可达', 'green')
-          : slot.reachable === false ? badge('不可达 · 待核实', 'amber') : badge('待核实', 'gray');
+        const reach = slot.reachable === true ? badge(uiText('实测可达'), 'green')
+          : slot.reachable === false ? badge(uiText('不可达 · 待核实'), 'amber') : badge(uiText('待核实'), 'gray');
         row.append(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12.5px' },
-          h('span', { style: 'font-size:12px;color:var(--ink-3)' }, label + ' /version 实测'),
-          rcShaGroup('', slot.commitSha, slot.commitSha ? label + '实测 commitSha：' + slot.commitSha : label + '实测 SHA 未提供'),
+          h('span', { style: 'font-size:12px;color:var(--ink-3)' }, uiText("{0} /version 实测", label)),
+          rcShaGroup('', slot.commitSha, slot.commitSha ? uiText("{0}实测 commitSha：{1}", label, slot.commitSha) : uiText("{0}实测 SHA 未提供", label)),
           reach,
           slot.detail ? h('span', { class: 'dim', style: 'font-size:11.5px;word-break:break-all' }, String(slot.detail)) : null));
       }
       // 制品 run：显式标注「项目最近成功 run · 非本单实测」（不冒充本单指定 run 实测）
       const art = r.artifact || {};
       const artLine = h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12.5px' },
-        h('span', { style: 'font-size:12px;color:var(--ink-3)' }, '制品 run'),
+        h('span', { style: 'font-size:12px;color:var(--ink-3)' }, uiText('制品 run')),
         art.pipelineRunId != null ? h('span', { class: 'mono' }, '#' + art.pipelineRunId) : h('span', { class: 'dim' }, '—'),
-        rcShaGroup('', art.commitSha, art.commitSha ? '制品提交：' + art.commitSha : '制品提交未提供'),
-        badge('项目最近成功 run · 非本单实测', 'amber'),
+        rcShaGroup('', art.commitSha, art.commitSha ? uiText("制品提交：{0}", art.commitSha) : uiText('制品提交未提供')),
+        badge(uiText('项目最近成功 run · 非本单实测'), 'amber'),
         art.runEndTime ? h('span', { class: 'dim', style: 'font-size:11.5px' }, fmtEvtTime(art.runEndTime)) : null);
       row.append(artLine);
       // 当前 main：参照，非实测交付
       const tgt = r.target || {};
       row.append(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12.5px' },
-        h('span', { style: 'font-size:12px;color:var(--ink-3)' }, '当前 main'),
-        rcShaGroup('', tgt.commitSha, tgt.commitSha ? '当前 main HEAD：' + tgt.commitSha : 'main HEAD 未提供'),
-        badge('参照 · 非实测交付', 'gray')));
+        h('span', { style: 'font-size:12px;color:var(--ink-3)' }, uiText('当前 main')),
+        rcShaGroup('', tgt.commitSha, tgt.commitSha ? uiText("当前 main HEAD：{0}", tgt.commitSha) : uiText('main HEAD 未提供')),
+        badge(uiText('参照 · 非实测交付'), 'gray')));
       // 已有 digest 留存：1685 无 digest → 未提供·待核实；BE v2 提供 artifact.digest 即留存（对齐面）
       const digest = art.digest || art.imageDigest || null;
-      const digestBadge = digest ? badge('已留存', 'green') : badge('未提供 · 待核实', 'amber');
-      if (!digest) digestBadge.title = 'v2 要求留存已有 digest；当前一致性聚合未提供 digest 字段，不以其他值冒充';
+      const digestBadge = digest ? badge(uiText('已留存'), 'green') : badge(uiText('未提供 · 待核实'), 'amber');
+      if (!digest) digestBadge.title = uiText('v2 要求留存已有 digest；当前一致性聚合未提供 digest 字段，不以其他值冒充');
       row.append(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12.5px' },
-        h('span', { style: 'font-size:12px;color:var(--ink-3)' }, '已有 digest 留存'),
-        digest ? copyChip(String(digest)) : h('span', { class: 'dim' }, '未提供'),
+        h('span', { style: 'font-size:12px;color:var(--ink-3)' }, uiText('已有 digest 留存')),
+        digest ? copyChip(String(digest)) : h('span', { class: 'dim' }, uiText('未提供')),
         digestBadge));
       // 主线前移信息行（无复跑 CTA）；unknown → 待核实说明
       if (r.grade === 'behind') {
         row.append(h('div', { class: 'dim', 'data-paw-v2-no-rerun': '1', style: 'font-size:11.5px;line-height:1.7;margin-top:4px' },
-          '主线已前移；已验证环境无需因此复跑（是否继续以实证包含与 QA 结论为准）。'));
+          uiText('主线已前移；已验证环境无需因此复跑（是否继续以实证包含与 QA 结论为准）。')));
       } else if (r.grade === 'unknown' || !PAW_V2_GRADE_META[r.grade]) {
         row.append(h('div', { class: 'dim', style: 'font-size:11.5px;line-height:1.7;margin-top:4px' },
-          '包含性待核实：' + (r.reason || '判定所需证据不全')));
+          uiText("包含性待核实：{0}", (r.reason || uiText('判定所需证据不全')))));
       }
       body.append(row);
     });
     body.append(h('div', { class: 'dim', style: 'font-size:11px;margin-top:6px' },
-      '服务端采样 ' + (res.sampledAt ? fmtEvtTime(res.sampledAt) : '—') + ' · 只读观测，不触发任何运行'));
+      uiText("服务端采样 {0} · 只读观测，不触发任何运行", (res.sampledAt ? fmtEvtTime(res.sampledAt) : '—'))));
   }
 
   loadGate();
@@ -1519,7 +1517,7 @@ function pawEnvVerifyPanel(projectId) {
 async function runRealPipeline(p) {
   const runBtn = document.getElementById('run-btn');
   const inst = p.inst || (PIPE_CACHE && PIPE_CACHE.inst);
-  if (runBtn) { runBtn.disabled = true; runBtn.replaceChildren(icon('hd-play', 16), ' 加载参数…'); }
+  if (runBtn) { runBtn.disabled = true; runBtn.replaceChildren(icon('hd-play', 16), uiText(' 加载参数…')); }
   let defs = [];
   try {
     const res = await API.getPipelineParams(p.name, inst);
@@ -1528,19 +1526,19 @@ async function runRealPipeline(p) {
     defs = []; // 参数定义拉取失败不阻断直接触发（沿用 Jenkins 默认参数）
   }
   if (defs.length) {
-    if (runBtn) { runBtn.disabled = false; runBtn.replaceChildren(icon('hd-play', 16), ' 立即运行'); }
+    if (runBtn) { runBtn.disabled = false; runBtn.replaceChildren(icon('hd-play', 16), uiText(' 立即运行')); }
     openJenkinsTriggerModal(p, inst, defs);
     return;
   }
-  if (runBtn) { runBtn.disabled = true; runBtn.replaceChildren(icon('hd-play', 16), ' 触发中…'); }
+  if (runBtn) { runBtn.disabled = true; runBtn.replaceChildren(icon('hd-play', 16), uiText(' 触发中…')); }
   try {
     const r = await API.triggerPipeline(p.name, inst);
-    logActivity('流水线 ' + p.name + ' 已触发 Jenkins 远程构建', 'amber');
-    toast(r.detail || '已触发，构建状态将在 20s 内同步', 'cyan');
+    logActivity(uiText("流水线 {0} 已触发 Jenkins 远程构建", p.name), 'amber');
+    toast(r.detail || uiText('已触发，构建状态将在 20s 内同步'), 'cyan');
     setTimeout(render, 1500); // 稍后重渲染，轮询快照应已变为 running
   } catch (e) {
     toast(e.message, 'red');
-    if (runBtn) { runBtn.disabled = false; runBtn.replaceChildren(icon('hd-play', 16), ' 立即运行'); }
+    if (runBtn) { runBtn.disabled = false; runBtn.replaceChildren(icon('hd-play', 16), uiText(' 立即运行')); }
   }
 }
 
@@ -1569,17 +1567,17 @@ function openJenkinsTriggerModal(p, inst, defs) {
     }
     return { name: def.name, get, node: field({ label: def.name, control: ctrl, hint: def.description || null }) };
   });
-  const triggerBtn = h('button', { class: 'btn primary', onclick: () => submit() }, icon('hd-play', 16), '触发构建');
+  const triggerBtn = h('button', { class: 'btn primary', onclick: () => submit() }, icon('hd-play', 16), uiText('触发构建'));
   const dlg = modal({
-    title: '立即运行 · ' + p.name,
+    title: uiText("立即运行 · {0}", p.name),
     width: 600,
     body: [
       h('div', { class: 'note', style: 'margin-bottom:14px' },
-        '该流水线为参数化 Job，以下参数已按 Jenkins 默认值预填；若默认值不适用（例如分支不存在），请修改后再触发。'),
+        uiText('该流水线为参数化 Job，以下参数已按 Jenkins 默认值预填；若默认值不适用（例如分支不存在），请修改后再触发。')),
       ...controls.map(c => c.node),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => dlg.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => dlg.close() }, uiText('取消')),
       triggerBtn,
     ],
   });
@@ -1587,17 +1585,17 @@ function openJenkinsTriggerModal(p, inst, defs) {
     const params = {};
     controls.forEach(c => { params[c.name] = c.get(); });
     triggerBtn.disabled = true;
-    triggerBtn.replaceChildren(icon('hd-play', 16), ' 触发中…');
+    triggerBtn.replaceChildren(icon('hd-play', 16), uiText(' 触发中…'));
     try {
       const r = await API.triggerPipeline(p.name, inst, params);
       dlg.close();
-      logActivity('流水线 ' + p.name + ' 已触发 Jenkins 远程构建', 'amber');
-      toast(r.detail || '已触发，构建状态将在 20s 内同步', 'cyan');
+      logActivity(uiText("流水线 {0} 已触发 Jenkins 远程构建", p.name), 'amber');
+      toast(r.detail || uiText('已触发，构建状态将在 20s 内同步'), 'cyan');
       setTimeout(render, 1500); // 稍后重渲染，轮询快照应已变为 running
     } catch (e) {
       toast(e.message, 'red');
       triggerBtn.disabled = false;
-      triggerBtn.replaceChildren(icon('hd-play', 16), ' 触发构建');
+      triggerBtn.replaceChildren(icon('hd-play', 16), uiText(' 触发构建'));
     }
   }
   setTimeout(() => {
@@ -1609,14 +1607,14 @@ function openJenkinsTriggerModal(p, inst, defs) {
 /* ---------- 运行流水线：真实触发云效 Flow 运行（POST /flow/pipelines/{id}/runs） ---------- */
 async function triggerFlowPipeline(p) {
   const runBtn = document.getElementById('run-btn');
-  if (runBtn) { runBtn.disabled = true; runBtn.replaceChildren(icon('hd-play', 16), ' 触发中…'); }
+  if (runBtn) { runBtn.disabled = true; runBtn.replaceChildren(icon('hd-play', 16), uiText(' 触发中…')); }
   try {
     const r = await API.runFlowPipeline(p.realPipeline.pipelineId, p.inst || cicdInst());
-    logActivity('流水线 ' + p.name + ' 已触发云效 Flow 运行（#' + r.pipelineRunId + '）', 'amber');
-    toast(r.detail || '已触发云效 Flow 运行，结果将实时写入运行记录', 'cyan');
+    logActivity(uiText("流水线 {0} 已触发云效 Flow 运行（#{1}）", p.name, r.pipelineRunId), 'amber');
+    toast(r.detail || uiText('已触发云效 Flow 运行，结果将实时写入运行记录'), 'cyan');
     setTimeout(render, 1200); // 稍后重渲染，运行记录应已出现 running 条目
   } catch (e) {
     toast(e.message, 'red');
-    if (runBtn) { runBtn.disabled = false; runBtn.replaceChildren(icon('hd-play', 16), ' 立即运行'); }
+    if (runBtn) { runBtn.disabled = false; runBtn.replaceChildren(icon('hd-play', 16), uiText(' 立即运行')); }
   }
 }

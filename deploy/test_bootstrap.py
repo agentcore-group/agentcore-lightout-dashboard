@@ -34,6 +34,15 @@ class BootstrapTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             render(readme + readme)
 
+    def test_english_readme_uses_the_same_commands_and_manifest(self):
+        from sync_readme import render, IMAGE
+        english = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        chinese = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(render(english, english=True), english)
+        self.assertIn(f"IMAGE='{IMAGE}'", english)
+        commands = lambda text: [s for s in text.splitlines() if s.startswith("curl ")]
+        self.assertEqual(commands(english), commands(chinese))
+
     def test_customer_registry_and_external_postgres(self):
         from sync_readme import IMAGE, load_manifest
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

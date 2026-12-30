@@ -7,18 +7,18 @@ function timeAgo(iso) {
   if (!iso) return '—';
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
   if (isNaN(s)) return String(iso);
-  if (s < 60) return '刚刚';
-  if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
-  if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
-  if (s < 86400 * 30) return Math.floor(s / 86400) + ' 天前';
+  if (s < 60) return uiText('刚刚');
+  if (s < 3600) return uiText("{0} 分钟前", Math.floor(s / 60));
+  if (s < 86400) return uiText("{0} 小时前", Math.floor(s / 3600));
+  if (s < 86400 * 30) return uiText("{0} 天前", Math.floor(s / 86400));
   return new Date(iso).toLocaleDateString();
 }
 
 function repoVisibilityLabel(value) {
   switch (value) {
-    case 'private': return '私有';
-    case 'internal': return '内部公开';
-    case 'public': return '公开';
+    case 'private': return uiText('私有');
+    case 'internal': return uiText('内部公开');
+    case 'public': return uiText('公开');
     default: return value || '—';
   }
 }
@@ -35,7 +35,7 @@ function mapGitlabRepo(p, source, prefix) {
     webUrl: String(p.webPageUrl || p.webUrl || p.web_url || p.http_url || ''),
     lastCommit: last
       ? { hash: last.hash, msg: last.msg, author: last.author, time: timeAgo(last.time) }
-      : { hash: '—', msg: '（空仓库，暂无提交）', author: '—', time: '—' },
+      : { hash: '—', msg: uiText('（空仓库，暂无提交）'), author: '—', time: '—' },
     branches: (p.branches || []).map(b => ({ name: b.name, protect: b.protected === true, commit: b.commit, msg: b.msg })),
     commits: commits.map(c => ({ hash: c.hash, msg: c.msg, author: c.author, time: timeAgo(c.time) })),
     reqId: p.reqId || null,
@@ -54,7 +54,7 @@ function repoPairFor(source, inst, mode) {
   const suffix = inst && inst !== srcKindOf(inst) ? ' · ' + inst : '';
   if (isCodeArts) {
     return { inst: inst || '', get: () => API.getCodeArtsRepos(inst), sync: () => API.syncCodeArtsRepos(inst),
-      source: 'codearts', prefix: 'ca-', label: '华为 CodeArts' + suffix };
+      source: 'codearts', prefix: 'ca-', label: uiText("华为 CodeArts{0}", suffix) };
   }
   if (isGitea) {
     return { inst: inst || '', get: () => API.getGiteaRepos(inst), sync: () => API.syncGiteaRepos(inst),
@@ -80,8 +80,8 @@ function repoApiPair() {
 /* 数据源选择器选项文案：系统类型 + 实例名（+ 中心版版本标识，REQ-2026-1697；Region 逐字不变） */
 function repoSourceLabel(p) {
   const base = SRC_META[p.source]?.name || p.source;
-  if (p.source === 'codeup') return resourceSourceName(resourceInstance(p)) + (p.mode === 'central' ? '（中心版）' : '');
-  const ver = p.mode === 'central' ? '·中心版' : '';
+  if (p.source === 'codeup') return resourceSourceName(resourceInstance(p)) + (p.mode === 'central' ? uiText('（中心版）') : '');
+  const ver = p.mode === 'central' ? uiText('·中心版') : '';
   return p.inst ? base + '（' + p.inst + ver + '）' : base;
 }
 
@@ -103,8 +103,8 @@ const repoNormKey = k => String(k).toLowerCase().replace(/-/g, '_');
 const REPO_USERINFO_RE = /[a-z][a-z0-9+.-]*:\/\/[^\s/@]+:[^\s/@]+@/i;
 function repoWebUrlState(webUrl, opts) {
   const allowHttp = !!(opts && opts.allowHttp);
-  const unsafe = { state: 'unsafe', reason: '地址不安全，已禁用复制' };
-  if (typeof webUrl !== 'string' || webUrl === '') return { state: 'missing', reason: '该仓库暂无网页地址' };
+  const unsafe = { state: 'unsafe', reason: uiText('地址不安全，已禁用复制') };
+  if (typeof webUrl !== 'string' || webUrl === '') return { state: 'missing', reason: uiText('该仓库暂无网页地址') };
   let u;
   try { u = new URL(webUrl); } catch (e) { return unsafe; }
   if (u.protocol !== 'https:' && !(allowHttp && u.protocol === 'http:')) return unsafe;
@@ -130,17 +130,17 @@ function repoCopyUrlBtn(r, opts) {
   const btn = h('button', {
     type: 'button',
     class: 'btn sm ghost',
-    title: disabled ? st.reason : '复制网页地址',
-    'aria-label': disabled ? '复制网页地址：' + st.reason : '复制网页地址',
+    title: disabled ? st.reason : uiText('复制网页地址'),
+    'aria-label': disabled ? uiText("复制网页地址：{0}", st.reason) : uiText('复制网页地址'),
     'aria-disabled': disabled ? 'true' : null,
     onclick: async e => {
       e.stopPropagation();
       if (btn.getAttribute('aria-disabled') === 'true') return;
       const ok = await copyText(r.webUrl);
-      toast(ok ? '已复制仓库网页地址' : '复制失败，请手动复制', ok ? 'green' : 'red');
+      toast(ok ? uiText('已复制仓库网页地址') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
     },
     onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); },
-  }, icon('hd-copy', 16), '复制网页地址');
+  }, icon('hd-copy', 16), uiText('复制网页地址'));
   return btn;
 }
 
@@ -167,8 +167,8 @@ function repoBranchCell(r, pair, canManage, branchCache, onSaved) {
     value: original,
     onChange: v => save(v),
   });
-  sel.title = '当前默认分支 ' + original + '，展开可列出全部并修改';
-  sel.setAttribute('aria-label', '修改仓库 ' + r.name + ' 的默认分支');
+  sel.title = uiText("当前默认分支 {0}，展开可列出全部并修改", original);
+  sel.setAttribute('aria-label', uiText("修改仓库 {0} 的默认分支", r.name));
   // 表格密度紧凑尺寸（.cg-controls .ti 先例：28px/12.5px），110px 列宽下完整显示常见分支名
   sel.style.height = '28px';
   sel.style.fontSize = '12.5px';
@@ -195,19 +195,19 @@ function repoBranchCell(r, pair, canManage, branchCache, onSaved) {
     busy = true;
     sel.disabled = true;
     const keep = sel.value || original;
-    fillOptions([{ value: keep, label: '加载中…' }], keep);
+    fillOptions([{ value: keep, label: uiText('加载中…') }], keep);
     try {
       const resp = await API.getRepoBranches(currentProject().id, provider, r.id);
       const names = (resp.branches || []).map(b => b.name);
       // 截断场景当前默认分支可能落在 1000 条之外：补入 option 并保持选中（任何情况下可见）
       if (!names.includes(original)) names.unshift(original);
       const opts = names.map(n => ({ value: n, label: n }));
-      if (resp.truncated) opts.push({ value: '分支较多，仅显示前 1000 条', label: '分支较多，仅显示前 1000 条', disabled: true });
+      if (resp.truncated) opts.push({ value: uiText('分支较多，仅显示前 1000 条'), label: uiText('分支较多，仅显示前 1000 条'), disabled: true });
       branchCache.set(cacheKey, opts);
       loaded = true;
       fillOptions(opts, original);
     } catch (e) {
-      toast('分支列表拉取失败：' + e.message, 'red');
+      toast(uiText("分支列表拉取失败：{0}", e.message), 'red');
       fillOptions([{ value: original, label: original }], original); // 保持原值，不写脏数据
     }
     busy = false;
@@ -219,7 +219,7 @@ function repoBranchCell(r, pair, canManage, branchCache, onSaved) {
     if (busy || branch === original) return;
     busy = true;
     sel.disabled = true;
-    fillOptions([{ value: branch, label: '保存中…' }], branch);
+    fillOptions([{ value: branch, label: uiText('保存中…') }], branch);
     try {
       const resp = await API.setRepoDefaultBranch(currentProject().id, { provider, repoId: r.id, branch });
       r.branch = resp.defaultBranch;
@@ -228,11 +228,11 @@ function repoBranchCell(r, pair, canManage, branchCache, onSaved) {
         const i = DB.repos.findIndex(x => x.id === r.id);
         if (i >= 0) DB.repos[i] = mapGitlabRepo(resp.repo, pair.source, pair.prefix);
       }
-      toast('默认分支已修改为 ' + resp.defaultBranch, 'green');
-      if (resp.syncError) toast('默认分支已修改，但快照刷新失败：' + resp.syncError, 'amber');
+      toast(uiText("默认分支已修改为 {0}", resp.defaultBranch), 'green');
+      if (resp.syncError) toast(uiText("默认分支已修改，但快照刷新失败：{0}", resp.syncError), 'amber');
       onSaved();
     } catch (e) {
-      toast('修改默认分支失败：' + e.message, 'red');
+      toast(uiText("修改默认分支失败：{0}", e.message), 'red');
       // 回弹原值：不写 DB.repos/快照
       fillOptions(branchCache.get(cacheKey) || [{ value: original, label: original }], original);
       busy = false;
@@ -253,7 +253,7 @@ function attributeRepoToProject(pair, repoId) {
   const id = pair.prefix + String(repoId);
   // 在其他平台建仓不能覆盖产线来源。需要切换时由「选择代码库」显式确认。
   if (resourceInstance(pair) !== resourceInstance(repoApiPair())) {
-    toast('仓库已在其他实例创建，可在「选择代码库」中切换来源。');
+    toast(uiText('仓库已在其他实例创建，可在「选择代码库」中切换来源。'));
     return Promise.resolve();
   }
   const selected = Array.isArray(s.selected) ? s.selected : [];
@@ -277,38 +277,38 @@ function openCreateRepoModal(pair, sources, onCreated) {
   const list = candidates.length ? candidates : [pair];
   let cur = list.find(p => p.source === (pair.source || 'gitlab') && p.inst === (pair.inst || pair.source)) || list[0];
   if (cur.source === 'codearts') {
-    toast('CodeArts 代码库请在 CodeArts 控制台创建后同步导入（本平台只读导入）', 'amber');
+    toast(uiText('CodeArts 代码库请在 CodeArts 控制台创建后同步导入（本平台只读导入）'), 'amber');
     return;
   }
   if (cur.source === 'gitea' || cur.source === 'forgejo') {
-    toast((cur.source === 'gitea' ? 'Gitea' : 'Forgejo') + ' 代码库请在源端实例创建后同步导入（本平台只读导入）', 'amber');
+    toast(uiText("{0} 代码库请在源端实例创建后同步导入（本平台只读导入）", (cur.source === 'gitea' ? 'Gitea' : 'Forgejo')), 'amber');
     return;
   }
 
-  const nameIn = input({ placeholder: '如 lightout-dashboard' });
-  const pathIn = input({ placeholder: '可选，缺省由名称生成（仅字母/数字/-/_.）' });
-  const descIn = textarea({ rows: 3, placeholder: '可选：代码库用途说明' });
+  const nameIn = input({ placeholder: uiText('如 lightout-dashboard') });
+  const pathIn = input({ placeholder: uiText('可选，缺省由名称生成（仅字母/数字/-/_.）') });
+  const descIn = textarea({ rows: 3, placeholder: uiText('可选：代码库用途说明') });
 
   function visOptions(source) {
     return source === 'codeup'
-      ? [{ value: 'private', label: '私有' }, { value: 'internal', label: '企业内部公开' }]
-      : [{ value: 'private', label: '私有' }, { value: 'internal', label: '内部公开' }, { value: 'public', label: '公开' }];
+      ? [{ value: 'private', label: uiText('私有') }, { value: 'internal', label: uiText('企业内部公开') }]
+      : [{ value: 'private', label: uiText('私有') }, { value: 'internal', label: uiText('内部公开') }, { value: 'public', label: uiText('公开') }];
   }
 
-  const titleSpan = h('span', null, '创建代码库 · ' + cur.label);
-  const pathHint = h('span', null, cur.source === 'codeup' ? '缺省由名称生成；路径即仓库 URL 片段' : '缺省由名称生成');
+  const titleSpan = h('span', null, uiText("创建代码库 · {0}", cur.label));
+  const pathHint = h('span', null, cur.source === 'codeup' ? uiText('缺省由名称生成；路径即仓库 URL 片段') : uiText('缺省由名称生成'));
   const visSel = select({ options: visOptions(cur.source), value: 'private' });
 
   const srcField = list.length > 1 ? field({
-    label: '数据源',
+    label: uiText('数据源'),
     control: select({
       options: list.map(p => ({ value: p.source + '|' + (p.inst || ''), label: repoSourceLabel(p) })),
       value: cur.source + '|' + (cur.inst || ''),
       onChange: v => {
         const [source, inst] = v.split('|');
         cur = list.find(p => p.source === source && p.inst === inst) || list[0];
-        titleSpan.textContent = '创建代码库 · ' + cur.label;
-        pathHint.textContent = cur.source === 'codeup' ? '缺省由名称生成；路径即仓库 URL 片段' : '缺省由名称生成';
+        titleSpan.textContent = uiText("创建代码库 · {0}", cur.label);
+        pathHint.textContent = cur.source === 'codeup' ? uiText('缺省由名称生成；路径即仓库 URL 片段') : uiText('缺省由名称生成');
         const prev = visSel.value;
         visSel.innerHTML = '';
         visOptions(cur.source).forEach(o => {
@@ -323,24 +323,24 @@ function openCreateRepoModal(pair, sources, onCreated) {
     width: 520,
     body: [
       srcField,
-      field({ label: '代码库名称', required: true, control: nameIn }),
-      field({ label: '代码库路径', control: pathIn, hint: pathHint }),
-      field({ label: '描述', control: descIn }),
-      field({ label: '可见性', control: visSel }),
+      field({ label: uiText('代码库名称'), required: true, control: nameIn }),
+      field({ label: uiText('代码库路径'), control: pathIn, hint: pathHint }),
+      field({ label: uiText('描述'), control: descIn }),
+      field({ label: uiText('可见性'), control: visSel }),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
-      h('button', { class: 'btn primary', onclick: e => submit(e.currentTarget) }, icon('check', 14), '创建'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
+      h('button', { class: 'btn primary', onclick: e => submit(e.currentTarget) }, icon('check', 14), uiText('创建')),
     ],
   });
 
   function submit(btn) {
     const name = nameIn.value.trim();
-    if (!name) { toast('请输入代码库名称', 'amber'); nameIn.focus(); return; }
+    if (!name) { toast(uiText('请输入代码库名称'), 'amber'); nameIn.focus(); return; }
     const original = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '';
-    btn.append(spinner(), ' 创建中…');
+    btn.append(spinner(), uiText(' 创建中…'));
     API.createRepo({
       source: cur.source,
       instance: cur.inst || undefined,
@@ -350,11 +350,11 @@ function openCreateRepoModal(pair, sources, onCreated) {
       visibility: visSel.value,
     }).then(r => {
       m.close();
-      toast('代码库「' + name + '」已创建', 'green');
-      if (r.syncError) toast('已创建，但列表同步失败：' + r.syncError, 'amber');
+      toast(uiText("代码库「{0}」已创建", name), 'green');
+      if (r.syncError) toast(uiText("已创建，但列表同步失败：{0}", r.syncError), 'amber');
       return attributeRepoToProject(cur, r.repo && r.repo.id).then(() => { if (onCreated) onCreated(); });
     }).catch(e => {
-      toast('创建失败：' + e.message, 'red');
+      toast(uiText("创建失败：{0}", e.message), 'red');
       btn.disabled = false;
       btn.innerHTML = original;
     });
@@ -368,7 +368,7 @@ const LIST_PAGE_SIZE = 100;    // 主列表：首批 100 行，「加载更多�
 /* 资源选择只写当前产线，保留既有的严格挑选和全部仓库两种归属方式。 */
 function openImportRepoModal(pair, sources, onImported) {
   const project = currentProject();
-  if (!project) { toast('请先选择产线', 'amber'); return; }
+  if (!project) { toast(uiText('请先选择产线'), 'amber'); return; }
   const source = project.sources?.repo || {};
   const rich = p => ['gitea', 'forgejo'].includes(p.source);
   openResourcePicker({
@@ -386,8 +386,8 @@ function openImportRepoModal(pair, sources, onImported) {
           h('label', { class: 'row grow' }, cb,
             h('span', { class: 'grow' },
               h('span', { class: 'mono truncate', title: r.name }, r.name),
-              h('small', null, '默认分支 ' + (r.branch || '—') + ' · ' + repoVisibilityLabel(r.visibility)),
-              h('small', { class: 'truncate', title: r.webUrl }, r.webUrl || '暂无网页地址'))),
+              h('small', null, uiText("默认分支 {0} · {1}", (r.branch || '—'), repoVisibilityLabel(r.visibility))),
+              h('small', { class: 'truncate', title: r.webUrl }, r.webUrl || uiText('暂无网页地址')))),
           repoCopyUrlBtn(r, { allowHttp: true }))
       : h('label', { class: 'pick-item' }, cb, h('span', { class: 'grow' }, r.name), h('small', null, repoVisibilityLabel(r.visibility))),
     save: async (p, picked, repos, same) => {
@@ -398,8 +398,8 @@ function openImportRepoModal(pair, sources, onImported) {
         else if (!picked.length) locator.excluded = repos.map(x => x.id);
       }
       await API.updateProjectSource(project.id, 'repo', { provider: resourceInstance(p), locator, selected });
-      toast('已更新「' + project.name + '」的代码库选择', 'green');
-      if (onImported) Promise.resolve(onImported()).catch(e => toast('刷新列表失败，' + e.message, 'red'));
+      toast(uiText("已更新「{0}」的代码库选择", project.name), 'green');
+      if (onImported) Promise.resolve(onImported()).catch(e => toast(uiText("刷新列表失败，{0}", e.message), 'red'));
     },
   });
 }
@@ -430,14 +430,14 @@ function startRepoBackgroundSync(pair, pid) {
       const r = await pair.sync();
       // 竞态守卫（REQ-2026-1525）：项目已切换 → 丢弃过期同步结果，不写 DB/缓存/广播
       if (state.projectId !== pid) {
-        console.info('[竞态守卫] 丢弃过期仓库后台同步：项目已切换', pid, '→', state.projectId);
+        console.info(uiText('[竞态守卫] 丢弃过期仓库后台同步：项目已切换'), pid, '→', state.projectId);
         return;
       }
       DB.repos = (r.items || []).map(p => mapGitlabRepo(p, pair.source, pair.prefix));
-      result = { pair, syncInfo: r.syncedAt ? '最近同步 ' + timeAgo(r.syncedAt) + ' · ' : '最近同步 刚刚 · ', syncError: r.lastError || null };
+      result = { pair, syncInfo: r.syncedAt ? uiText("最近同步 {0} · ", timeAgo(r.syncedAt)) : uiText('最近同步 刚刚 · '), syncError: r.lastError || null };
     } catch (e) {
       if (state.projectId !== pid) {
-        console.info('[竞态守卫] 丢弃过期仓库后台同步失败：项目已切换', pid, '→', state.projectId);
+        console.info(uiText('[竞态守卫] 丢弃过期仓库后台同步失败：项目已切换'), pid, '→', state.projectId);
         return;
       }
       DB.repos = [];
@@ -467,25 +467,25 @@ async function fetchRepoSnapshot(pair, pid) {
     if (snap.items === null && !snap.lastError) {
       // 写缓存前校验项目未切换：旧项目慢响应丢弃并记录，不得覆盖当前项目数据
       if (state.projectId !== pid) {
-        console.info('[竞态守卫] 丢弃过期仓库快照：项目已切换', pid, '→', state.projectId);
+        console.info(uiText('[竞态守卫] 丢弃过期仓库快照：项目已切换'), pid, '→', state.projectId);
         return { pair, syncInfo: '', syncError: null, stale: true };
       }
       DB.repos = [];
       const syncPromise = startRepoBackgroundSync(pair, pid);
-      return { pair, syncInfo: '首次同步中…', syncError: null, firstSync: true, syncPromise };
+      return { pair, syncInfo: uiText('首次同步中…'), syncError: null, firstSync: true, syncPromise };
     }
     if (snap.lastError) syncError = snap.lastError;
     if (state.projectId !== pid) {
-      console.info('[竞态守卫] 丢弃过期仓库快照：项目已切换', pid, '→', state.projectId);
+      console.info(uiText('[竞态守卫] 丢弃过期仓库快照：项目已切换'), pid, '→', state.projectId);
       return { pair, syncInfo: '', syncError: null, stale: true };
     }
     DB.repos = (snap.items || []).map(p => mapGitlabRepo(p, pair.source, pair.prefix));
-    if (snap.syncedAt) syncInfo = '最近同步 ' + timeAgo(snap.syncedAt) + ' · ';
+    if (snap.syncedAt) syncInfo = uiText("最近同步 {0} · ", timeAgo(snap.syncedAt));
   } catch (e) {
     syncError = e.message;
     // 失败清空同样受守卫约束：旧项目的失败不得清掉当前项目的仓库缓存
     if (state.projectId !== pid) {
-      console.info('[竞态守卫] 丢弃过期仓库失败结果：项目已切换', pid, '→', state.projectId);
+      console.info(uiText('[竞态守卫] 丢弃过期仓库失败结果：项目已切换'), pid, '→', state.projectId);
       return { pair, syncInfo: '', syncError: null, stale: true };
     }
     DB.repos = [];
@@ -519,23 +519,23 @@ window.addEventListener('hd-snapshot-synced', ev => {
 /* ---------- 代码分析（需求依赖分析的数据基础）：项目代码库的代码图谱状态与更新入口 ---------- */
 
 const CODE_INDEX_STATE_META = {
-  empty:   { label: '尚未建立索引', tone: 'gray'  },
-  syncing: { label: '索引更新中',   tone: 'cyan'  },
-  ready:   { label: '索引已就绪',   tone: 'green' },
-  error:   { label: '索引不可用',   tone: 'red'   },
+  empty:   { label: uiText('尚未建立索引'), tone: 'gray'  },
+  syncing: { label: uiText('索引更新中'),   tone: 'cyan'  },
+  ready:   { label: uiText('索引已就绪'),   tone: 'green' },
+  error:   { label: uiText('索引不可用'),   tone: 'red'   },
 };
 const CODE_INDEX_PHASE_LABEL = {
-  scanning: '扫描文件', parsing: '解析代码', storing: '写入索引', resolving: '解析引用', linking: '关联调用',
+  scanning: uiText('扫描文件'), parsing: uiText('解析代码'), storing: uiText('写入索引'), resolving: uiText('解析引用'), linking: uiText('关联调用'),
 };
 
 /** 单个仓库的源码同步状态：已同步 / 同步失败 / 未纳入分析 */
 function codeRepoChip(r) {
   const tone = !r.enabled ? 'gray' : r.error ? 'red' : r.syncedAt ? 'green' : 'gray';
-  const label = r.name + (r.headSha ? ' · ' + (r.branch || '默认分支') + '@' + r.headSha.slice(0, 7) : '');
-  const tip = !r.enabled ? '未纳入代码分析'
-    : r.error ? '同步失败：' + r.error
-      : r.syncedAt ? '已同步 · ' + timeAgo(r.syncedAt) + ' · ' + r.fileCount + ' 个文件'
-        : '尚未同步';
+  const label = r.name + (r.headSha ? ' · ' + (r.branch || uiText('默认分支')) + '@' + r.headSha.slice(0, 7) : '');
+  const tip = !r.enabled ? uiText('未纳入代码分析')
+    : r.error ? uiText("同步失败：{0}", r.error)
+      : r.syncedAt ? uiText("已同步 · {0} · {1} 个文件", timeAgo(r.syncedAt), r.fileCount)
+        : uiText('尚未同步');
   return h('span', { class: 'bdg t-' + tone, title: tip, style: 'max-width:100%' },
     h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, label));
 }
@@ -546,7 +546,7 @@ function openCodeIndexScope(projectId, status, onSaved) {
     const cb = h('input', { type: 'checkbox' });
     cb.checked = !!r.enabled;
     const branchIn = input({
-      placeholder: '跟随平台默认分支' + (r.defaultBranch ? '（' + r.defaultBranch + '）' : ''),
+      placeholder: uiText("跟随平台默认分支{0}", (r.defaultBranch ? '（' + r.defaultBranch + '）' : '')),
       value: r.branch || '',
     });
     branchIn.style.maxWidth = '220px';
@@ -557,17 +557,17 @@ function openCodeIndexScope(projectId, status, onSaved) {
     return { r, cb, branchIn, row };
   });
   const m = modal({
-    title: '代码分析范围 · ' + (currentProject() || {}).name,
+    title: uiText("代码分析范围 · {0}", (currentProject() || {}).name),
     width: 640,
     body: [
       h('p', { class: 'hint', style: 'margin-bottom:8px;line-height:1.7' },
-        '勾选的代码库会以浅克隆方式拉取到平台并建立代码图谱，用于需求依赖分析。代码库较多或较大时，建议只勾选与本产线需求相关的仓库；',
+        uiText('勾选的代码库会以浅克隆方式拉取到平台并建立代码图谱，用于需求依赖分析。代码库较多或较大时，建议只勾选与本产线需求相关的仓库；'),
         h('br'),
-        '「索引分支」留空表示跟随平台默认分支；若默认分支不是开发主线（如应为 main），可在此指定。'),
+        uiText('「索引分支」留空表示跟随平台默认分支；若默认分支不是开发主线（如应为 main），可在此指定。')),
       ...rows.map(x => x.row),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       h('button', {
         class: 'btn primary', onclick: async ev => {
           const btn = ev.currentTarget;
@@ -577,14 +577,14 @@ function openCodeIndexScope(projectId, status, onSaved) {
               provider: x.r.provider, repoId: x.r.repoId, enabled: x.cb.checked, branch: x.branchIn.value.trim() || null,
             })));
             m.close();
-            toast('分析范围已保存，正在更新索引', 'green');
+            toast(uiText('分析范围已保存，正在更新索引'), 'green');
             if (onSaved) onSaved();
           } catch (e) {
-            toast('保存失败：' + e.message, 'red');
+            toast(uiText("保存失败：{0}", e.message), 'red');
             btn.disabled = false;
           }
         },
-      }, icon('check', 14), '保存并更新'),
+      }, icon('check', 14), uiText('保存并更新')),
     ],
   });
 }
@@ -593,10 +593,10 @@ function openCodeIndexScope(projectId, status, onSaved) {
 function codeGraphUnavailableReason(reason) {
   const first = String(reason || '').split(/[\r\n]/, 1)[0].trim();
   if (/Cannot find (?:module|package) ['"]@colbymchenry\/codegraph['"]/i.test(first)) {
-    return '服务端缺少可选的 CodeGraph 组件，请联系管理员安装后重启服务';
+    return uiText('服务端缺少可选的 CodeGraph 组件，请联系管理员安装后重启服务');
   }
   if (!first || /Cannot find (module|package)|Require stack:|(?:^|[\s'"（：])(?:[a-z]:[\\/]|\/)/i.test(first)) {
-    return '引擎启动失败，请联系管理员检查组件安装和服务日志';
+    return uiText('引擎启动失败，请联系管理员检查组件安装和服务日志');
   }
   return first;
 }
@@ -611,7 +611,7 @@ function codeIndexPanel(projectId) {
   const canDevelop = canDevelopProject(proj);
   const canManage = canManageProject(proj);
   const host = h('div', null);
-  const indexHost = h('div', null, h('div', { class: 'dim', style: 'font-size:12.5px;padding:10px 0' }, spinner(), ' 加载代码分析状态…'));
+  const indexHost = h('div', null, h('div', { class: 'dim', style: 'font-size:12.5px;padding:10px 0' }, spinner(), uiText(' 加载代码分析状态…')));
   host.append(indexHost);
   let timer = null;
 
@@ -628,31 +628,31 @@ function codeIndexPanel(projectId) {
     if (timer) { clearTimeout(timer); timer = null; }
     indexHost.innerHTML = '';
     if (!st) {
-      indexHost.append(panel({ title: '代码分析', sub: '用于分析需求依赖', body: [h('div', { class: 'dim', style: 'font-size:12.5px' }, '代码分析状态加载失败：' + err)] }));
+      indexHost.append(panel({ title: uiText('代码分析'), sub: uiText('用于分析需求依赖'), body: [h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText("代码分析状态加载失败：{0}", err))] }));
       return;
     }
     const meta = CODE_INDEX_STATE_META[st.state] || { label: st.state, tone: 'gray' };
     const progress = st.progress;
     const detail = st.state === 'syncing'
-      ? '正在' + (CODE_INDEX_PHASE_LABEL[progress && progress.phase] || '更新') + (progress && progress.total ? ' ' + progress.current + '/' + progress.total : '') + '…'
+      ? uiText("正在{0}{1}…", (CODE_INDEX_PHASE_LABEL[progress && progress.phase] || uiText('更新')), (progress && progress.total ? ' ' + progress.current + '/' + progress.total : ''))
       : st.state === 'ready'
-        ? '共 ' + st.fileCount + ' 个文件 · ' + st.nodeCount + ' 个符号 · ' + st.repos.filter(r => r.enabled).length + ' 个代码库 · 更新于 ' + (st.indexedAt ? timeAgo(st.indexedAt) : '—')
-        : !st.available ? '暂时无法建立代码索引'
-        : st.state === 'error' ? (st.lastError || '建立索引失败')
-          : canDevelop ? '尚未建立：需求入队时自动建立，也可点「更新索引」' : '尚未建立：需求入队时自动建立';
+        ? uiText("共 {0} 个文件 · {1} 个符号 · {2} 个代码库 · 更新于 {3}", st.fileCount, st.nodeCount, st.repos.filter(r => r.enabled).length, (st.indexedAt ? timeAgo(st.indexedAt) : '—'))
+        : !st.available ? uiText('暂时无法建立代码索引')
+        : st.state === 'error' ? (st.lastError || uiText('建立索引失败'))
+          : canDevelop ? uiText('尚未建立：需求入队时自动建立，也可点「更新索引」') : uiText('尚未建立：需求入队时自动建立');
     const syncBtn = h('button', {
       class: 'btn sm ghost', disabled: st.state === 'syncing' || !st.available ? '' : null,
-      title: !st.available ? '代码图谱引擎恢复后可更新索引' : null, onclick: async ev => {
+      title: !st.available ? uiText('代码图谱引擎恢复后可更新索引') : null, onclick: async ev => {
         const btn = ev.currentTarget;
         btn.disabled = true;
-        try { await API.syncCodeIndex(projectId); toast('已开始更新代码索引', 'green'); } catch (e) { toast('更新失败：' + e.message, 'red'); }
+        try { await API.syncCodeIndex(projectId); toast(uiText('已开始更新代码索引'), 'green'); } catch (e) { toast(uiText("更新失败：{0}", e.message), 'red'); }
         refresh(true);
       },
-    }, icon('hd-sync', 16), st.state === 'syncing' ? '更新中…' : '更新索引');
+    }, icon('hd-sync', 16), st.state === 'syncing' ? uiText('更新中…') : uiText('更新索引'));
     indexHost.append(panel({
-      title: '代码分析',
-      sub: '用于分析需求依赖',
-      actions: [canDevelop ? syncBtn : null, canManage && st.repos.length ? h('button', { class: 'btn sm ghost', onclick: () => openCodeIndexScope(projectId, st, refresh) }, icon('hd-filter', 16), '分析范围') : null].filter(Boolean),
+      title: uiText('代码分析'),
+      sub: uiText('用于分析需求依赖'),
+      actions: [canDevelop ? syncBtn : null, canManage && st.repos.length ? h('button', { class: 'btn sm ghost', onclick: () => openCodeIndexScope(projectId, st, refresh) }, icon('hd-filter', 16), uiText('分析范围')) : null].filter(Boolean),
       body: [
         h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px' },
           st.state === 'syncing' ? spinner() : null,
@@ -660,14 +660,14 @@ function codeIndexPanel(projectId) {
           h('span', { class: st.state === 'error' ? '' : 'dim', style: st.state === 'error' ? 'color:var(--red)' : '' }, detail)),
         !st.available
           ? h('div', { style: 'margin-top:8px;font-size:12.5px;color:var(--amber)' },
-            codeGraphUnavailableReason(st.unavailableReason) + '。引擎恢复前，需求按排队顺序派发。')
+            uiText("{0}。引擎恢复前，需求按排队顺序派发。", codeGraphUnavailableReason(st.unavailableReason)))
           : null,
         st.state === 'ready' && st.lastError
-          ? h('div', { style: 'margin-top:8px;font-size:12.5px;color:var(--amber)' }, '最近一次更新失败（当前沿用之前的索引）：' + st.lastError)
+          ? h('div', { style: 'margin-top:8px;font-size:12.5px;color:var(--amber)' }, uiText("最近一次更新失败（当前沿用之前的索引）：{0}", st.lastError))
           : null,
         !st.available ? null : st.repos.length
           ? h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:10px' }, ...st.repos.map(codeRepoChip))
-          : h('div', { class: 'dim', style: 'margin-top:8px;font-size:12.5px' }, '本产线尚未选择代码库。'),
+          : h('div', { class: 'dim', style: 'margin-top:8px;font-size:12.5px' }, uiText('本产线尚未选择代码库。')),
       ],
     }));
     if (st.state === 'syncing') timer = setTimeout(() => refresh(true), 5000);
@@ -688,12 +688,12 @@ function codeIndexPanel(projectId) {
    kbSyncPanel 结构/定时器/门禁/操作按钮零改动；索引面板 DOM 与轮询零改动；api.js/index.html 零改动。 */
 
 const KB_SYNC_STATE_META = {
-  idle:     { label: '未同步',   tone: 'gray'  },
-  pending:  { label: '排队中',   tone: 'cyan'  },
-  running:  { label: '同步中',   tone: 'cyan'  },
-  success:  { label: '已同步',   tone: 'green' },
-  failed:   { label: '同步失败', tone: 'red'   },
-  disabled: { label: '未启用',   tone: 'gray'  },
+  idle:     { label: uiText('未同步'),   tone: 'gray'  },
+  pending:  { label: uiText('排队中'),   tone: 'cyan'  },
+  running:  { label: uiText('同步中'),   tone: 'cyan'  },
+  success:  { label: uiText('已同步'),   tone: 'green' },
+  failed:   { label: uiText('同步失败'), tone: 'red'   },
+  disabled: { label: uiText('未启用'),   tone: 'gray'  },
 };
 
 /** SHA 展示：前 7 位 mono + title 全 40 位；空串 → —（设计 §7.2） */
@@ -708,7 +708,7 @@ function kbCountsLabel(c) {
   const n = k => Number(c[k]) || 0;
   return h('span', {
     class: 'mono',
-    title: '未变 ' + n('unchanged') + ' · 失败 ' + n('failed') + ' · 跳过退役 ' + n('skippedRetire'),
+    title: uiText("未变 {0} · 失败 {1} · 跳过退役 {2}", n('unchanged'), n('failed'), n('skippedRetire')),
   }, '+' + n('added') + ' ~' + n('updated') + ' −' + n('retired'));
 }
 
@@ -724,19 +724,19 @@ function kbRetryClock(iso) {
 
 /** 五 kind 中文标签与覆盖率口径悬停文案（分母口径见设计 §8.5：paw14=候选符号文件，语义=本轮候选主题） */
 const KB_KIND_META = {
-  paw14:  { label: '导航',   tip: '已发布文件导航 / 本轮候选符号文件' },
-  flow:   { label: '流程',   tip: '已发布主题 / 本轮候选主题' },
-  module: { label: '职责',   tip: '已发布主题 / 本轮候选主题' },
-  state:  { label: '状态',   tip: '已发布主题 / 本轮候选主题' },
-  rel:    { label: '上下游', tip: '已发布主题 / 本轮候选主题' },
+  paw14:  { label: uiText('导航'),   tip: uiText('已发布文件导航 / 本轮候选符号文件') },
+  flow:   { label: uiText('流程'),   tip: uiText('已发布主题 / 本轮候选主题') },
+  module: { label: uiText('职责'),   tip: uiText('已发布主题 / 本轮候选主题') },
+  state:  { label: uiText('状态'),   tip: uiText('已发布主题 / 本轮候选主题') },
+  rel:    { label: uiText('上下游'), tip: uiText('已发布主题 / 本轮候选主题') },
 };
 const KB_KIND_ORDER = ['paw14', 'flow', 'module', 'state', 'rel'];
 
 /** 陈旧原因标签（设计 §8.3 冻结：source-changed→源已变更 amber / generate-failed→生成失败 red / publish-failed→发布失败 red） */
 const KB_STALE_REASON_META = {
-  'source-changed':  { label: '源已变更', tone: 'amber' },
-  'generate-failed': { label: '生成失败', tone: 'red'   },
-  'publish-failed':  { label: '发布失败', tone: 'red'   },
+  'source-changed':  { label: uiText('源已变更'), tone: 'amber' },
+  'generate-failed': { label: uiText('生成失败'), tone: 'red'   },
+  'publish-failed':  { label: uiText('发布失败'), tone: 'red'   },
 };
 
 /** 覆盖率行：五个只读 chip（导航/流程/职责/状态/上下游），每 chip covered/candidates · pct%；
@@ -744,7 +744,7 @@ const KB_STALE_REASON_META = {
  *  旧 BE 滚动窗口缺 coverage 键视同 null（1595 D14 防御范式，不白屏） */
 function kbCoverageRow(coverage) {
   if (!coverage || typeof coverage !== 'object') {
-    return h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px', title: '从未同步，暂无覆盖率数据' }, '—');
+    return h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px', title: uiText('从未同步，暂无覆盖率数据') }, '—');
   }
   return h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px' },
     ...KB_KIND_ORDER.map(kind => {
@@ -769,7 +769,7 @@ function kbCoverageRow(coverage) {
 function kbStaleRow(stale, repoKey, openSet) {
   if (!stale || typeof stale !== 'object') return null; // null=从未同步不渲染；旧 BE 缺键同口径
   const total = Number(stale.total) || 0;
-  if (total === 0) return h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px' }, '无陈旧项');
+  if (total === 0) return h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px' }, uiText('无陈旧项'));
   const items = Array.isArray(stale.items) ? stale.items : [];
   const open = openSet.has(repoKey);
   const listId = 'kb-stale-' + Math.random().toString(36).slice(2, 10);
@@ -785,14 +785,14 @@ function kbStaleRow(stale, repoKey, openSet) {
           badge(reasonMeta.label, reasonMeta.tone),
           h('span', {
             class: 'dim',
-            title: it.updatedAt ? new Date(it.updatedAt).toLocaleString('zh-CN', { hour12: false }) : '',
+            title: it.updatedAt ? new Date(it.updatedAt).toLocaleString(HDLocale.tag, { hour12: false }) : '',
           }, timeAgo(it.updatedAt))),
         it.detail
           ? h('div', { class: 'dim', style: 'margin-top:2px;font-size:12px;word-break:break-all' }, it.detail)
           : null);
     }),
     total > items.length
-      ? h('div', { class: 'dim', style: 'padding-top:5px;font-size:12px' }, '共 ' + total + ' 项（显示前 ' + items.length + '）')
+      ? h('div', { class: 'dim', style: 'padding-top:5px;font-size:12px' }, uiText("共 {0} 项（显示前 {1}）", total, items.length))
       : null);
   const chev = icon('chevDown', 14);
   chev.style.transition = 'transform .15s';
@@ -801,7 +801,7 @@ function kbStaleRow(stale, repoKey, openSet) {
     class: 'btn sm ghost',
     'aria-controls': listId,
     'aria-expanded': open ? 'true' : 'false',
-    'aria-label': '展开或收起陈旧项清单（共 ' + total + ' 项）',
+    'aria-label': uiText("展开或收起陈旧项清单（共 {0} 项）", total),
     onclick: () => {
       const next = !openSet.has(repoKey);
       if (next) openSet.add(repoKey); else openSet.delete(repoKey);
@@ -809,7 +809,7 @@ function kbStaleRow(stale, repoKey, openSet) {
       list.style.display = next ? '' : 'none';
       chev.style.transform = next ? 'rotate(180deg)' : '';
     },
-  }, chev, '陈旧 ' + total + ' 项');
+  }, chev, uiText("陈旧 {0} 项", total));
   return h('div', { style: 'margin-top:6px' }, btn, list);
 }
 
@@ -823,26 +823,26 @@ function kbSyncRepoRow(r, projectId, canDevelop, onChanged, first, staleOpen) {
   if (r.state === 'disabled' && r.disabledReason) stateBdg.title = r.disabledReason;
   const retryBtn = canDevelop && r.state === 'failed' ? h('button', {
     class: 'btn sm ghost',
-    'aria-label': '重试知识库同步：' + r.name,
+    'aria-label': uiText("重试知识库同步：{0}", r.name),
     onclick: async ev => {
       const btn = ev.currentTarget;
       btn.disabled = true;
-      try { await API.retryKbSync(projectId); toast('已重新入队，将补发失败项', 'green'); }
-      catch (e) { toast('重试失败：' + e.message, 'red'); }
+      try { await API.retryKbSync(projectId); toast(uiText('已重新入队，将补发失败项'), 'green'); }
+      catch (e) { toast(uiText("重试失败：{0}", e.message), 'red'); }
       onChanged();
     },
-  }, icon('hd-refresh', 16), '重试') : null;
+  }, icon('hd-refresh', 16), uiText('重试')) : null;
   return h('div', { style: (first ? '' : 'border-top:1px solid var(--line);') + 'padding:8px 0' },
     h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px' },
       h('span', { class: 'bdg t-gray', title: r.provider + ' · ' + r.repoId, style: 'max-width:100%' },
         h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, r.name)),
       active ? spinner() : null,
       stateBdg,
-      kbShaLabel('目标', r.targetSha),
-      kbShaLabel('成功', r.lastSuccessSha),
+      kbShaLabel(uiText('目标'), r.targetSha),
+      kbShaLabel(uiText('成功'), r.lastSuccessSha),
       h('span', {
         class: 'dim',
-        title: r.lastSuccessAt ? '最近成功：' + new Date(r.lastSuccessAt).toLocaleString('zh-CN', { hour12: false }) : '尚未成功同步',
+        title: r.lastSuccessAt ? uiText("最近成功：{0}", new Date(r.lastSuccessAt).toLocaleString(HDLocale.tag, { hour12: false })) : uiText('尚未成功同步'),
       }, timeAgo(r.lastSuccessAt)),
       kbCountsLabel(r.counts),
       retryBtn),
@@ -853,11 +853,11 @@ function kbSyncRepoRow(r, projectId, canDevelop, onChanged, first, staleOpen) {
       ? h('div', { style: 'margin-top:6px;font-size:12.5px;color:var(--red);word-break:break-all' }, r.lastError)
       : null,
     r.state === 'success' && r.lastError
-      ? h('div', { style: 'margin-top:6px;font-size:12.5px;color:var(--amber)' }, '最近一次失败（已恢复）：' + r.lastError)
+      ? h('div', { style: 'margin-top:6px;font-size:12.5px;color:var(--amber)' }, uiText("最近一次失败（已恢复）：{0}", r.lastError))
       : null,
     r.state === 'failed'
       ? h('div', { class: 'dim', style: 'margin-top:4px;font-size:12px' },
-        '已重试 ' + (r.attempts || 0) + ' 次 · ' + (r.nextRetryAt ? '下次 ' + kbRetryClock(r.nextRetryAt) : '等待手动重试'))
+        uiText("已重试 {0} 次 · {1}", (r.attempts || 0), (r.nextRetryAt ? uiText("下次 {0}", kbRetryClock(r.nextRetryAt)) : uiText('等待手动重试'))))
       : null);
 }
 
@@ -891,8 +891,8 @@ function kbSyncPanel(projectId) {
       // 其他项目默认关闭不展示：加载失败保持静默；PRJ-001 如实展示失败原因（后端 403 为最终权威防线）
       if (proj && proj.code === 'PRJ-001') {
         host.append(panel({
-          title: '知识库同步', sub: '代码导航资料增量维护 · Paw 1.4',
-          body: [h('div', { class: 'dim', style: 'font-size:12.5px' }, '知识库同步状态加载失败：' + err)],
+          title: uiText('知识库同步'), sub: uiText('代码导航资料增量维护 · Paw 1.4'),
+          body: [h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText("知识库同步状态加载失败：{0}", err))],
         }));
       }
       return;
@@ -907,67 +907,67 @@ function kbSyncPanel(projectId) {
 
     // 目标库徽标（只读展示；通道切换由管理员经 API 配置，避免误触正式库，设计 §7.1）
     const kbLine = h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px' },
-      isAgentcore ? badge('正式库', 'amber') : badge('隔离样本', 'cyan'),
+      isAgentcore ? badge(uiText('正式库'), 'amber') : badge(uiText('隔离样本'), 'cyan'),
       isAgentcore
         ? h('span', { class: 'mono', title: kb.kbId || '' }, kb.kbId || '—')
-        : h('span', { class: 'dim' }, kb.name || '隔离样本库（本地）'));
+        : h('span', { class: 'dim' }, kb.name || uiText('隔离样本库（本地）')));
 
     // 「立即同步」developer 级；关闭态不展示（无可同步仓库）；pending/running 时禁用（aria-disabled 保焦点）
     const triggerBtn = canDevelop && st.enabled ? h('button', {
       class: 'btn sm ghost',
-      title: active ? '同步进行中' : '立即同步代码导航资料到目标知识库',
-      'aria-label': '立即同步知识库资料',
+      title: active ? uiText('同步进行中') : uiText('立即同步代码导航资料到目标知识库'),
+      'aria-label': uiText('立即同步知识库资料'),
       'aria-disabled': (active || busyAction) ? 'true' : null,
       onclick: async ev => {
         const btn = ev.currentTarget;
         if (btn.getAttribute('aria-disabled') === 'true') return;
         busyAction = true;
         btn.setAttribute('aria-disabled', 'true');
-        try { await API.triggerKbSync(projectId); toast('已开始同步知识库资料', 'green'); }
-        catch (e) { toast('同步失败：' + e.message, 'red'); }
+        try { await API.triggerKbSync(projectId); toast(uiText('已开始同步知识库资料'), 'green'); }
+        catch (e) { toast(uiText("同步失败：{0}", e.message), 'red'); }
         busyAction = false;
         refresh(true);
       },
-    }, icon('hd-sync', 16), '立即同步') : null;
+    }, icon('hd-sync', 16), uiText('立即同步')) : null;
 
     // 「关闭/启用」manager 级：关闭 = 停止后续同步，已发布资料全部保留（confirmDlg danger，文案冻结 §7.3）
     const toggleBtn = canManage ? h('button', {
       class: 'btn sm ghost' + (st.enabled ? ' danger' : ''),
-      'aria-label': st.enabled ? '关闭知识库同步（资料保留）' : '启用知识库同步',
+      'aria-label': st.enabled ? uiText('关闭知识库同步（资料保留）') : uiText('启用知识库同步'),
       onclick: () => {
         if (st.enabled) {
           confirmDlg({
-            title: '关闭知识库同步', danger: true, okText: '确认关闭',
-            text: ['关闭后不再自动同步代码导航资料；', h('b', null, '已发布的资料全部保留'), '，不会被删除。可随时重新启用。'],
+            title: uiText('关闭知识库同步'), danger: true, okText: uiText('确认关闭'),
+            text: [uiText('关闭后不再自动同步代码导航资料；'), h('b', null, uiText('已发布的资料全部保留')), uiText('，不会被删除。可随时重新启用。')],
             onOk: async () => {
-              try { await API.setKbSyncSettings(projectId, { enabled: false }); toast('已关闭知识库同步（资料保留）', 'green'); }
-              catch (e) { toast('关闭失败：' + e.message, 'red'); }
+              try { await API.setKbSyncSettings(projectId, { enabled: false }); toast(uiText('已关闭知识库同步（资料保留）'), 'green'); }
+              catch (e) { toast(uiText("关闭失败：{0}", e.message), 'red'); }
               refresh(true);
             },
           });
         } else {
           API.setKbSyncSettings(projectId, { enabled: true })
-            .then(() => toast('已启用知识库同步', 'green'))
-            .catch(e => toast('启用失败：' + e.message, 'red'))
+            .then(() => toast(uiText('已启用知识库同步'), 'green'))
+            .catch(e => toast(uiText("启用失败：{0}", e.message), 'red'))
             .finally(() => refresh(true));
         }
       },
-    }, icon(st.enabled ? 'hd-stop' : 'hd-play', 16), st.enabled ? '关闭' : '启用') : null;
+    }, icon(st.enabled ? 'hd-stop' : 'hd-play', 16), st.enabled ? uiText('关闭') : uiText('启用')) : null;
 
     const body = [kbLine];
     if (!st.enabled) {
-      body.push(h('div', { style: 'margin-top:8px;font-size:12.5px;color:var(--ink-3)' }, '已关闭（资料保留）'));
+      body.push(h('div', { style: 'margin-top:8px;font-size:12.5px;color:var(--ink-3)' }, uiText('已关闭（资料保留）')));
     }
     if (repos.length) {
       body.push(h('div', { style: 'margin-top:6px' },
         ...repos.map((r, i) => kbSyncRepoRow(r, projectId, canDevelop, () => refresh(true), i === 0, staleOpen))));
     } else {
       body.push(h('div', { class: 'dim', style: 'margin-top:8px;font-size:12.5px' },
-        '当前产线没有可同步的代码库（需纳入代码分析且跟随 main）。'));
+        uiText('当前产线没有可同步的代码库（需纳入代码分析且跟随 main）。')));
     }
     host.append(panel({
-      title: '知识库同步',
-      sub: '代码导航资料增量维护 · Paw 1.4',
+      title: uiText('知识库同步'),
+      sub: uiText('代码导航资料增量维护 · Paw 1.4'),
       actions: [triggerBtn, toggleBtn].filter(Boolean),
       body,
     }));
@@ -981,12 +981,12 @@ function kbSyncPanel(projectId) {
 Views.repoList = async function (embedded) {
   const wrap = h('div', null);
   const cur = currentProject();
-  if (!cur) return emptyState('请先选择产线', h('button', { class: 'btn', onclick: () => navigate('/projects') }, '产线管理'));
+  if (!cur) return emptyState(uiText('请先选择产线'), h('button', { class: 'btn', onclick: () => navigate('/projects') }, uiText('产线管理')));
   // REQ-2026-1489：导入代码库 / 删除引用均写项目数据源绑定（PUT sources，manager 级），
   // 开发者/浏览者隐藏；「创建代码库」为平台级建仓（D3 定稿本次不动）、「立即同步」为只读快照刷新，保留
   const canManage = canManageProject(cur);
-  const searchInput = input({ placeholder: '搜索仓库名称…', id: 'repo-search' });
-  searchInput.setAttribute('aria-label', '搜索仓库名称');
+  const searchInput = input({ placeholder: uiText('搜索仓库名称…'), id: 'repo-search' });
+  searchInput.setAttribute('aria-label', uiText('搜索仓库名称'));
   searchInput.style.paddingLeft = '32px'; // ICON-01（I144）：框内左侧放大镜让位
   const host = h('div', { class: 'repo-list-table record-list' });
   // REQ-2026-1701：分支全量按仓库缓存（key = provider|repoId），「立即同步」重建快照后失效
@@ -1022,8 +1022,8 @@ Views.repoList = async function (embedded) {
     const create = readOnly ? null : h('button', { class: 'btn sm',
       onclick: () => openCreateRepoModal(pair, repoSources, async () => {
         try { await reloadReposAndDraw(true); }
-        catch (e) { toast('刷新列表失败，' + e.message, 'red'); }
-      }) }, '创建代码库');
+        catch (e) { toast(uiText("刷新列表失败，{0}", e.message), 'red'); }
+      }) }, uiText('创建代码库'));
     controls.innerHTML = '';
     controls.append(resourceToolbar({
       project: cur, kind: 'repo', pair, systems: repoSources, items: DB.repos, status: sourceStatus,
@@ -1048,7 +1048,7 @@ Views.repoList = async function (embedded) {
     const reloaded = await loadRepoSnapshot(); // 跨源：恰好一次新源重拉；同源：TTL 命中/in-flight 共享
     // 守卫（1525/1719 staleFill 同式）：项目已切换或视图已被取代 → 丢弃过期结果，不做视图局部回填
     if (state.projectId !== pid || renderSeq !== repoListSeq || reloaded.stale) {
-      console.info('[竞态守卫] 丢弃过期仓库列表刷新：视图已取代或项目已切换', pid, '→', state.projectId);
+      console.info(uiText('[竞态守卫] 丢弃过期仓库列表刷新：视图已取代或项目已切换'), pid, '→', state.projectId);
       return;
     }
     pair = reloaded.pair;                      // let 重赋值 → 全部闭包读同一绑定
@@ -1070,14 +1070,14 @@ Views.repoList = async function (embedded) {
 
   function removeRepo(r) {
     const cur = currentProject();
-    if (!cur) { toast('请先创建并选择产线', 'amber'); return; }
+    if (!cur) { toast(uiText('请先创建并选择产线'), 'amber'); return; }
     const label = SRC_META[r.source]?.name || r.source;
     confirmDlg({
-      title: '从产线移除代码库', okText: '移除',
-      text: '从「' + cur.name + '」移除「' + r.name + '」？' + label + ' 上的仓库、分支和提交都会保留。',
+      title: uiText('从产线移除代码库'), okText: uiText('移除'),
+      text: uiText("从「{0}」移除「{1}」？{2} 上的仓库、分支和提交都会保留。", cur.name, r.name, label),
       onOk: () => {
         const proj = currentProject();
-        if (!proj) { toast('请先创建并选择产线', 'amber'); return; }
+        if (!proj) { toast(uiText('请先创建并选择产线'), 'amber'); return; }
         const s = (proj.sources && proj.sources.repo) || {};
         const current = Array.isArray(s.selected) ? s.selected : [];
         const locator = Object.assign({}, s.locator || {});
@@ -1106,10 +1106,10 @@ Views.repoList = async function (embedded) {
         }
         API.updateProjectSource(proj.id, 'repo', { provider: String(s.provider || r.source), locator, selected })
           .then(() => {
-            toast('已从产线移除「' + r.name + '」', 'green');
+            toast(uiText("已从产线移除「{0}」", r.name), 'green');
             return refreshProjects();
           })
-          .catch(e => toast('移除失败，' + e.message, 'red'));
+          .catch(e => toast(uiText("移除失败，{0}", e.message), 'red'));
       },
     });
   }
@@ -1121,37 +1121,37 @@ Views.repoList = async function (embedded) {
     // REQ-2026-1729：Gitea/Forgejo 分批渲染（首批 LIST_PAGE_SIZE，超出显示「加载更多」）；既有源全量渲染不变
     const isGt = pair.source === 'gitea' || pair.source === 'forgejo';
     const visibleRows = isGt ? rows.slice(0, listShown) : rows;
-    const count = (kw ? '匹配 ' + rows.length + ' / ' : '共 ') + scoped.length + ' 个代码库';
+    const count = uiText("{0} 个代码库", (kw ? uiText("匹配 {0} / ", rows.length) : uiText('共 ')) + scoped.length);
     statSpan.textContent = count + (syncInfo ? '　' + syncInfo.replace(/ · $/, '') : '');
     const connected = repoSources.some(p => resourceInstance(p) === resourceInstance(pair));
     host.innerHTML = '';
     host.append(panel({ flush: true, body: [table({
       cols: [
-        { label: '仓库' }, { label: '语言', w: '90px', cls: scoped.some(r => r.lang && r.lang !== '—') ? 'lang-set' : '' }, { label: '默认分支', w: '110px' },
-        { label: '最近提交' }, { label: 'Webhook', w: '112px' }, { label: '操作', w: '178px' },
+        { label: uiText('仓库') }, { label: uiText('语言'), w: '90px', cls: scoped.some(r => r.lang && r.lang !== '—') ? 'lang-set' : '' }, { label: uiText('默认分支'), w: '110px' },
+        { label: uiText('最近提交') }, { label: 'Webhook', w: '112px' }, { label: uiText('操作'), w: '178px' },
       ],
       rows: visibleRows,
       render: r => [
         h('div', null,
           h('div', { class: 'cell-main' }, r.name),
-          h('div', { class: 'cell-sub' }, repoVisibilityLabel(r.visibility) + (r.reqId ? ' · 关联需求 ' + r.reqId : ''))),
+          h('div', { class: 'cell-sub' }, repoVisibilityLabel(r.visibility) + (r.reqId ? uiText(" · 关联需求 {0}", r.reqId) : ''))),
         r.lang,
         repoBranchCell(r, pair, canManage && connected, branchCache, draw),
         h('div', null,
           h('div', { class: 'cell-main' }, r.lastCommit.msg),
           h('div', { class: 'cell-sub mono' }, r.lastCommit.hash + ' · ' + r.lastCommit.author + ' · ' + r.lastCommit.time)),
-        r.webhook ? badge('已推送', 'green') : badge(['codearts', 'gitea', 'forgejo'].includes(r.source) ? '只读导入' : '未配置', ['codearts', 'gitea', 'forgejo'].includes(r.source) ? 'cyan' : 'gray'),
+        r.webhook ? badge(uiText('已推送'), 'green') : badge(['codearts', 'gitea', 'forgejo'].includes(r.source) ? uiText('只读导入') : uiText('未配置'), ['codearts', 'gitea', 'forgejo'].includes(r.source) ? 'cyan' : 'gray'),
         h('span', { class: 'resource-row-tools' },
           repoCopyUrlBtn(r, isGt ? { allowHttp: true } : undefined),
           canManage ? h('button', {
-            class: 'btn sm ghost', 'aria-label': '从产线移除 ' + r.name,
+            class: 'btn sm ghost', 'aria-label': uiText("从产线移除 {0}", r.name),
             onclick: e => { e.stopPropagation(); removeRepo(r); },
-          }, '移除') : null),
+          }, uiText('移除')) : null),
       ],
       onRow: r => navigate('/repos/' + r.id),
-      empty: kw && scoped.length ? '没有匹配的仓库'
-        : connected && syncError ? '同步失败，' + syncError
-          : connected && !DB.repos.length ? '当前实例没有可用仓库，请检查访问权限或重新同步。'
+      empty: kw && scoped.length ? uiText('没有匹配的仓库')
+        : connected && syncError ? uiText("同步失败，{0}", syncError)
+          : connected && !DB.repos.length ? uiText('当前实例没有可用仓库，请检查访问权限或重新同步。')
             : resourceEmptyText('repo', repoSources, sourceStatus, canManage, DB.repos.length),
     })] }));
     // REQ-2026-1729：Gitea/Forgejo 超出首批时追加「加载更多」（既有源不渲染）
@@ -1159,7 +1159,7 @@ Views.repoList = async function (embedded) {
       host.append(h('button', {
         class: 'btn sm ghost', style: 'margin-top:8px',
         onclick: () => { listShown += LIST_PAGE_SIZE; draw(); },
-      }, '加载更多（已显示 ' + visibleRows.length + ' / 共 ' + rows.length + '）'));
+      }, uiText("加载更多（已显示 {0} / 共 {1}）", visibleRows.length, rows.length)));
     }
   }
   searchInput.addEventListener('input', () => { listShown = LIST_PAGE_SIZE; draw(); });
@@ -1167,32 +1167,32 @@ Views.repoList = async function (embedded) {
   const syncBtn = h('button', { class: 'btn sm ghost', onclick: async ev => {
     const btn = ev.currentTarget;
     btn.disabled = true;
-    btn.textContent = '同步中…';
+    btn.textContent = uiText('同步中…');
     const p = repoApiPair();
     try {
       const r = await p.sync();
       if (renderSeq !== repoListSeq || state.projectId !== cur.id || instKeyOf(repoApiPair()) !== instKeyOf(p)) return;
       DB.repos = (r.items || []).map(x => mapGitlabRepo(x, p.source, p.prefix));
-      syncInfo = '最近同步 刚刚 · ';
+      syncInfo = uiText('最近同步 刚刚 · ');
       syncError = null;
       invalidateRepoSnapCache(); // REQ-2026-1719（设计 §5.1）：立即同步重建快照，TTL 缓存失效（force 直发 sync 绕过）
-      toast('已同步 ' + r.itemCount + ' 个仓库', 'green');
+      toast(uiText("已同步 {0} 个仓库", r.itemCount), 'green');
     } catch (e) {
-      toast('同步失败：' + e.message, 'red');
+      toast(uiText("同步失败：{0}", e.message), 'red');
       return;
     } finally {
       btn.disabled = false;
-      btn.textContent = '立即同步';
+      btn.textContent = uiText('立即同步');
     }
     branchCache.clear(); // REQ-2026-1701：快照已重建，分支全量缓存失效
     listShown = LIST_PAGE_SIZE; // REQ-2026-1729：快照重建，分批渲染重置回首批
     draw();
-  } }, '立即同步');
+  } }, uiText('立即同步'));
 
   if (!embedded) wrap.append(pageHead({
     crumb: [{ label: cur.name, path: '/projects/' + cur.id }],
-    sub: ['codearts', 'gitea', 'forgejo'].includes(pair.source) ? SRC_META[pair.source].name + ' 只读导入' : null,
-    actions: [h('a', { class: 'btn sm ghost', href: '#/projects/' + cur.id }, '返回产线')],
+    sub: ['codearts', 'gitea', 'forgejo'].includes(pair.source) ? uiText("{0} 只读导入", SRC_META[pair.source].name) : null,
+    actions: [h('a', { class: 'btn sm ghost', href: '#/projects/' + cur.id }, uiText('返回产线'))],
   }));
   const analysis = h('div', { class: 'mt resource-extra' }, codeIndexPanel(cur.id));
   drawControls();
@@ -1230,7 +1230,7 @@ function repoRequirementCodes(repo) {
 
 function repoRequirementsView(repo, projectId) {
   const codes = repoRequirementCodes(repo);
-  if (!projectId || !codes.size) return emptyState('该仓库暂未关联需求');
+  if (!projectId || !codes.size) return emptyState(uiText('该仓库暂未关联需求'));
   const host = h('div', null);
   const rows = h('div', null);
   const footer = h('div', { 'aria-live': 'polite' });
@@ -1238,7 +1238,7 @@ function repoRequirementsView(repo, projectId) {
   const seen = new Set();
   // 用户按需翻页，避免为每个候选编号分别调用需求详情或一次搬回整条产线的历史需求。
   async function loadPage(page) {
-    footer.replaceChildren(Loading('正在核对当前产线的需求…'));
+    footer.replaceChildren(Loading(uiText('正在核对当前产线的需求…')));
     try {
       const q = { page, pageSize: 50 };
       const { value } = await SnapshotHub.load(SnapshotHub.scopeKey(['reqlist', projectId, q]),
@@ -1252,17 +1252,17 @@ function repoRequirementsView(repo, projectId) {
           h('span', { class: 'mono' }, req.id),
           h('div', { style: 'flex:1 1 220px;min-width:0;overflow-wrap:anywhere' },
             h('div', null, req.title),
-            h('div', { class: 'dim', style: 'font-size:12px' }, '负责人 ' + req.ownerDisplayName)),
+            h('div', { class: 'dim', style: 'font-size:12px' }, uiText("负责人 {0}", req.ownerDisplayName))),
           statusBadge(formatReqStatus(req.status)),
-          h('a', { class: 'btn sm', href: '#' + reqDetailPath(req), 'aria-label': '查看需求 ' + req.id }, '查看需求')));
+          h('a', { class: 'btn sm', href: '#' + reqDetailPath(req), 'aria-label': uiText("查看需求 {0}", req.id) }, uiText('查看需求'))));
       }
       footer.replaceChildren();
       const more = seen.size < codes.size && page * q.pageSize < value.total;
       if (more) footer.append(h('button', { class: 'btn sm', type: 'button', onclick: () => loadPage(page + 1) },
-        '继续查找更早的需求'));
-      else if (!seen.size) footer.append(emptyState('当前产线没有与分支或提交编号匹配的需求'));
+        uiText('继续查找更早的需求')));
+      else if (!seen.size) footer.append(emptyState(uiText('当前产线没有与分支或提交编号匹配的需求')));
     } catch (e) {
-      footer.replaceChildren(ErrorState({ title: '关联需求读取失败', detail: e.message, onRetry: () => loadPage(page) }));
+      footer.replaceChildren(ErrorState({ title: uiText('关联需求读取失败'), detail: e.message, onRetry: () => loadPage(page) }));
     }
   }
   loadPage(1);
@@ -1292,10 +1292,10 @@ Views.repoDetail = async function (id) {
       repo = repoById(id);
     }
   }
-  if (!repo) return emptyState('仓库不存在', h('button', { class: 'btn', onclick: () => navigate(listPath) }, '返回代码库'));
+  if (!repo) return emptyState(uiText('仓库不存在'), h('button', { class: 'btn', onclick: () => navigate(listPath) }, uiText('返回代码库')));
 
   const tabDefs = [
-    ['branches', '分支'], ['commits', '提交记录'], ['graph', '代码图谱'], ['linked', '关联需求'],
+    ['branches', uiText('分支')], ['commits', uiText('提交记录')], ['graph', uiText('代码图谱')], ['linked', uiText('关联需求')],
   ];
   const tabStoreKey = 'hd-repo-tab:' + id;
   let tab = 'branches';
@@ -1314,16 +1314,16 @@ Views.repoDetail = async function (id) {
   wrap.append(pageHead({
     title: repo.name,
     actions: [
-      h('button', { class: 'btn ghost', onclick: () => navigate(listPath) }, icon('hd-back', 18), '返回代码库列表'),
-      repo.webhook ? badge('Webhook 已推送', 'green')
-        : repo.source === 'codearts' ? badge('CodeArts 只读导入', 'cyan')
-        : (repo.source === 'gitea' || repo.source === 'forgejo') ? badge('只读导入', 'cyan')
-        : badge('Webhook 未配置', 'gray'),
+      h('button', { class: 'btn ghost', onclick: () => navigate(listPath) }, icon('hd-back', 18), uiText('返回代码库列表')),
+      repo.webhook ? badge(uiText('Webhook 已推送'), 'green')
+        : repo.source === 'codearts' ? badge(uiText('CodeArts 只读导入'), 'cyan')
+        : (repo.source === 'gitea' || repo.source === 'forgejo') ? badge(uiText('只读导入'), 'cyan')
+        : badge(uiText('Webhook 未配置'), 'gray'),
       srcTag(repo.source),
     ],
   }));
 
-  const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': '代码库详情',
+  const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': uiText('代码库详情'),
     onkeydown: e => navigateTabStrip(e) });
   const content = h('div', { id: 'repo-tab-content', role: 'tabpanel' });
   // ICON-01（I150/I152/I153/I154）：分支/提交记录/代码图谱/关联需求页签图形
@@ -1345,20 +1345,20 @@ Views.repoDetail = async function (id) {
     content.innerHTML = '';
     if (tab === 'branches') {
       content.append(panel({ class: 'repo-history record-list', flush: true, body: [table({
-        cols: [{ label: '分支' }, { label: '最近提交' }, { label: '保护分支', w: '110px' }],
+        cols: [{ label: uiText('分支') }, { label: uiText('最近提交') }, { label: uiText('保护分支'), w: '110px' }],
         rows: repo.branches,
-        empty: '暂无分支记录',
+        empty: uiText('暂无分支记录'),
         render: b => [
           h('span', { class: 'cell-main mono' }, b.name || '—'),
           h('span', null, b.commit ? h('span', { class: 'mono' }, b.commit, ' ') : null, b.msg || (b.commit ? '' : '—')),
-          b.protect ? h('span', { style: 'display:inline-flex;align-items:center;gap:4px' }, icon('hd-lock', 16), badge('受保护', 'cyan')) : badge('—', 'gray'),
+          b.protect ? h('span', { style: 'display:inline-flex;align-items:center;gap:4px' }, icon('hd-lock', 16), badge(uiText('受保护'), 'cyan')) : badge('—', 'gray'),
         ],
       })] }));
     } else if (tab === 'commits') {
       content.append(panel({ class: 'repo-history record-list', flush: true, body: [table({
-        cols: [{ label: '提交', w: '110px', cls: 'mono' }, { label: '说明' }, { label: '作者', w: '90px' }, { label: '时间', w: '120px' }],
+        cols: [{ label: uiText('提交'), w: '110px', cls: 'mono' }, { label: uiText('说明') }, { label: uiText('作者'), w: '90px' }, { label: uiText('时间'), w: '120px' }],
         rows: repo.commits,
-        empty: '暂无提交记录',
+        empty: uiText('暂无提交记录'),
         render: c => [
           h('span', { class: 'cell-main mono' }, c.hash || '—'),
           h('span', null, c.msg || '—'),
@@ -1369,11 +1369,11 @@ Views.repoDetail = async function (id) {
     } else if (tab === 'graph') {
       // 一个代码库一张图谱：文件依赖、调用关系、类关系（Views.codeGraph，见 views-code-graph.js）
       content.append(panel({
-        title: '代码图谱', sub: '读取本产线的代码索引', flush: true, class: 'cg-panel',
+        title: uiText('代码图谱'), sub: uiText('读取本产线的代码索引'), flush: true, class: 'cg-panel',
         body: [Views.codeGraph(repo)],
       }));
     } else {
-      content.append(panel({ title: '关联需求', sub: '按当前产线的分支和提交中提及的编号匹配',
+      content.append(panel({ title: uiText('关联需求'), sub: uiText('按当前产线的分支和提交中提及的编号匹配'),
         body: [repoRequirementsView(repo, projectId)] }));
     }
   }

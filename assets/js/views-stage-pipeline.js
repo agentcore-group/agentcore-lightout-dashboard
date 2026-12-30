@@ -18,7 +18,7 @@ const SP_SUBTASK_TONE = {
 };
 
 /** 阶段聚合执行态 → 中文标签（契约 §2.3 四态） */
-const SP_STATE_LABEL = { not_started: '未开始', in_progress: '进行中', completed: '已完成', blocked: '阻塞' };
+const SP_STATE_LABEL = { not_started: uiText('未开始'), in_progress: uiText('进行中'), completed: uiText('已完成'), blocked: uiText('阻塞') };
 
 /** 色标 → 既有 CSS token（阶段段边框色；全部复用 style.css :root 变量，无新色板） */
 const SP_TONE_COLOR = {
@@ -31,7 +31,7 @@ const SP_TONE_COLOR = {
 const SP_STAGE_ICON = { clarify: 'hd-chat', develop: 'hd-code', test: 'hd-test', review: 'hd-review', merge: 'hd-merge' };
 
 /** 取整规则 UI 明示文案（契约 §1.3 逐字，常驻提示行 + 时长值 title 悬浮共用） */
-const SP_DURATION_HINT = '阶段时长 = Σ(子任务 completedAt − assignedAt，assignedAt 缺失取 createdAt)，向下取整到秒；未闭合子任务不计入。';
+const SP_DURATION_HINT = uiText('阶段时长 = Σ(子任务 completedAt − assignedAt，assignedAt 缺失取 createdAt)，向下取整到秒；未闭合子任务不计入。');
 
 /** 过滤态（模块级内存态，跨 2.5s 轮询原地重绘保持；taskId 变更即重置，离开详情页无副作用）。
     契约 §1.5 关键设计点：轮询重绘宿主 innerHTML=''，过滤态若存 DOM 会每 2.5s 丢失 */
@@ -71,7 +71,7 @@ function spFmtDur(ms) {
 
 /** 阶段段时长 title：取整文案 + 该阶段未闭合数（unclosedCount>0 时明示，契约 §1.3 UI 明示②） */
 function spDurTitle(st) {
-  return SP_DURATION_HINT + (st.unclosedCount > 0 ? '（' + st.unclosedCount + ' 条未闭合不计入）' : '');
+  return SP_DURATION_HINT + (st.unclosedCount > 0 ? uiText("（{0} 条未闭合不计入）", st.unclosedCount) : '');
 }
 
 /** 单个阶段段：可点击按钮（btn sm ghost 基族 + 内联边框色=该阶段 tone）。
@@ -88,7 +88,7 @@ function spStageSeg(st, rebuild) {
     style: 'border:' + (selected ? '2px' : '1px') + ' solid ' + color + ';gap:6px;' +
       (selected ? 'background:var(--bg2);' : '') + (st.count === 0 ? 'opacity:.55;' : ''),
     'aria-pressed': selected ? 'true' : 'false',
-    title: st.label + '：' + st.count + ' 条子任务（完成 ' + st.completedCount + ' · 阻塞 ' + st.blockedCount + '）',
+    title: uiText("{0}：{1} 条子任务（完成 {2} · 阻塞 {3}）", st.label, st.count, st.completedCount, st.blockedCount),
     onclick: () => { spFilter.stageKey = selected ? null : st.key; rebuild(); },
   },
     SP_STAGE_ICON[st.key] ? icon(SP_STAGE_ICON[st.key], 16) : null,
@@ -115,12 +115,12 @@ function spHint(tt, rebuild) {
   return h('div', null,
     h('div', { style: 'display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:8px;flex-wrap:wrap' },
       filtered
-        ? h('span', null, '已过滤：' + stageLabel + '（' + filtered.length + ' 条）')
-        : h('span', { class: 'dim' }, '子任务共 ' + tt.subTasks.length + ' 条'),
+        ? h('span', null, uiText("已过滤：{0}（{1} 条）", stageLabel, filtered.length))
+        : h('span', { class: 'dim' }, uiText("子任务共 {0} 条", tt.subTasks.length)),
       filtered && h('button', {
         class: 'btn sm ghost', style: 'border:1px solid var(--line2)',
         onclick: () => { spFilter.stageKey = null; rebuild(); },
-      }, '显示全部')),
+      }, uiText('显示全部'))),
     h('div', { style: 'font-size:12px;color:var(--ink3);margin-top:6px;line-height:1.6' }, SP_DURATION_HINT));
 }
 
@@ -134,16 +134,16 @@ function spRow(s, toneByKey) {
     style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 4px;' +
       'border-bottom:1px dashed var(--line);font-size:12.5px',
   },
-    badge(s.statusLabel || s.status, SP_SUBTASK_TONE[s.status] || 'gray'),
+    badge(HDLocale.label(s.statusLabel) || s.status, SP_SUBTASK_TONE[s.status] || 'gray'),
     h('span', {
       style: 'flex:1;min-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap',
       title: s.title || '',
-    }, s.title || '（无标题）'),
-    badge(s.stageLabel || s.stage, toneByKey[s.stage] || 'gray'),
+    }, s.title || uiText('（无标题）')),
+    badge(HDLocale.label(s.stageLabel) || s.stage, toneByKey[s.stage] || 'gray'),
     h('span', { class: 'dim', style: 'flex:none;font-size:12px' }, assignee),
     h('span', { class: 'mono', style: 'flex:none', title: SP_DURATION_HINT }, spFmtDur(s.durationMs)),
     h('span', { class: 'dim', style: 'flex:none;font-size:11.5px' },
-      '指派 ' + fmtReqTime(s.assignedAt) + ' · 完成 ' + fmtReqTime(s.completedAt)));
+      uiText("指派 {0} · 完成 {1}", fmtReqTime(s.assignedAt), fmtReqTime(s.completedAt))));
 }
 
 /** 子任务列表：默认全量（保持 AC subTasks 原序，不排序）；过滤态仅显示该阶段归一集合。
@@ -156,7 +156,7 @@ function spList(tt) {
     : tt.subTasks;
   if (rows.length === 0) {
     return h('div', { class: 'dim', style: 'font-size:12.5px;padding:8px 4px' },
-      spFilter.stageKey ? '该阶段暂无子任务' : '暂无子任务');
+      spFilter.stageKey ? uiText('该阶段暂无子任务') : uiText('暂无子任务'));
   }
   return h('div', { style: 'margin-top:6px;border-top:1px solid var(--line)' },
     rows.map(s => spRow(s, toneByKey)));

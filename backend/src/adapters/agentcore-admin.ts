@@ -8,10 +8,10 @@ import { AdapterError } from '../domain/ports';
  * 敏感字段（模型连接 apiKeys、用户初始密码）只出现在本次请求 body，绝不进返回值 / DTO / 日志。
  */
 
-export interface AgentcoreAdminCtx { region: string; workspaceId: string; ak: string; sk: string }
+export interface AgentcoreAdminCtx { region: string; workspaceId: string; ak: string; sk: string; securityToken?: string }
 
 function requestContext(rt: AgentcoreAdminCtx) {
-  return { host: agentcoreHost(rt.region), style: 'roa' as const, version: '2026-08-04', accessKeyId: rt.ak, accessKeySecret: rt.sk };
+  return { host: agentcoreHost(rt.region), style: 'roa' as const, version: '2026-08-04', accessKeyId: rt.ak, accessKeySecret: rt.sk, securityToken: rt.securityToken };
 }
 
 /** 从响应里取字段：优先 json.data，兜底 json 顶层（不同 action 包裹层级不统一） */

@@ -7,24 +7,24 @@
 
 /* ---------- 当前产线的资源与共享平台连接 ---------- */
 function resourceToolbar({ project, kind, pair, systems, items, status, sync, create, choose, search, stats }) {
-  const name = kind === 'repo' ? '代码库' : '流水线';
+  const name = kind === 'repo' ? uiText('代码库') : uiText('流水线');
   const options = resourceOptions(pair, systems, items);
   const provider = resourceInstance(pair);
   const connected = systems.some(p => resourceInstance(p) === provider);
   const bound = projectInstance(kind);
   const canManage = canManageProject(project);
-  const source = connected || bound || items.length ? resourceSourceName(provider) : '未选择';
-  const detail = !connected && items.length ? '仅有快照'
-    : status.incomplete ? '部分连接读取失败'
-    : !connected && bound ? '缺少连接' : !bound && connected ? '系统默认' : '';
+  const source = connected || bound || items.length ? resourceSourceName(provider) : uiText('未选择');
+  const detail = !connected && items.length ? uiText('仅有快照')
+    : status.incomplete ? uiText('部分连接读取失败')
+    : !connected && bound ? uiText('缺少连接') : !bound && connected ? uiText('系统默认') : '';
   const settings = canManage ? h('a', { class: 'resource-settings', href: '#' + resourceSettingsPath(project, kind) },
-    options.length ? '管理数据源' : '接入数据源') : null;
+    options.length ? uiText('管理数据源') : uiText('接入数据源')) : null;
   const picker = canManage && options.length ? h('button', { class: 'btn primary sm resource-choose', type: 'button',
-    onclick: () => choose(options) }, '选择' + name) : null;
+    onclick: () => choose(options) }, uiText("选择{0}", name)) : null;
   return h('div', { class: 'resource-bar' },
     h('div', { class: 'resource-line' },
       h('div', { class: 'resource-info' },
-        h('span', { class: 'muted' }, '本产线数据源'),
+        h('span', { class: 'muted' }, uiText('本产线数据源')),
         h('strong', null, source),
         detail ? h('span', { class: 'resource-detail' }, detail) : null),
       settings,
@@ -46,19 +46,19 @@ function openResourceChoice(wrap, project, kind) {
 }
 
 function resourceEmptyText(kind, systems, status, canManage, hasSnapshot) {
-  const name = kind === 'repo' ? '代码库' : '流水线';
-  if (status.incomplete && !systems.length && !hasSnapshot) return '暂时无法读取数据源，请刷新重试。';
+  const name = kind === 'repo' ? uiText('代码库') : uiText('流水线');
+  if (status.incomplete && !systems.length && !hasSnapshot) return uiText('暂时无法读取数据源，请刷新重试。');
   if (!systems.length && !hasSnapshot) return canManage
-    ? '请先接入支持' + name + '的平台，再为本产线选择' + name + '。'
-    : '请联系管理员接入' + name + '数据源。';
-  return '本产线尚未选择' + name + '。' + (canManage ? '点击「选择' + name + '」添加。' : '请联系产线管理员添加。');
+    ? uiText("请先接入支持{0}的平台，再为本产线选择{1}。", name, name)
+    : uiText("请联系管理员接入{0}数据源。", name);
+  return uiText("本产线尚未选择{0}。{1}", name, (canManage ? uiText("点击「选择{0}」添加。", name) : uiText('请联系产线管理员添加。')));
 }
 
 /** 选择器只修改产线引用。先按实例读取资源，快速切换时只接受最后一次请求的结果。 */
 function openResourcePicker({ project, kind, pair, sources, initialItems, selected, optionLabel, loadItems, row, pageSize, save }) {
   const repo = kind === 'repo';
-  const name = repo ? '代码库' : '流水线';
-  const unit = repo ? '个' : '条';
+  const name = repo ? uiText('代码库') : uiText('流水线');
+  const unit = repo ? uiText('个') : uiText('条');
   const active = resourceInstance(pair);
   const list = sources?.length ? sources : [pair];
   const key = p => p.source + '|' + (p.inst || '');
@@ -72,28 +72,28 @@ function openResourcePicker({ project, kind, pair, sources, initialItems, select
   const counter = h('span', { class: 'dim', 'aria-live': 'polite' });
   const box = h('div', { class: 'pick-list' });
   const results = h('div', null);
-  const search = input({ placeholder: repo ? '搜索仓库全名…' : '搜索流水线名称…' });
-  search.setAttribute('aria-label', '筛选' + name);
+  const search = input({ placeholder: repo ? uiText('搜索仓库全名…') : uiText('搜索流水线名称…') });
+  search.setAttribute('aria-label', uiText("筛选{0}", name));
   search.addEventListener('input', () => { shown = pageSize(cur); draw(); });
   const sourceSelect = select({
-    options: list.map(p => ({ value: key(p), label: optionLabel(p) + (p.snapshotOnly ? '（快照）' : '') })),
+    options: list.map(p => ({ value: key(p), label: optionLabel(p) + (p.snapshotOnly ? uiText('（快照）') : '') })),
     value: key(cur), disabled: list.length === 1,
     onChange: value => { if (!busy) load(list.find(p => key(p) === value) || cur); },
   });
-  const refreshButton = () => h('button', { class: 'source-action', type: 'button', onclick: () => load(cur, true) }, '刷新列表');
+  const refreshButton = () => h('button', { class: 'source-action', type: 'button', onclick: () => load(cur, true) }, uiText('刷新列表'));
   const refresh = refreshButton();
-  const submit = h('button', { class: 'btn primary', onclick: commit }, '保存');
-  const cancel = h('button', { class: 'btn', onclick: () => dlg.close() }, '取消');
+  const submit = h('button', { class: 'btn primary', onclick: commit }, uiText('保存'));
+  const cancel = h('button', { class: 'btn', onclick: () => dlg.close() }, uiText('取消'));
   const dlg = modal({
-    title: '选择' + name + ' · ' + project.name, width: 560,
-    body: [field({ label: '数据源', control: sourceSelect }), intro, host],
+    title: uiText("选择{0} · {1}", name, project.name), width: 560,
+    body: [field({ label: uiText('数据源'), control: sourceSelect }), intro, host],
     footer: [cancel, submit],
     onClose: () => { generation++; },
   });
   function count() {
     const filtered = search.value.trim().toLowerCase();
     const total = filtered ? items.filter(r => r.name.toLowerCase().includes(filtered)).length : items.length;
-    counter.textContent = '共 ' + total + ' ' + unit + ' · 已选 ' + checked.size + ' ' + unit;
+    counter.textContent = uiText("共 {0} {1} · 已选 {2} {3}", total, unit, checked.size, unit);
     submit.disabled = busy || !items.length || (!same() && !checked.size);
   }
   function toggle(yes) {
@@ -104,8 +104,8 @@ function openResourcePicker({ project, kind, pair, sources, initialItems, select
     count();
   }
   const tools = h('div', { class: 'picker-tools' }, counter, refresh,
-    h('button', { class: 'btn sm', title: '选中当前显示的资源', onclick: () => toggle(true) }, '全选'),
-    h('button', { class: 'btn sm', title: '取消当前显示的选择', onclick: () => toggle(false) }, '全不选'));
+    h('button', { class: 'btn sm', title: uiText('选中当前显示的资源'), onclick: () => toggle(true) }, uiText('全选')),
+    h('button', { class: 'btn sm', title: uiText('取消当前显示的选择'), onclick: () => toggle(false) }, uiText('全不选')));
   function draw() {
     const kw = search.value.trim().toLowerCase();
     const filtered = kw ? items.filter(r => r.name.toLowerCase().includes(kw)) : items;
@@ -123,10 +123,10 @@ function openResourcePicker({ project, kind, pair, sources, initialItems, select
     }
     results.innerHTML = '';
     if (visible.length) results.append(box);
-    else results.append(h('p', { class: 'hint' }, repo ? '没有匹配的仓库' : '没有匹配的流水线'));
+    else results.append(h('p', { class: 'hint' }, repo ? uiText('没有匹配的仓库') : uiText('没有匹配的流水线')));
     if (visible.length < filtered.length) results.append(h('button', { class: 'btn sm ghost',
       onclick: () => { shown += pageSize(cur); draw(); } },
-      '加载更多（已显示 ' + visible.length + ' / 共 ' + filtered.length + '）'));
+      uiText("加载更多（已显示 {0} / 共 {1}）", visible.length, filtered.length)));
     count();
   }
   async function load(p, force = false, initial = false) {
@@ -136,13 +136,13 @@ function openResourcePicker({ project, kind, pair, sources, initialItems, select
     items = [];
     search.value = '';
     submit.disabled = true;
-    submit.textContent = replacing() ? '更换并保存' : '保存';
+    submit.textContent = replacing() ? uiText('更换并保存') : uiText('保存');
     intro.textContent = replacing()
-      ? '保存后将替换本产线在 ' + resourceSourceName(active) + ' 的' + name + '选择。原平台资源保留。'
-      : '只更新本产线显示的' + name + '，不会删除平台上的资源。';
+      ? uiText("保存后将替换本产线在 {0} 的{1}选择。原平台资源保留。", resourceSourceName(active), name)
+      : uiText("只更新本产线显示的{0}，不会删除平台上的资源。", name);
     intro.className = 'picker-note' + (replacing() ? ' warning' : '');
     host.innerHTML = '';
-    host.append(h('span', { class: 'hint' }, spinner(), ' 正在加载' + name + '…'));
+    host.append(h('span', { class: 'hint' }, spinner(), uiText(" 正在加载{0}…", name)));
     try {
       let loaded;
       if (p.snapshotOnly || (initial && same())) loaded = initialItems;
@@ -160,7 +160,7 @@ function openResourcePicker({ project, kind, pair, sources, initialItems, select
       host.innerHTML = '';
       refresh.hidden = !!p.snapshotOnly;
       if (!items.length) {
-        host.append(h('div', { class: 'picker-tools' }, '此实例暂无可选' + name, p.snapshotOnly ? null : refreshButton()));
+        host.append(h('div', { class: 'picker-tools' }, uiText("此实例暂无可选{0}", name), p.snapshotOnly ? null : refreshButton()));
         return;
       }
       if (Number.isFinite(shown) || items.length > 10) host.append(search);
@@ -171,8 +171,8 @@ function openResourcePicker({ project, kind, pair, sources, initialItems, select
       items = [];
       submit.disabled = true;
       host.innerHTML = '';
-      host.append(h('div', { class: 'picker-tools', role: 'alert' }, '读取失败，' + e.message,
-        h('button', { class: 'btn sm', onclick: () => load(p, force) }, '重试')));
+      host.append(h('div', { class: 'picker-tools', role: 'alert' }, uiText("读取失败，{0}", e.message),
+        h('button', { class: 'btn sm', onclick: () => load(p, force) }, uiText('重试'))));
     }
   }
   async function commit() {
@@ -181,15 +181,15 @@ function openResourcePicker({ project, kind, pair, sources, initialItems, select
     busy = true;
     submit.disabled = sourceSelect.disabled = cancel.disabled = true;
     host.inert = true;
-    submit.textContent = '保存中…';
+    submit.textContent = uiText('保存中…');
     try {
       await save(cur, ids, items, same());
       dlg.close();
     } catch (e) {
-      toast('保存失败，' + e.message, 'red');
+      toast(uiText("保存失败，{0}", e.message), 'red');
       sourceSelect.disabled = list.length === 1;
       busy = cancel.disabled = submit.disabled = host.inert = false;
-      submit.textContent = replacing() ? '更换并保存' : '保存';
+      submit.textContent = replacing() ? uiText('更换并保存') : uiText('保存');
     }
   }
   load(cur, false, true);
@@ -256,21 +256,21 @@ function toolbarMenu(id, label, glyph, rows) {
 
 function ThemeSwitcher(o) {
   const prefs = [
-    { value: 'light', label: '浅色', icon: 'hd-sun' },
-    { value: 'dark', label: '深色', icon: 'hd-moon' },
-    { value: 'system', label: '跟随系统', icon: 'hd-auto-theme' },
+    { value: 'light', label: uiText('浅色'), icon: 'hd-sun' },
+    { value: 'dark', label: uiText('深色'), icon: 'hd-moon' },
+    { value: 'system', label: uiText('跟随系统'), icon: 'hd-auto-theme' },
   ];
   const items = prefs.map(p => h('button', {
     type: 'button', dataset: { pref: p.value },
     onclick: () => { o.onChange(p.value); paint(p.value); },
   }, icon(p.icon, 17), h('span', { class: 'grow' }, p.label), icon('hd-done', 16)));
-  const wrap = toolbarMenu('appearance-options', '外观', 'hd-auto-theme', items);
+  const wrap = toolbarMenu('appearance-options', uiText('外观'), 'hd-auto-theme', items);
   wrap.classList.add('theme-wrap');
   wrap.lastElementChild.classList.add('theme-control');
   function paint(pref) {
     items.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pref === pref)));
     const selected = prefs.find(p => p.value === pref) || prefs[2];
-    wrap.firstElementChild.title = '外观（' + selected.label + '）';
+    wrap.firstElementChild.title = uiText("外观（{0}）", selected.label);
     wrap.firstElementChild.replaceChildren(icon(selected.icon, 18));
   }
   wrap.setThemePref = paint;
@@ -300,7 +300,7 @@ function AgentAvatar(o) {
       style: 'width:' + size + 'px;height:' + size + 'px;font-size:' + (size * 0.38).toFixed(2) + 'px' }, ch);
   }
   if (o.kind === 'system') {
-    return h('span', { class: 'hd-ev-ic', 'aria-label': o.name || '系统', style: 'width:' + size + 'px;height:' + size + 'px' },
+    return h('span', { class: 'hd-ev-ic', 'aria-label': o.name || uiText('系统'), style: 'width:' + size + 'px;height:' + size + 'px' },
       icon(o.icon || 'server', Math.round(size * 0.55)));
   }
   const ac = o.ac || agentAcOf(o.role, o.agentId);
@@ -317,11 +317,11 @@ function MemberCard(o) {
   // 色调复用既有 t-purple 令牌（与领队头像同色系），不新增色板，深浅主题均经现有 token；
   // 内联压缩尺寸对齐 miniBadge 先例（标准 bdg 21px → 16px），不改 ui.js / CSS
   const leaderTag = o.leaderTag
-    ? h('span', { class: 'bdg t-purple', title: '团队负责人（统筹）',
-        style: 'font-size:10.5px;height:16px;padding:0 5px;margin-right:6px;vertical-align:middle' }, '负责人')
+    ? h('span', { class: 'bdg t-purple', title: uiText('团队负责人（统筹）'),
+        style: 'font-size:10.5px;height:16px;padding:0 5px;margin-right:6px;vertical-align:middle' }, uiText('负责人'))
     : null;
-  return h('button', { class: 'row hd-member', type: 'button', title: '查看' + o.member.name + '的状态与关联任务',
-    'aria-label': [o.member.name, o.leaderTag ? '负责人' : null, o.hint].filter(Boolean).join(' · '),
+  return h('button', { class: 'row hd-member', type: 'button', title: uiText("查看{0}的状态与关联任务", o.member.name),
+    'aria-label': [o.member.name, o.leaderTag ? uiText('负责人') : null, o.hint].filter(Boolean).join(' · '),
     onclick: () => o.onClick && o.onClick(o.member) },
     AgentAvatar({ kind: 'agent', name: o.member.name, role: o.member.role, agentId: o.member.agentId, size: 40 }),
     h('div', { class: 'grow' },
@@ -332,7 +332,7 @@ function MemberCard(o) {
 
 /* ---------- 指标项（趋势区三联指标；点击打开口径说明） ---------- */
 function MetricStat(o) {
-  return h('button', { class: 'hd-stat', type: 'button', title: o.title || '查看指标明细与统计口径',
+  return h('button', { class: 'hd-stat', type: 'button', title: o.title || uiText('查看指标明细与统计口径'),
     onclick: () => o.onClick && o.onClick() },
     h('span', null, o.label),
     h('strong', null, o.value));
@@ -406,9 +406,9 @@ function BarChart(o) {
   const rows = Array.isArray(o.buckets) ? o.buckets : [];
   const values = rows.map(b => Math.max(0, Number(b.count) || 0));
   const max = Math.max(...values, 0);
-  const bars = h('div', { class: 'bars', role: 'group', 'aria-label': '近 ' + rows.length + ' 周趋势' });
+  const bars = h('div', { class: 'bars', role: 'group', 'aria-label': uiText("近 {0} 周趋势", rows.length) });
   if (!max) {
-    bars.append(h('div', { class: 'hint', style: 'margin:auto' }, o.emptyHint || '近 12 周暂无数据'));
+    bars.append(h('div', { class: 'hint', style: 'margin:auto' }, o.emptyHint || uiText('近 12 周暂无数据')));
     return bars;
   }
   const ticks = Math.min(4, max);
@@ -419,11 +419,11 @@ function BarChart(o) {
   bars.append(axis, weeklyPlot(values, ceiling));
   const buttons = rows.map((b, i) => {
     const last = i === rows.length - 1;
-    const label = last ? '本周' : String(b.weekStart).slice(5).replace('-', '/');
-    const value = values[i] + ' ' + (o.unitSuffix || '条');
+    const label = last ? uiText('本周') : String(b.weekStart).slice(5).replace('-', '/');
+    const value = values[i] + ' ' + (o.unitSuffix || uiText('条'));
     return h('button', {
       class: 'bar-item' + (last ? ' last' : ''), type: 'button',
-      'aria-label': label + ' 当周 ' + value + '，查看明细',
+      'aria-label': uiText("{0} 当周 {1}，查看明细", label, value),
       style: '--point:' + (values[i] * 100 / ceiling) + '%',
       onclick: () => o.onBarClick && o.onBarClick(b, last),
       onkeydown: e => {
@@ -464,7 +464,7 @@ function Timeline(o) {
   // o: { items:[{id,kind,actor:{type,name,role,agentId},title,description,timeLabel,ref}], onItemClick }
   const feed = h('div', { class: 'hd-feed' });
   if (!o.items || !o.items.length) {
-    feed.append(h('div', { class: 'hint', style: 'padding:18px 8px' }, o.emptyHint || '暂无动态'));
+    feed.append(h('div', { class: 'hint', style: 'padding:18px 8px' }, o.emptyHint || uiText('暂无动态')));
     return feed;
   }
   o.items.forEach(ev => {
@@ -481,8 +481,8 @@ function Timeline(o) {
     // REQ-2026-1529 ③：截断标题/描述挂完整内容 title（悬停可见全文）；按钮 aria-label 供键盘/读屏获取全名+动作；跳转语义 title 保留
     // 全平台事件没有可靠的产线归属，仅展示记录，避免跳转到当前产线的同名资源。
     const attrs = o.onItemClick
-      ? { class: 'hd-event row', type: 'button', title: '进入对应业务对象',
-          'aria-label': '进入对应业务对象：' + ev.title, onclick: () => o.onItemClick(ev) }
+      ? { class: 'hd-event row', type: 'button', title: uiText('进入对应业务对象'),
+          'aria-label': uiText("进入对应业务对象：{0}", ev.title), onclick: () => o.onItemClick(ev) }
       : { class: 'hd-event row' };
     feed.append(h(o.onItemClick ? 'button' : 'div', attrs,
       av,
@@ -504,8 +504,8 @@ function Drawer(o) {
   const root = document.getElementById('modal-root');
   const trigger = document.activeElement; // 打开前记录触发元素（关闭后还原焦点）
   const body = h('div', { class: 'pop-body' }, ...(Array.isArray(o.body) ? o.body : [o.body]));
-  const closeBtn = h('button', { class: 'icon-btn', type: 'button', title: '关闭', 'aria-label': '关闭', onclick: () => close() }, icon('hd-close', 18));
-  const popup = h('div', { class: 'popup drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title || '抽屉', tabindex: '-1',
+  const closeBtn = h('button', { class: 'icon-btn', type: 'button', title: uiText('关闭'), 'aria-label': uiText('关闭'), onclick: () => close() }, icon('hd-close', 18));
+  const popup = h('div', { class: 'popup drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title || uiText('抽屉'), tabindex: '-1',
       style: o.width ? 'width:min(' + o.width + 'px,94vw)' : '' },
       h('header', { class: 'pop-top between' },
         h('h2', null, o.titleIcon ? icon(o.titleIcon, 16) : null, o.title || ''),
@@ -556,7 +556,7 @@ function Drawer(o) {
 
 /* ---------- 加载态 ---------- */
 function Loading(text) {
-  return h('div', { class: 'hd-loading', role: 'status' }, spinner(), h('span', null, text || '加载中…'));
+  return h('div', { class: 'hd-loading', role: 'status' }, spinner(), h('span', null, text || uiText('加载中…')));
 }
 
 /* ---------- 区域错误态（单区域失败不阻塞整页；可重试） ---------- */
@@ -564,9 +564,9 @@ function ErrorState(o) {
   return h('div', { class: 'hd-error', role: 'alert' },
     icon('hd-failure', 16),
     h('div', { class: 'grow' },
-      h('b', null, o.title || '数据加载失败'),
-      h('div', { class: 'hint' }, o.detail || '未知错误')),
-    o.onRetry && h('button', { class: 'btn sm', type: 'button', onclick: o.onRetry }, '重试'));
+      h('b', null, o.title || uiText('数据加载失败')),
+      h('div', { class: 'hint' }, o.detail || uiText('未知错误'))),
+    o.onRetry && h('button', { class: 'btn sm', type: 'button', onclick: o.onRetry }, uiText('重试')));
 }
 
 /* ---------- REQ-2026-1770（E01）：团队配置快照只读展示（轮次视图 / 团队配置抽屉共享） ----------
@@ -575,13 +575,13 @@ function ErrorState(o) {
    展示模型 configSnapshotDisplay 为纯函数（零 DOM，node:test 可测）；卡片 configSnapshotCard 复用
    h()/badge()/table()/copyChip() 与既有设计令牌（--line/--subtle/--ink2/--amber），深浅主题随动（AC10）。 */
 const CONFIG_SNAPSHOT_SOURCE_META = {
-  config_declared: { label: '配置声明', tone: 'cyan' },
-  runtime_observed: { label: '运行时观测', tone: 'purple' },
+  config_declared: { label: uiText('配置声明'), tone: 'cyan' },
+  runtime_observed: { label: uiText('运行时观测'), tone: 'purple' },
 };
 
 /** 快照字段诚实缺省：null/undefined/空串 → 「未知」；其余原样字符串化（不回退当前配置、不造数） */
 function configSnapshotText(v) {
-  return (v == null || v === '') ? '未知' : String(v);
+  return (v == null || v === '') ? uiText('未知') : String(v);
 }
 
 /** 纯展示模型（零 DOM）：把 ConfigSnapshotDto 归一为可直接渲染的文本/标记。
@@ -606,9 +606,9 @@ function configSnapshotDisplay(snap) {
   }) : null;
   return {
     requirementCode: configSnapshotText(s.requirementCode),
-    roundNo: s.roundNo != null ? String(s.roundNo) : '未知',
-    attemptNo: s.attemptNo != null ? String(s.attemptNo) : '未知',
-    sourceLabel: srcMeta ? srcMeta.label : '未知',
+    roundNo: s.roundNo != null ? String(s.roundNo) : uiText('未知'),
+    attemptNo: s.attemptNo != null ? String(s.attemptNo) : uiText('未知'),
+    sourceLabel: srcMeta ? srcMeta.label : uiText('未知'),
     sourceTone: srcMeta ? srcMeta.tone : 'gray',
     mix: s.versionMix === true,
     versionConflicts: Array.isArray(s.versionConflicts) ? s.versionConflicts.filter(x => typeof x === 'string' && x !== '') : [],
@@ -622,18 +622,18 @@ function configSnapshotDisplay(snap) {
 
 /** 快照成员行（成员/角色/模型/Prompt 版本/Skill 版本引用）——table() 单元格数组，缺失逐字段「未知」 */
 function configSnapshotMemberCells(m) {
-  const unknown = () => h('span', { class: 'dim', 'data-cfg-unknown': '1' }, '未知');
-  const field = (text, mono) => text === '未知'
+  const unknown = () => h('span', { class: 'dim', 'data-cfg-unknown': '1' }, uiText('未知'));
+  const field = (text, mono) => text === uiText('未知')
     ? unknown()
     : h('span', { class: mono ? 'mono' : '', style: mono ? 'font-size:12px;word-break:break-word' : 'word-break:break-word' }, text);
   return [
     h('div', { style: 'min-width:120px' },
       h('div', null, m.name),
-      m.agentId ? h('div', { class: 'dim mono', style: 'font-size:11px;word-break:break-all', title: '成员稳定 ID' }, m.agentId) : null),
+      m.agentId ? h('div', { class: 'dim mono', style: 'font-size:11px;word-break:break-all', title: uiText('成员稳定 ID') }, m.agentId) : null),
     h('span', null, m.role + (m.postRole ? ' · ' + m.postRole : '')),
     field(m.model, true),
     field(m.promptVersionRef, true),
-    m.skillVersionRefs ? field(m.skillVersionRefs.join('、'), true) : unknown(),
+    m.skillVersionRefs ? field(m.skillVersionRefs.join(HDLocale.listSeparator), true) : unknown(),
   ];
 }
 
@@ -646,48 +646,48 @@ function configSnapshotCard(snap, opts) {
   const d = configSnapshotDisplay(snap);
   const head = h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
     h('span', { style: 'font-weight:600;font-size:12.5px' },
-      (o.showRequirement ? d.requirementCode + ' · ' : '') + '第 ' + d.roundNo + ' 轮 · 尝试 ' + d.attemptNo),
+      uiText("{0}第 {1} 轮 · 尝试 {2}", (o.showRequirement ? d.requirementCode + ' · ' : ''), d.roundNo, d.attemptNo)),
     badge(d.sourceLabel, d.sourceTone),
     d.mix ? h('span', { class: 'bdg t-amber', 'data-cfg-mix': 'true', style: 'font-size:11px',
-      title: '本次绑定解析出多个版本引用（version_mix=true）' }, '混合') : null);
+      title: uiText('本次绑定解析出多个版本引用（version_mix=true）') }, uiText('混合')) : null);
   const meta = h('div', { class: 'dim', style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin-top:6px' },
-    h('span', { 'data-cfg-field': 'capturedAt' }, '采集于 ' + (d.capturedAt ? fmtEvtTime(d.capturedAt) : '未知')),
+    h('span', { 'data-cfg-field': 'capturedAt' }, uiText("采集于 {0}", (d.capturedAt ? fmtEvtTime(d.capturedAt) : uiText('未知')))),
     h('span', null, '·'),
-    h('span', { 'data-cfg-field': 'teamName' }, '团队：' + d.teamName),
+    h('span', { 'data-cfg-field': 'teamName' }, uiText("团队：{0}", d.teamName)),
     h('span', null, '·'),
-    h('span', { style: 'display:inline-flex;align-items:center;gap:4px' }, '任务 ID：',
-      snap && snap.teamTaskId ? copyChip(String(snap.teamTaskId)) : h('span', { class: 'dim', 'data-cfg-unknown': '1' }, '未知')));
+    h('span', { style: 'display:inline-flex;align-items:center;gap:4px' }, uiText('任务 ID：'),
+      snap && snap.teamTaskId ? copyChip(String(snap.teamTaskId)) : h('span', { class: 'dim', 'data-cfg-unknown': '1' }, uiText('未知'))));
   const nodes = [head, meta];
   if (o.focusAgentId) {
     const m = d.members ? d.members.find(x => x.agentId === String(o.focusAgentId)) : null;
     if (!d.members) {
-      nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:8px', 'data-cfg-unknown': '1' }, '成员列表：未知（该快照无成员证据）'));
+      nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:8px', 'data-cfg-unknown': '1' }, uiText('成员列表：未知（该快照无成员证据）')));
     } else if (!m) {
-      nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:8px', 'data-cfg-unknown': '1' }, '该成员在此快照中无记录（未知）'));
+      nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:8px', 'data-cfg-unknown': '1' }, uiText('该成员在此快照中无记录（未知）')));
     } else {
       nodes.push(h('div', { style: 'margin-top:8px;overflow-x:auto' }, table({
-        cols: [{ label: '成员' }, { label: '角色' }, { label: '模型' }, { label: 'Prompt 版本' }, { label: 'Skill 版本引用' }],
+        cols: [{ label: uiText('成员') }, { label: uiText('角色') }, { label: uiText('模型') }, { label: uiText('Prompt 版本') }, { label: uiText('Skill 版本引用') }],
         rows: [m], render: configSnapshotMemberCells,
       })));
     }
   } else if (!d.members) {
-    nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:8px', 'data-cfg-unknown': '1' }, '成员列表：未知（该快照无成员证据）'));
+    nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:8px', 'data-cfg-unknown': '1' }, uiText('成员列表：未知（该快照无成员证据）')));
   } else if (!d.members.length) {
-    nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:8px' }, '（该快照成员列表为空）'));
+    nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:8px' }, uiText('（该快照成员列表为空）')));
   } else {
     nodes.push(h('div', { style: 'margin-top:8px;overflow-x:auto' }, table({
-      cols: [{ label: '成员' }, { label: '角色' }, { label: '模型' }, { label: 'Prompt 版本' }, { label: 'Skill 版本引用' }],
+      cols: [{ label: uiText('成员') }, { label: uiText('角色') }, { label: uiText('模型') }, { label: uiText('Prompt 版本') }, { label: uiText('Skill 版本引用') }],
       rows: d.members, render: configSnapshotMemberCells,
     })));
   }
   nodes.push(h('div', { style: 'font-size:12px;margin-top:8px;line-height:1.7' },
-    h('span', { class: 'dim' }, '权限摘要：'),
-    d.permissionDigest === '未知'
-      ? h('span', { class: 'dim', 'data-cfg-unknown': '1' }, '未知')
+    h('span', { class: 'dim' }, uiText('权限摘要：')),
+    d.permissionDigest === uiText('未知')
+      ? h('span', { class: 'dim', 'data-cfg-unknown': '1' }, uiText('未知'))
       : h('span', { class: 'mono', 'data-cfg-field': 'permissionDigest', style: 'font-size:11.5px;word-break:break-word' }, d.permissionDigest)));
   if (d.mix && d.versionConflicts.length) {
     nodes.push(h('div', { style: 'color:var(--amber);font-size:11.5px;margin-top:4px;word-break:break-word' },
-      '版本冲突：' + d.versionConflicts.join('、')));
+      uiText("版本冲突：{0}", d.versionConflicts.join(HDLocale.listSeparator))));
   }
   return h('div', {
     'data-config-snapshot': '1', 'data-cfg-source': snap && snap.source ? String(snap.source) : 'unknown',
@@ -702,11 +702,11 @@ function ProjectPicker(o) {
   const abbr = cur ? String(cur.code || cur.name || 'HD').slice(0, 2).toUpperCase() : 'HD';
   const btn = h('button', {
     class: 'project-picker row', type: 'button',
-    title: cur ? '切换项目（当前：' + cur.name + '）' : '切换项目', // ICON-01（I015）main 侧新文案，合并保留
+    title: cur ? uiText("切换项目（当前：{0}）", cur.name) : uiText('切换项目'), // ICON-01（I015）main 侧新文案，合并保留
     'aria-haspopup': 'menu', 'aria-expanded': 'false',
   },
     h('span', { class: 'pr-abbr' }, abbr),
-    h('span', { class: 'grow truncate' }, cur ? cur.name : '暂无可见项目'),
+    h('span', { class: 'grow truncate' }, cur ? cur.name : uiText('暂无可见项目')),
     icon('hd-chevron', 18));
   // 包裹层作为弹层定位上下文（.picker-wrap 设 position:relative）：弹层挂这里而非
   // 无定位声明的 #sidebar，使 .picker-menu 在按钮正下方、与按钮同宽展开，桌面/窄屏/折叠三态均可见
@@ -756,8 +756,8 @@ function ProjectPicker(o) {
 
   function openMenu(initialIdx) {
     if (menu) return;
-    if (!o.projects || !o.projects.length) { toast('暂无可见项目', 'amber'); return; }
-    menu = h('div', { class: 'picker-menu', id: 'project-picker-menu', role: 'menu', 'aria-label': '选择项目' },
+    if (!o.projects || !o.projects.length) { toast(uiText('暂无可见项目'), 'amber'); return; }
+    menu = h('div', { class: 'picker-menu', id: 'project-picker-menu', role: 'menu', 'aria-label': uiText('选择项目') },
       o.projects.map((p, i) => h('button', {
         class: 'picker-item' + (p.id === o.currentId ? ' chosen' : ''), type: 'button', role: 'menuitem',
         id: 'picker-opt-' + i, tabindex: '-1',
@@ -819,16 +819,16 @@ function AppSidebar(o) {
   //      user:{name,roleHint}, onUser, onEnv, onMenu, assetBase }
   // assetBase：静态资源根（主应用 'assets/'；visual-lab 子目录 '../assets/'）
   const assetBase = o.assetBase || 'assets/';
-  const aside = h('aside', { id: 'sidebar', 'aria-label': '主导航' });
+  const aside = h('aside', { id: 'sidebar', 'aria-label': uiText('主导航') });
 
   // 品牌行：logo + 产品名 + 折叠按钮（I012 品牌标志为独立资产，保留官方比例与保护区）
   const foldedNow = document.documentElement.dataset.navFolded === '1';
-  const foldAct = foldedNow ? '展开导航' : '收起导航';
+  const foldAct = foldedNow ? uiText('展开导航') : uiText('收起导航');
   const brand = h('div', { class: 'brand between' },
-    h('button', { class: 'row', type: 'button', 'aria-label': '黑灯产线首页', title: '返回产线总览',
+    h('button', { class: 'row', type: 'button', 'aria-label': uiText('黑灯产线首页'), title: uiText('返回产线总览'),
       onclick: () => o.onBrand && o.onBrand() },
-      h('img', { src: assetBase + 'img/agentcore-logo.png', alt: '黑灯产线', width: '29', height: '29' }),
-      h('b', null, '黑灯产线')),
+      h('img', { src: assetBase + 'img/agentcore-logo.png', alt: uiText('黑灯产线'), width: '29', height: '29' }),
+      h('b', null, uiText('黑灯产线'))),
     h('button', { class: 'icon-btn', type: 'button', title: foldAct, 'aria-label': foldAct,
       onclick: () => o.onFold && o.onFold() }, icon('hd-panel', 18)));
   aside.append(brand);
@@ -840,14 +840,14 @@ function AppSidebar(o) {
   // 当前项目仍由上方 ProjectPicker 呈现。桌面（≥961px）经 CSS 隐藏本块，既有布局零影响；
   // 刷新时间文案由 app.js markDataSynced 就地同步（#sb-sync-text），重建侧栏时就地恢复
   const compactMeta = h('div', { class: 'sb-compact-meta' },
-    h('span', { class: 'hint', id: 'sb-sync-text' }, '已更新 --:--:--'),
-    h('button', { class: 'btn sm', type: 'button', id: 'sb-refresh-btn', title: '刷新当前视图数据',
-      onclick: () => o.onRefresh && o.onRefresh() }, icon('hd-refresh', 14), '刷新'));
+    h('span', { class: 'hint', id: 'sb-sync-text' }, uiText('已更新 --:--:--')),
+    h('button', { class: 'btn sm', type: 'button', id: 'sb-refresh-btn', title: uiText('刷新当前视图数据'),
+      onclick: () => o.onRefresh && o.onRefresh() }, icon('hd-refresh', 14), uiText('刷新')));
   aside.append(compactMeta);
 
   // 分组导航（产线空间 + 平台管理；REQ-2026-1536 移除需求队列项；
   // release/baseline-trim 移除产线效能/流程编排/运行实例项，见 app.js NAV_GROUPS）
-  const nav = h('nav', { 'aria-label': '主导航' });
+  const nav = h('nav', { 'aria-label': uiText('主导航') });
   (o.groups || []).forEach(g => {
     nav.append(h('div', { class: 'nav-label' }, g.label));
     g.items.forEach(item => {
@@ -856,7 +856,7 @@ function AppSidebar(o) {
         class: 'nav-btn' + (chosen ? ' chosen' : ''), type: 'button',
         dataset: { key: item.key },
         'aria-current': chosen ? 'page' : null, 'aria-label': item.label,
-        title: item.disabled ? '暂无可见项目' : item.label,
+        title: item.disabled ? uiText('暂无可见项目') : item.label,
         disabled: item.disabled ? '' : null,
         onclick: () => { if (!item.disabled) o.onNav && o.onNav(item); },
       },
@@ -868,19 +868,19 @@ function AppSidebar(o) {
   aside.append(nav);
 
   // 底部：环境/连接/版本（REQ-2026-1493 探活模块就地更新这些 id）+ 用户行
-  const envBtn = h('button', { class: 'row env-status', id: 'sb-conn-card', type: 'button', title: '平台连接探测中…',
+  const envBtn = h('button', { class: 'row env-status', id: 'sb-conn-card', type: 'button', title: uiText('平台连接探测中…'),
     onclick: () => o.onEnv && o.onEnv() },
     h('span', { class: 'dot gray', id: 'sb-conn-dot' }),
     icon('hd-connector', 18),
-    h('span', { class: 'grow truncate', id: 'sb-conn-env' }, '正在读取环境…'),
+    h('span', { class: 'grow truncate', id: 'sb-conn-env' }, uiText('正在读取环境…')),
     h('small', { id: 'sb-conn-ver' }, '—'));
-  const connText = h('div', { class: 'sb-sub', id: 'sb-conn-text' }, '平台连接探测中…');
-  const userBtn = h('button', { class: 'row user-btn', type: 'button', title: o.user ? o.user.name + ' · 账号' : '账号',
+  const connText = h('div', { class: 'sb-sub', id: 'sb-conn-text' }, uiText('平台连接探测中…'));
+  const userBtn = h('button', { class: 'row user-btn', type: 'button', title: o.user ? uiText("{0} · 账号", o.user.name) : uiText('账号'),
     onclick: e => { e.stopPropagation(); o.onUser && o.onUser(userBtn); } },
     AgentAvatar({ kind: 'human', name: o.user ? o.user.name : '?', size: 36 }),
     h('div', { class: 'grow truncate' },
-      h('b', null, o.user ? o.user.name : '未登录'),
-      h('div', { class: 'hint' }, o.user && o.user.roleHint ? o.user.roleHint : '账号')),
+      h('b', null, o.user ? o.user.name : uiText('未登录')),
+      h('div', { class: 'hint' }, o.user && o.user.roleHint ? o.user.roleHint : uiText('账号'))),
     icon('hd-chevron', 18));
   aside.append(h('div', { class: 'rail-bottom' }, envBtn, connText, userBtn));
   return aside;
@@ -889,21 +889,21 @@ function AppSidebar(o) {
 /* ---------- 全局框架：顶栏构建器 ---------- */
 function AppTopbar(o) {
   // o: { title, themePref, onTheme, onRefresh, onCreate, onMenu, onSyncClick }
-  const syncBtn = h('button', { class: 'sync-label row', id: 'sync-label', type: 'button', title: '数据最近一次成功拉取时刻（本地时区）',
+  const syncBtn = h('button', { class: 'sync-label row', id: 'sync-label', type: 'button', title: uiText('数据最近一次成功拉取时刻（本地时区）'),
     onclick: () => o.onSyncClick && o.onSyncClick() },
     h('i', { class: 'dot green' }),
-    h('span', { id: 'sync-text' }, '已更新 --:--:--'));
-  const search = h('label', { class: 'quick-search row', 'aria-label': '全局搜索' },
+    h('span', { id: 'sync-text' }, uiText('已更新 --:--:--')));
+  const search = h('label', { class: 'quick-search row', 'aria-label': uiText('全局搜索') },
     icon('hd-search', 17),
-    h('input', { id: 'global-search', type: 'search', placeholder: '搜索当前产线…', 'aria-label': '搜索需求、仓库、流水线', autocomplete: 'off' }),
+    h('input', { id: 'global-search', type: 'search', placeholder: uiText('搜索当前产线…'), 'aria-label': uiText('搜索需求、仓库、流水线'), autocomplete: 'off' }),
     h('kbd', null, '⌘ K'));
   // REQ-2026-1530 ①：窄屏（≤690px）放大镜为真实可聚焦按钮——点按/Enter/Space 打开全宽搜索层；
   // Escape/取消收起并还原焦点到按钮。桌面行内搜索（label+input+⌘K）行为逐字保留。
-  const searchToggle = h('button', { class: 'icon-btn search-toggle', type: 'button', title: '搜索', 'aria-label': '搜索',
+  const searchToggle = h('button', { class: 'icon-btn search-toggle', type: 'button', title: uiText('搜索'), 'aria-label': uiText('搜索'),
     'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('hd-search', 18));
-  const layerInput = h('input', { id: 'global-search-narrow', type: 'text', placeholder: '搜索需求、仓库、流水线', autocomplete: 'off', 'aria-label': '全局搜索' });
-  const layerCancel = h('button', { class: 'btn sm search-cancel', type: 'button' }, '取消');
-  const searchLayer = h('div', { class: 'search-layer', role: 'dialog', 'aria-modal': 'true', 'aria-label': '全局搜索', hidden: '' },
+  const layerInput = h('input', { id: 'global-search-narrow', type: 'text', placeholder: uiText('搜索需求、仓库、流水线'), autocomplete: 'off', 'aria-label': uiText('全局搜索') });
+  const layerCancel = h('button', { class: 'btn sm search-cancel', type: 'button' }, uiText('取消'));
+  const searchLayer = h('div', { class: 'search-layer', role: 'dialog', 'aria-modal': 'true', 'aria-label': uiText('全局搜索'), hidden: '' },
     icon('hd-search', 18), layerInput, layerCancel);
   const narrowMq = window.matchMedia('(max-width:690px)');
   function openSearchLayer() {
@@ -937,18 +937,18 @@ function AppTopbar(o) {
   searchToggle.searchLayer = { open: openSearchLayer, close: closeSearchLayer, input: layerInput, toggle: searchToggle, mq: narrowMq };
   const header = h('header', { id: 'topbar' },
     h('div', { class: 'row grow' },
-      h('button', { class: 'icon-btn', type: 'button', title: '打开菜单', 'aria-label': '打开菜单',
+      h('button', { class: 'icon-btn', type: 'button', title: uiText('打开菜单'), 'aria-label': uiText('打开菜单'),
         dataset: { act: 'toggle-menu' }, onclick: () => o.onMenu && o.onMenu() }, icon('hd-menu', 18)),
-      h('h1', { id: 'page-title' }, o.title || '产线总览'),
+      h('h1', { id: 'page-title' }, o.title || uiText('产线总览')),
       h('span', { id: 'page-tools' }), syncBtn),
     h('div', { class: 'row top-actions' },
-      search, searchToggle,
+      search, searchToggle, languageSwitch(false),
       ThemeSwitcher({ pref: o.themePref || 'system', onChange: o.onTheme }),
-      h('button', { class: 'icon-btn', type: 'button', title: '刷新视图', 'aria-label': '刷新视图',
+      h('button', { class: 'icon-btn', type: 'button', title: uiText('刷新视图'), 'aria-label': uiText('刷新视图'),
         onclick: () => o.onRefresh && o.onRefresh() }, icon('hd-refresh', 18)),
-      h('button', { class: 'btn primary', type: 'button', id: 'topbar-create-req', title: '在当前产线新建需求',
-        'aria-label': '新建需求',
-        onclick: () => o.onCreate && o.onCreate() }, icon('hd-new-task', 17), h('span', null, '新建需求'))),
+      h('button', { class: 'btn primary', type: 'button', id: 'topbar-create-req', title: uiText('在当前产线新建需求'),
+        'aria-label': uiText('新建需求'),
+        onclick: () => o.onCreate && o.onCreate() }, icon('hd-new-task', 17), h('span', null, uiText('新建需求')))),
     searchLayer);
   return header;
 }

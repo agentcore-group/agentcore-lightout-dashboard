@@ -14,14 +14,16 @@ let sourceHealthSeq = 0;
 /** 某项目某类别胶囊的圆点色与 hover 原因（三态映射 + 前端本地兜底灰态） */
 function healthDotState(p, kind) {
   const s = p.sources && p.sources[kind];
-  if (!s || !s.provider) return { color: 'gray', reason: '未绑定数据源' };
-  if (SOURCE_HEALTH.status === 'loading') return { color: 'gray', reason: '有效性未知（加载中）' };
-  if (SOURCE_HEALTH.status === 'error') return { color: 'gray', reason: '有效性加载失败，请刷新重试' };
+  if (!s || !s.provider) return { color: 'gray', reason: uiText('未绑定数据源') };
+  if (SOURCE_HEALTH.status === 'loading') return { color: 'gray', reason: uiText('有效性未知（加载中）') };
+  if (SOURCE_HEALTH.status === 'error') return { color: 'gray', reason: uiText('有效性加载失败，请刷新重试') };
   const entry = (SOURCE_HEALTH.map[p.id] || {})[kind];
   // 健康无条目或 provider 与当前绑定不一致 = 过期数据：灰态并触发重拉
-  if (!entry || entry.provider !== s.provider) return { color: 'gray', reason: '有效性未知（绑定已变更，刷新中）' };
+  if (!entry || entry.provider !== s.provider) return { color: 'gray', reason: uiText('有效性未知（绑定已变更，刷新中）') };
   const color = entry.valid === true ? 'green' : entry.valid === false ? 'red' : 'gray';
-  return { color, reason: entry.reason };
+  const missing = /^云效实例「(.+)」不存在或凭证已清除$/.exec(entry.reason);
+  return { color, reason: missing
+    ? uiText('云效实例「{0}」不存在或凭证已清除', missing[1]) : HDLocale.label(entry.reason) };
 }
 
 /** 就地更新列表内全部健康圆点与父级胶囊 title（不重建表格，避免闪烁）；视图已卸载时跳过。
@@ -78,25 +80,24 @@ function pauseResumeButton(p) {
   const paused = p.pauseState === 'pausing' || p.pauseState === 'paused';
   return paused
     ? h('button', { class: 'btn sm', onclick: () => resumeProjectAction(p),
-        title: '启动产线：恢复自动派发，排队需求按既有顺序与并行上限续发' }, icon('hd-play', 16), '启动')
+        title: uiText('启动产线：恢复自动派发，排队需求按既有顺序与并行上限续发') }, icon('hd-play', 16), uiText('启动'))
     : h('button', { class: 'btn sm', onclick: () => pauseProjectAction(p),
-        title: '暂停自动派发：已发送需求继续执行完毕，排队需求暂停发送' }, icon('hd-stop', 16), '暂停');
+        title: uiText('暂停自动派发：已发送需求继续执行完毕，排队需求暂停发送') }, icon('hd-stop', 16), uiText('暂停'));
 }
 
 /** 暂停：confirmDlg 二次确认（可逆但影响整线派发，设计 §6.1 建议）；
  *  成功以响应 pauseState 收尾（sent=0 直落 paused，否则 pausing 等收敛）；失败透传后端中文 detail */
 function pauseProjectAction(p) {
   confirmDlg({
-    title: '暂停产线', okText: '确认暂停',
-    text: '将暂停产线「' + p.name + '」的自动派发：已发送需求将继续执行完毕，排队需求暂停发送；'
-      + '全部已发送需求完成后产线自动转入「已暂停」。暂停期间可修改产线配置，随时可点「启动」恢复。',
+    title: uiText('暂停产线'), okText: uiText('确认暂停'),
+    text: uiText("将暂停产线「{0}」的自动派发：已发送需求将继续执行完毕，排队需求暂停发送；全部已发送需求完成后产线自动转入「已暂停」。暂停期间可修改产线配置，随时可点「启动」恢复。", p.name),
     onOk: () => {
       API.pauseProject(p.id)
         .then(r => {
-          toast(r.pauseState === 'paused' ? '产线已暂停' : '产线进入待暂停：等待已发送需求收敛', 'green');
+          toast(r.pauseState === 'paused' ? uiText('产线已暂停') : uiText('产线进入待暂停：等待已发送需求收敛'), 'green');
           afterPauseResume(p.id, r.pauseState);
         })
-        .catch(e => toast('暂停失败：' + e.message, 'red'));
+        .catch(e => toast(uiText("暂停失败：{0}", e.message), 'red'));
     },
   });
 }
@@ -104,8 +105,8 @@ function pauseProjectAction(p) {
 /** 启动：恢复性操作无破坏面，直接调用 + toast（设计 §6.1）；对 pausing（取消待暂停出口）/paused 均可用 */
 function resumeProjectAction(p) {
   API.resumeProject(p.id)
-    .then(r => { toast('产线已启动，排队需求将自动续发', 'green'); afterPauseResume(p.id, r.pauseState); })
-    .catch(e => toast('启动失败：' + e.message, 'red'));
+    .then(r => { toast(uiText('产线已启动，排队需求将自动续发'), 'green'); afterPauseResume(p.id, r.pauseState); })
+    .catch(e => toast(uiText("启动失败：{0}", e.message), 'red'));
 }
 
 /** 暂停/启动成功统一收尾（设计 §6.1/§6.2 + 子任务契约「操作后重拉项目列表」）：
@@ -137,20 +138,20 @@ function projectRow(p) {
   const canManage = canManageProject(p);
   return [
     h('div', { class: 'project-name' },
-      h('a', { href: '#/projects/' + p.id, title: '查看产线详情' }, p.name),
+      h('a', { href: '#/projects/' + p.id, title: uiText('查看产线详情') }, p.name),
       p.code ? h('span', { class: 'cell-sub mono' }, p.code) : null,
       h('div', null, projectRoleBadge(p),
-        isCur ? h('span', { class: 'dim' }, '当前产线')
-          : h('button', { class: 'source-action', type: 'button', onclick: () => setProject(p.id) }, '设为当前'))),
+        isCur ? h('span', { class: 'dim' }, uiText('当前产线'))
+          : h('button', { class: 'source-action', type: 'button', onclick: () => setProject(p.id) }, uiText('设为当前')))),
     h('span', null, p.owner || '—'),
     // REQ-2026-1555（设计 §6.1）：产线级四态徽标。注意与需求级「已暂停」（data.js:62，团队观测态 paused）区分——
     // 此处是产线级暂停开关（pauseState），文案/语义/数据源均不同，注释留痕（TL 决策 8）。
     // archived 优先级最高；旧响应无 pauseState 字段按 running 渲染（防御式回落，与后端读时回落同口径）。
-    p.status === 'archived' ? badge('已归档', 'gray')
-      : p.pauseState === 'pausing' ? badge('待暂停', 'amber')
-      : p.pauseState === 'paused' ? badge('已暂停', 'gray')
-      : badge('进行中', 'green'),
-    h('a', { href: '#/projects/' + p.id + '/requirements', 'aria-label': '查看「' + p.name + '」的 ' + reqCount + ' 条需求' }, String(reqCount)),
+    p.status === 'archived' ? badge(uiText('已归档'), 'gray')
+      : p.pauseState === 'pausing' ? badge(uiText('待暂停'), 'amber')
+      : p.pauseState === 'paused' ? badge(uiText('已暂停'), 'gray')
+      : badge(uiText('进行中'), 'green'),
+    h('a', { href: '#/projects/' + p.id + '/requirements', 'aria-label': uiText("查看「{0}」的 {1} 条需求", p.name, reqCount) }, String(reqCount)),
     h('span', { class: 'project-sources' },
       ['req', 'repo', 'cicd', 'agent'].map(kind => {
         const s = p.sources && p.sources[kind];
@@ -162,7 +163,7 @@ function projectRow(p) {
         return h('span', { title: hs.reason, dataset: { healthCapsule: '' }, class: 'project-source' },
           // 状态点非纯装饰：role=img + aria-label 让读屏可获知有效性原因（色彩之外的文本通道）
           h('span', { class: 'dot ' + hs.color, title: hs.reason, role: 'img', 'aria-label': hs.reason, dataset: { healthDot: '', project: String(p.id), kind } }),
-          resource ? h('a', { href: '#' + projectResourcePath(p, kind), 'aria-label': '查看「' + p.name + '」' + KIND_LABEL[kind] },
+          resource ? h('a', { href: '#' + projectResourcePath(p, kind), 'aria-label': uiText("查看「{0}」{1}", p.name, KIND_LABEL[kind]) },
             KIND_LABEL[kind] + ' · ' + resourceSourceName(s?.provider))
             : KIND_LABEL[kind] + ' · ' + sourceLabel(kind, s?.provider));
       })),
@@ -171,9 +172,9 @@ function projectRow(p) {
       // REQ-2026-1555（设计 §6.1，AC7）：产线级暂停/启动——manager 级且非归档才渲染，
       // developer/viewer 不显示（canManage=false），与后端 403 双层防线
       (canManage && p.status !== 'archived') ? pauseResumeButton(p) : null,
-      canManage ? h('button', { class: 'btn sm', title: '管理本产线的 Webhook 接入和设计规范', onclick: () => openProjectSourcesModal(p) }, icon('hd-sliders-vertical', 16), '需求与规范') : null,
-      canManage ? h('button', { class: 'btn sm ghost', onclick: () => openProjectForm(p) }, icon('hd-edit', 16), '编辑') : null,
-      canManage ? h('button', { class: 'btn sm ghost danger', onclick: () => removeProject(p) }, icon('hd-trash', 16), '删除') : null),
+      canManage ? h('button', { class: 'btn sm', title: uiText('管理本产线的 Webhook 接入和设计规范'), onclick: () => openProjectSourcesModal(p) }, icon('hd-sliders-vertical', 16), uiText('需求与规范')) : null,
+      canManage ? h('button', { class: 'btn sm ghost', onclick: () => openProjectForm(p) }, icon('hd-edit', 16), uiText('编辑')) : null,
+      canManage ? h('button', { class: 'btn sm ghost danger', onclick: () => removeProject(p) }, icon('hd-trash', 16), uiText('删除')) : null),
   ];
 }
 
@@ -182,17 +183,17 @@ Views.projects = function () {
   const totalReqs = DB.projects.reduce((s, p) => s + (p.requirementCount || 0), 0);
   const wrap = h('div', { class: 'project-directory record-list' },
     h('div', { class: 'resource-line' },
-      h('h2', null, DB.projects.length + ' 条产线'),
-      h('span', { class: 'resource-stats' }, '未归档 ' + (DB.projects.length - archived) + '　已归档 ' + archived + '　需求 ' + totalReqs),
+      h('h2', null, uiText("{0} 条产线", DB.projects.length)),
+      h('span', { class: 'resource-stats' }, uiText("未归档 {0}　已归档 {1}　需求 {2}", (DB.projects.length - archived), archived, totalReqs)),
       h('div', { class: 'resource-buttons' },
-        h('button', { class: 'btn primary sm', onclick: () => openProjectForm(null) }, icon('hd-new-task', 16), '新建产线'))),
+        h('button', { class: 'btn primary sm', onclick: () => openProjectForm(null) }, icon('hd-new-task', 16), uiText('新建产线')))),
     panel({ flush: true, body: [table({
       cols: [
-        { label: '产线' }, { label: '负责人' }, { label: '状态' }, { label: '需求数' },
-        { label: '产线数据源' }, { label: '创建时间' }, { label: '操作' },
+        { label: uiText('产线') }, { label: uiText('负责人') }, { label: uiText('状态') }, { label: uiText('需求数') },
+        { label: uiText('产线数据源') }, { label: uiText('创建时间') }, { label: uiText('操作') },
       ],
       rows: DB.projects, render: projectRow,
-      empty: '暂无产线。点击「新建产线」开始。',
+      empty: uiText('暂无产线。点击「新建产线」开始。'),
     })] }));
   loadSourceHealth(wrap, true);
   return wrap;
@@ -201,15 +202,15 @@ Views.projects = function () {
 /* ==================== 项目详情：需求管理（含需求队列折叠面板）/ 代码库 / Agent 团队 / 云资源 / 流水线 / 操作审计 六个子 TAB ====================
    release/baseline-trim（2026-12-28）：「流程编排」TAB 基线裁剪删除（历史深链重定向需求管理 TAB） */
 const PROJECT_TABS = [
-  { key: 'requirements', label: '需求管理',   icon: 'tasks' },
-  { key: 'repos',        label: '代码库',     icon: 'branch' },
-  { key: 'agentcore',    label: 'Agent 团队', icon: 'core' },
-  { key: 'cloud',        label: '云资源',     icon: 'server' },
-  { key: 'cicd',         label: '流水线',     icon: 'pipeline' },
+  { key: 'requirements', label: uiText('需求管理'),   icon: 'tasks' },
+  { key: 'repos',        label: uiText('代码库'),     icon: 'branch' },
+  { key: 'agentcore',    label: uiText('Agent 团队'), icon: 'core' },
+  { key: 'cloud',        label: uiText('云资源'),     icon: 'server' },
+  { key: 'cicd',         label: uiText('流水线'),     icon: 'pipeline' },
   // REQ-2026-1764（设计 D7.2）：「操作审计」TAB——manager 档入口（TAB 行渲染循环 canManageProject 门控，
   // developer/viewer 无按钮无计数占位）；注册表条目恒在（深链 /projects/:id/audit 可达，内容视图按 API 403
   // 渲染无权限空态）；TAB 行去图标口径延续（icon 键省略）；无计数徽标（避免额外查询）；置于末位
-  { key: 'audit',        label: '操作审计' },
+  { key: 'audit',        label: uiText('操作审计') },
 ];
 
 /* ---------- 自动探查启用引导 checklist（可见缺哪环、去哪配） ---------- */
@@ -244,16 +245,16 @@ function discoveryCore(disc, proj, refresh) {
     if (btn.disabled) return;
     btn.disabled = true;
     const original = btn.textContent;
-    btn.textContent = '注入中…';
+    btn.textContent = uiText('注入中…');
     try {
       for (const teamId of item.teamIds || []) {
         await API.injectTeamContract(proj.id, teamId);
       }
-      toast('已向待注入团队 TL 追加纳管契约（幂等）', 'green');
+      toast(uiText('已向待注入团队 TL 追加纳管契约（幂等）'), 'green');
       const fresh = await API.discoveryStatus(proj.id);
       refresh(fresh);
     } catch (e) {
-      toast('注入失败：' + e.message, 'red');
+      toast(uiText("注入失败：{0}", e.message), 'red');
       btn.disabled = false;
       btn.textContent = original;
     }
@@ -261,20 +262,20 @@ function discoveryCore(disc, proj, refresh) {
   // 一键切换：CICD 数据源 = 云效 Flow（全局缺省；已绑定实例的项目不受影响）
   function switchCicdProvider(item) {
     confirmDlg({
-      title: '更改系统默认流水线平台',
-      text: '将云效 Flow 设为系统默认平台后，所有未选择流水线数据源的产线都会使用它。已单独选择数据源的产线保持原设置。',
-      okText: '确认切换',
+      title: uiText('更改系统默认流水线平台'),
+      text: uiText('将云效 Flow 设为系统默认平台后，所有未选择流水线数据源的产线都会使用它。已单独选择数据源的产线保持原设置。'),
+      okText: uiText('确认切换'),
       onOk: async () => {
         try {
           const { providers } = await API.getProviders();
           const next = { ...providers, cicd: 'flow' };
           await API.setProviders(next);
           state.provider = next;
-          toast('系统默认流水线平台已改为云效 Flow', 'green');
+          toast(uiText('系统默认流水线平台已改为云效 Flow'), 'green');
           const fresh = await API.discoveryStatus(proj.id);
           refresh(fresh);
         } catch (e) {
-          toast('切换失败：' + e.message, 'red');
+          toast(uiText("切换失败：{0}", e.message), 'red');
         }
       },
     });
@@ -286,28 +287,28 @@ function discoveryCore(disc, proj, refresh) {
     const na = it.applicable === false;
     return h('div', { style: 'display:flex;align-items:flex-start;gap:8px;padding:4px 0;font-size:12.5px' },
       // ICON-01（I052）：通过=hd-success 圆框勾 / 未通过=✗ / 不适用=—，三态分别呈现
-      na ? h('span', { style: 'color:var(--ink3);font-weight:600', title: '不适用' }, '—')
-        : it.ok ? h('span', { style: 'color:var(--green);display:inline-flex;line-height:0', title: '通过' }, icon('hd-success', 16))
-        : h('span', { style: 'color:var(--red);font-weight:600', title: '未通过' }, '✗'),
+      na ? h('span', { style: 'color:var(--ink3);font-weight:600', title: uiText('不适用') }, '—')
+        : it.ok ? h('span', { style: 'color:var(--green);display:inline-flex;line-height:0', title: uiText('通过') }, icon('hd-success', 16))
+        : h('span', { style: 'color:var(--red);font-weight:600', title: uiText('未通过') }, '✗'),
       h('div', { style: 'flex:1' },
         h('div', { style: 'color:var(--ink)' }, it.label),
         h('div', { class: 'dim', style: 'font-size:11.5px' }, it.detail)),
       !na && it.action && (it.action === 'contract'
-        ? (canManage ? h('button', { class: 'btn sm ghost', onclick: e => injectContract(it, e.currentTarget) }, '去注入') : null)
+        ? (canManage ? h('button', { class: 'btn sm ghost', onclick: e => injectContract(it, e.currentTarget) }, uiText('去注入')) : null)
         : it.action === 'agentcore'
           // HD-WS-004：工作空间由团队推导，缺团队时引导去 Agent 团队导入（一键校准已退役）
-          ? h('button', { class: 'btn sm', onclick: () => navigate('/projects/' + proj.id + '/agentcore'), title: '前往 Agent 团队导入团队（工作空间由团队推导）' }, '去导入团队')
+          ? h('button', { class: 'btn sm', onclick: () => navigate('/projects/' + proj.id + '/agentcore'), title: uiText('前往 Agent 团队导入团队（工作空间由团队推导）') }, uiText('去导入团队'))
           : it.action === 'providers'
             ? h('span', { style: 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end' },
-                h('button', { class: 'btn sm', onclick: () => switchCicdProvider(it) }, '将 Flow 设为系统默认'),
-                h('button', { class: 'btn sm ghost', onclick: () => discoveryFix(it.action, proj, it.key), title: '查看支持流水线的平台' }, '管理数据源'))
+                h('button', { class: 'btn sm', onclick: () => switchCicdProvider(it) }, uiText('将 Flow 设为系统默认')),
+                h('button', { class: 'btn sm ghost', onclick: () => discoveryFix(it.action, proj, it.key), title: uiText('查看支持流水线的平台') }, uiText('管理数据源')))
             // REQ-2026-1489：数据源配置入口（openProjectSourcesModal）属 manager 级，非管理者隐藏
             : (it.action === 'sources' && !canManage)
               ? null
-              : h('button', { class: 'btn sm ghost', onclick: () => discoveryFix(it.action, proj, it.key) }, '去配置')));
+              : h('button', { class: 'btn sm ghost', onclick: () => discoveryFix(it.action, proj, it.key) }, uiText('去配置'))));
   });
   const meta = () => h('span', { class: 'dim', style: 'font-size:11.5px' },
-    '轮询 ' + disc.poller.intervalSec + 's · 近1h探查 ' + disc.poller.recentDiscover + ' 条');
+    uiText("轮询 {0}s · 近1h探查 {1} 条", disc.poller.intervalSec, disc.poller.recentDiscover));
   return { rows, meta };
 }
 
@@ -321,10 +322,10 @@ function discoveryEnabledSub(disc) {
   };
   const repo = applicableOf('repo-source');
   const cicd = applicableOf('cicd-source');
-  if (repo && cicd) return '已启用：代码库/流水线新建后自动纳入本产线';
-  if (repo) return '已启用：新建代码库自动纳入本产线；流水线未使用云效，不自动探查';
-  if (cicd) return '已启用：新建流水线自动纳入本产线；代码库未使用云效，不自动探查';
-  return '已启用：本产线未使用云效自动探查（GitLab/Jenkins 事件轮询不受影响）';
+  if (repo && cicd) return uiText('已启用：代码库/流水线新建后自动纳入本产线');
+  if (repo) return uiText('已启用：新建代码库自动纳入本产线；流水线未使用云效，不自动探查');
+  if (cicd) return uiText('已启用：新建流水线自动纳入本产线；代码库未使用云效，不自动探查');
+  return uiText('已启用：本产线未使用云效自动探查（GitLab/Jenkins 事件轮询不受影响）');
 }
 
 /* REQ-2026-1486（设计 §2.5.4）：项目详情全 TAB 标题行第三槽位自动探查胶囊组件（REQ-2026-1510）。
@@ -341,7 +342,7 @@ function discoveryToolbarWidget(disc, proj) {
   let open = false; // 收起态默认（图1 胶囊形态）
   let core = discoveryCore(disc, proj, refreshWith);
   const capsule = h('span', {
-    role: 'button', tabindex: '0', 'aria-expanded': 'false', title: '展开/收起自动探查详情',
+    role: 'button', tabindex: '0', 'aria-expanded': 'false', title: uiText('展开/收起自动探查详情'),
     class: 'resource-discovery',
     onclick: () => { open = !open; render(); },
     onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open = !open; render(); } },
@@ -366,19 +367,19 @@ function discoveryToolbarWidget(disc, proj) {
     const chev = icon('chevron', 13);
     chev.style.transition = 'transform .18s';
     chev.style.transform = open ? 'rotate(180deg)' : '';
-    capsule.append(icon('hd-inspect', 16), '自动探查',
-      h('span', null, pending ? '检测中' : !disc.enabled ? '未启用' : healthy ? '已启用' : '需检查'), chev);
+    capsule.append(icon('hd-inspect', 16), uiText('自动探查'),
+      h('span', null, pending ? uiText('检测中') : !disc.enabled ? uiText('未启用') : healthy ? uiText('已启用') : uiText('需检查')), chev);
     panelHost.innerHTML = '';
     if (open) {
       // 展开态面板 = 原独立行面板展开态结构原样（discoveryPanel 已随 REQ-2026-1510 退役，checklist rows 与全部按钮逻辑零改动）；
       // REQ-2026-1494：附 disc-panel 作用域类优化边框/阴影/内边距/标题层级（style.css 新增规则）
       panelHost.append(panel({
         class: 'disc-panel',
-        title: '自动探查启用状态',
+        title: uiText('自动探查启用状态'),
         // REQ-2026-1522：已启用态 sub 按源适用性四态动态（discoveryEnabledSub）；未启用态文案不变
-        sub: disc.enabled ? discoveryEnabledSub(disc) : '未启用：补齐下列缺失项后自动探查生效',
-        actions: [badge(disc.enabled ? '已启用' : '未启用', healthy ? 'green' : 'red'), core.meta(),
-          h('button', { class: 'btn sm ghost', onclick: () => { open = false; render(); } }, '收起')],
+        sub: disc.enabled ? discoveryEnabledSub(disc) : uiText('未启用：补齐下列缺失项后自动探查生效'),
+        actions: [badge(disc.enabled ? uiText('已启用') : uiText('未启用'), healthy ? 'green' : 'red'), core.meta(),
+          h('button', { class: 'btn sm ghost', onclick: () => { open = false; render(); } }, uiText('收起'))],
         body: core.rows(),
       }));
     }
@@ -398,8 +399,8 @@ window.addEventListener('hd-snapshot-synced', ev => {
 // REQ-2026-1682：第四参 viewKey（个人视图深链 ?view=）/ 第五参 back（返回标记 back=1）可选，旧调用零影响
 Views.projectDetail = async function (id, tab, filter, viewKey, back) {
   const proj = DB.projects.find(p => String(p.id) === String(id));
-  if (!proj) return emptyState('项目不存在',
-    h('button', { class: 'btn', onclick: () => navigate('/projects') }, '返回产线管理'));
+  if (!proj) return emptyState(uiText('项目不存在'),
+    h('button', { class: 'btn', onclick: () => navigate('/projects') }, uiText('返回产线管理')));
   // 旧「需求队列」子 TAB 已并入「需求管理」：旧链接重定向到需求管理 TAB
   if (tab === 'queue') { navigate('/projects/' + proj.id + '/requirements'); return h('div'); }
   // release/baseline-trim：旧「流程编排」子 TAB 基线裁剪删除，历史深链重定向到需求管理 TAB（queue 先例）
@@ -439,7 +440,7 @@ Views.projectDetail = async function (id, tab, filter, viewKey, back) {
   // 回填守卫：renderSeq 变化或项目已切换 → 丢弃过期响应并留痕；首帧 paint 前（seq 未变）合法新节点不误判
   const staleFill = what => {
     if (renderSeq !== viewSeq || state.projectId !== pid) {
-      console.info('[竞态守卫] 丢弃过期项目详情回填（' + what + '）：视图已取代或项目已切换', pid, '→', state.projectId);
+      console.info(uiText("[竞态守卫] 丢弃过期项目详情回填（{0}）：视图已取代或项目已切换", what), pid, '→', state.projectId);
       return true;
     }
     return false;
@@ -451,14 +452,14 @@ Views.projectDetail = async function (id, tab, filter, viewKey, back) {
   const bizText = (proj.businessContext || '').trim();
   const editContext = canManageProject(proj) ? h('button', {
     class: 'hint', onclick: () => openProjectForm(proj),
-  }, bizText ? '编辑业务背景' : '填写业务背景') : null;
+  }, bizText ? uiText('编辑业务背景') : uiText('填写业务背景')) : null;
   const capsuleHost = h('span', null);
   const discPanelHost = h('div', null);
 
   // 主导航承载日常切换。产线资料、暂停操作、审计及各模块计数按需展开。
-  const context = h('section', { class: 'line-info', id: 'line-info', hidden: true, 'aria-label': '产线信息' });
+  const context = h('section', { class: 'line-info', id: 'line-info', hidden: true, 'aria-label': uiText('产线信息') });
   const infoBtn = h('button', { class: 'line-toggle', type: 'button', 'aria-controls': 'line-info',
-    'aria-expanded': 'false', 'aria-label': '产线信息与操作，' + proj.name, title: '查看产线信息、自动探查和操作审计',
+    'aria-expanded': 'false', 'aria-label': uiText("产线信息与操作，{0}", proj.name), title: uiText('查看产线信息、自动探查和操作审计'),
     onclick: () => showInfo(context.hidden) },
     icon('hd-info', 17), h('span', { class: 'truncate' }, proj.name));
   function showInfo(visible) {
@@ -473,22 +474,22 @@ Views.projectDetail = async function (id, tab, filter, viewKey, back) {
   context.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); showInfo(false); }
   });
-  const nonActive = proj.status === 'archived' ? '已归档' : proj.pauseState === 'paused' ? '已暂停'
-    : proj.pauseState === 'pausing' ? '待暂停' : '';
+  const nonActive = proj.status === 'archived' ? uiText('已归档') : proj.pauseState === 'paused' ? uiText('已暂停')
+    : proj.pauseState === 'pausing' ? uiText('待暂停') : '';
   wrap.pageTools = [infoBtn];
   if (nonActive) wrap.pageTools.push(h('span', { class: 'line-state' }, nonActive));
   wrap.append(context);
   context.append(pageHead({
-    crumb: [{ label: '产线管理', path: '/projects' }],
+    crumb: [{ label: uiText('产线管理'), path: '/projects' }],
     title: proj.name,
     // REQ-2026-1510：全 TAB meta 内联右置（底部对齐小字次色，与需求 TAB 同款）
     subInline: true,
     sub: h('span', { style: 'display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap' },
       proj.code ? h('span', null, proj.code) : null,
-      proj.owner ? h('span', null, '负责人 ' + proj.owner) : null,
-      h('span', null, proj.status === 'archived' ? '已归档'
-        : proj.pauseState === 'pausing' ? '待暂停'
-        : proj.pauseState === 'paused' ? '已暂停' : '进行中'),
+      proj.owner ? h('span', null, uiText("负责人 {0}", proj.owner)) : null,
+      h('span', null, proj.status === 'archived' ? uiText('已归档')
+        : proj.pauseState === 'pausing' ? uiText('待暂停')
+        : proj.pauseState === 'paused' ? uiText('已暂停') : uiText('进行中')),
       projectRoleBadge(proj)),
     // 第三槽位 = 自动探查胶囊占位宿主（REQ-2026-1719 设计 §3.1：异步补齐，失败保持空 = 省略，标题行两槽位形态）
     titleExtra: capsuleHost,
@@ -503,7 +504,7 @@ Views.projectDetail = async function (id, tab, filter, viewKey, back) {
 
   // 项目上下文包 P1（设计 docs/design/2026-12-19-project-context-pack.md §2.6）：业务背景展示
   if (bizText) context.append(h('details', { class: 'biz-ctx', style: 'margin:6px 0' },
-    h('summary', { class: 'hint', style: 'cursor:pointer' }, '业务背景'),
+    h('summary', { class: 'hint', style: 'cursor:pointer' }, uiText('业务背景')),
     h('div', { class: 'hint', style: 'white-space:pre-wrap;word-break:break-word;margin-top:6px;max-height:200px;overflow:auto' }, bizText),
     editContext));
 
@@ -514,26 +515,23 @@ Views.projectDetail = async function (id, tab, filter, viewKey, back) {
   // 块内部结构、重建按钮、wikiGen 开关、3s 轮询重渲染逻辑逐字搬移
   const profileHost = h('div', null);
   context.append(profileHost);
-  profileJob.then(pr => { if (!staleFill('产线档案')) fillProfile(pr); });
+  profileJob.then(pr => { if (!staleFill(uiText('产线档案'))) fillProfile(pr); });
 
   function fillProfile(pr) {
     const profile = pr && pr.profile;
     const profSettings = (pr && pr.settings) || { wikiGen: false };
     if (!(profile && profile.exists)) return; // 拉取失败/无档案 → 宿主保持空 = 隐藏块（现状同语义）
     const st = profile.stats || {};
-    const profMeta = '仓库 ' + (st.repos || 0) + ' · 关键符号 ' + (st.keySymbols || 0) + ' · 接口 ' + (st.interfaces || 0)
-      + ' · 跨仓依赖边 ' + (st.crossRepoEdges || 0)
-      + (profile.wikiMaturity != null ? ' · wiki 成熟度 ' + Number(profile.wikiMaturity).toFixed(2) : ' · 无 wiki')
-      + (profile.wikiGenerated ? '（自动生成）' : '');
-    const llmLabel = profile.llmStatus === 'ok' ? 'LLM 富化'
-      : profile.llmStatus === 'failed' ? '规则骨架 · 富化失败'
-      : profile.llmStatus === 'skipped' ? '规则骨架 · 未配生成模型'
-      : '规则骨架';
+    const profMeta = uiText("仓库 {0} · 关键符号 {1} · 接口 {2} · 跨仓依赖边 {3}{4}{5}", (st.repos || 0), (st.keySymbols || 0), (st.interfaces || 0), (st.crossRepoEdges || 0), (profile.wikiMaturity != null ? uiText(" · wiki 成熟度 {0}", Number(profile.wikiMaturity).toFixed(2)) : uiText(' · 无 wiki')), (profile.wikiGenerated ? uiText('（自动生成）') : ''));
+    const llmLabel = profile.llmStatus === 'ok' ? uiText('LLM 富化')
+      : profile.llmStatus === 'failed' ? uiText('规则骨架 · 富化失败')
+      : profile.llmStatus === 'skipped' ? uiText('规则骨架 · 未配生成模型')
+      : uiText('规则骨架');
     const profBtn = canDevelopProject(proj) ? h('button', {
       class: 'btn sm', style: 'margin-top:6px',
       onclick: () => {
         API.rebuildProjectProfile(proj.id).then(() => {
-          toast('档案重建已开始（指纹未变时自动跳过）', 'green');
+          toast(uiText('档案重建已开始（指纹未变时自动跳过）'), 'green');
           const before = profile.generatedAt;
           let tries = 0;
           const timer = setInterval(() => {
@@ -542,14 +540,14 @@ Views.projectDetail = async function (id, tab, filter, viewKey, back) {
             API.getProjectProfile(proj.id).then(r => {
               if (r.profile && r.profile.generatedAt && r.profile.generatedAt !== before) {
                 clearInterval(timer);
-                toast('产线档案已更新', 'green');
+                toast(uiText('产线档案已更新'), 'green');
                 render();
               }
             }).catch(() => undefined);
           }, 3000);
-        }).catch(e => toast('重建失败：' + e.message, 'red'));
+        }).catch(e => toast(uiText("重建失败：{0}", e.message), 'red'));
       },
-    }, '重建档案') : null;
+    }, uiText('重建档案')) : null;
     const wikiGenCtl = canDevelopProject(proj) ? h('label', {
       class: 'hint', style: 'display:inline-flex;align-items:center;gap:6px;margin-top:6px;margin-left:10px;cursor:pointer',
     }, (() => {
@@ -557,15 +555,14 @@ Views.projectDetail = async function (id, tab, filter, viewKey, back) {
       cb.checked = !!profSettings.wikiGen;
       cb.addEventListener('change', () => {
         API.putProfileSettings(proj.id, { wikiGen: cb.checked })
-          .then(() => toast(cb.checked ? '已开启 wiki 自动生成（需已配生成模型，下次重建生效）' : '已关闭 wiki 自动生成', 'green'))
-          .catch(e => { cb.checked = !cb.checked; toast('设置失败：' + e.message, 'red'); });
+          .then(() => toast(cb.checked ? uiText('已开启 wiki 自动生成（需已配生成模型，下次重建生效）') : uiText('已关闭 wiki 自动生成'), 'green'))
+          .catch(e => { cb.checked = !cb.checked; toast(uiText("设置失败：{0}", e.message), 'red'); });
       });
       return cb;
-    })(), '缺 docs 时自动生成 wiki') : null;
+    })(), uiText('缺 docs 时自动生成 wiki')) : null;
     profileHost.replaceChildren(h('details', { class: 'biz-ctx', style: 'margin:6px 0' },
       h('summary', { class: 'hint', style: 'cursor:pointer' },
-        '产线档案 · ' + llmLabel
-        + (profile.generatedAt ? ' · 生成 ' + profile.generatedAt.slice(0, 16).replace('T', ' ') : '')),
+        uiText("产线档案 · {0}{1}", llmLabel, (profile.generatedAt ? uiText(" · 生成 {0}", profile.generatedAt.slice(0, 16).replace('T', ' ')) : ''))),
       h('div', { class: 'hint', style: 'margin-top:6px' }, profMeta),
       h('div', { class: 'hint', style: 'white-space:pre-wrap;word-break:break-word;margin-top:6px;max-height:260px;overflow:auto' }, profile.summary),
       h('div', null, profBtn, wikiGenCtl)));
@@ -604,7 +601,7 @@ Views.projectDetail = async function (id, tab, filter, viewKey, back) {
   context.append(tabs);
 
   // 原位回填（设计 §2.1.4/§2.1.5）：计数公式与现状逐字一致；失败降级现状语义（计数归 0，不弹 toast）
-  const fillCnt = (key, val) => { if (!staleFill('计数 ' + key)) cntSpans[key].textContent = String(val); };
+  const fillCnt = (key, val) => { if (!staleFill(uiText("计数 {0}", key))) cntSpans[key].textContent = String(val); };
   cloudJob.then(list => fillCnt('cloud', list ? list.length : 0));
   // Agent 团队 TAB 只展示已导入团队成员，计数与其保持一致（无团队 = 0）；去重 agentId 公式逐字承继
   teamsJob.then(tr => {
@@ -631,7 +628,7 @@ Views.projectDetail = async function (id, tab, filter, viewKey, back) {
   SnapshotHub.load(SnapshotHub.scopeKey(['disc-status', proj.id]),
     () => API.discoveryStatus(proj.id), { ttlMs: 10000 })
     .then(r => r.value).then(disc => {
-    if (staleFill('自动探查胶囊')) return;
+    if (staleFill(uiText('自动探查胶囊'))) return;
     const widget = discoveryToolbarWidget(disc, proj);
     capsuleHost.replaceChildren(widget.capsule);
     discPanelHost.replaceChildren(widget.panelHost);
@@ -691,11 +688,11 @@ Views.projectDetail = async function (id, tab, filter, viewKey, back) {
     else if (tab === 'audit') {
       body = typeof Views.projectAudit === 'function'
         ? await Views.projectAudit(proj)
-        : emptyState('操作审计模块未加载（views-audit-logs.js 缺失）');
+        : emptyState(uiText('操作审计模块未加载（views-audit-logs.js 缺失）'));
     }
     else body = await Views.pipeList(true);
   } catch (e) {
-    body = emptyState('加载失败：' + e.message);
+    body = emptyState(uiText("加载失败：{0}", e.message));
   }
   content.append(body);
   return wrap;

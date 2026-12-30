@@ -11,7 +11,7 @@ ROOT = HERE.parent
 
 
 def build():
-    files = ['index.html', 'backend/package.json', 'backend/package-lock.json']
+    files = ['index.html', 'backend/package.json', 'backend/package-lock.json', 'backend/presets/dev-team-1.0.0.zip']
     for folder in ['backend/dist', 'backend/postgres', 'assets', 'visual-lab']:
         for path in (ROOT / folder).rglob('*'):
             if path.is_symlink() or path.name.startswith('.') or path.suffix in {'.pem', '.key', '.env', '.dump'}:

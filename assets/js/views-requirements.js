@@ -14,23 +14,23 @@ const reqTeamSel = new Map();
 // 列表和看板共用工具栏顺序、团队选项与搜索区域，视图专有操作收在第二行。
 function reqToolbar({ board, wrap, projectId, searchInput, copyBtn, switchView,
   team, onTeam, reset, options, expanded = false }) {
-  const viewSeg = h('div', { class: 'seg', role: 'group', 'aria-label': '需求视图切换' },
-    ...['列表', '看板'].map((label, index) => {
+  const viewSeg = h('div', { class: 'seg', role: 'group', 'aria-label': uiText('需求视图切换') },
+    ...[uiText('列表'), uiText('看板')].map((label, index) => {
       const active = Boolean(index) === board;
       return h('button', { type: 'button', class: active ? 'on' : '', 'aria-pressed': String(active),
-        title: active ? label + '视图（当前）' : '切换到' + label + '视图',
+        title: active ? uiText("{0}视图（当前）", label) : uiText("切换到{0}视图", label),
         onclick: active ? null : switchView }, label);
     }));
-  const queueBtn = h('button', { class: 'btn', onclick: () => openQueueModal() }, icon('hd-queue', 16), '需求队列');
+  const queueBtn = h('button', { class: 'btn', onclick: () => openQueueModal() }, icon('hd-queue', 16), uiText('需求队列'));
   const prefs = h('div', { class: 'req-options', id: 'req-options', hidden: !expanded }, ...options);
   const prefsBtn = h('button', { class: 'btn ghost req-options-btn', type: 'button', 'aria-controls': 'req-options',
     'aria-expanded': String(!prefs.hidden), onclick: () => {
       prefs.hidden = !prefs.hidden;
       prefsBtn.setAttribute('aria-expanded', String(!prefs.hidden));
-    } }, icon('hd-filter', 16), '视图选项');
-  const teamResetBtn = h('button', { class: 'btn ghost', title: '重置全部筛选', 'aria-label': '重置全部筛选',
-    onclick: () => { team = teamSelect.value = ''; reset(); } }, '重置');
-  const TEAM_FIXED_OPTS = [{ value: '', label: '全部团队' }, { value: 'unassigned', label: '未分配团队' }];
+    } }, icon('hd-filter', 16), uiText('视图选项'));
+  const teamResetBtn = h('button', { class: 'btn ghost', title: uiText('重置全部筛选'), 'aria-label': uiText('重置全部筛选'),
+    onclick: () => { team = teamSelect.value = ''; reset(); } }, uiText('重置'));
+  const TEAM_FIXED_OPTS = [{ value: '', label: uiText('全部团队') }, { value: 'unassigned', label: uiText('未分配团队') }];
   const teamSelect = select({
     options: TEAM_FIXED_OPTS.slice(),
     value: team,
@@ -42,7 +42,7 @@ function reqToolbar({ board, wrap, projectId, searchInput, copyBtn, switchView,
       onTeam(value);
     },
   });
-  teamSelect.setAttribute('aria-label', '执行团队'); // select() 不消费 ariaLabel，构建后补（同 pageSizeSel 先例）
+  teamSelect.setAttribute('aria-label', uiText('执行团队')); // select() 不消费 ariaLabel，构建后补（同 pageSizeSel 先例）
   // 选项组装：固定两项 + 服务端历史团队名；已选团队若不在其中先补占位项，保证选中态不丢
   function teamOptionsWith(names) {
     const opts = TEAM_FIXED_OPTS.concat((names || []).map(n => ({ value: n, label: n })));
@@ -66,7 +66,7 @@ function reqToolbar({ board, wrap, projectId, searchInput, copyBtn, switchView,
       .then(r => r.value).then(res => {
         rebuildTeamOptions((res && res.teams) || []);
       }).catch(e => {
-        if (wrap.isConnected) toast('执行团队选项加载失败：' + (e && e.message || e), 'red');
+        if (wrap.isConnected) toast(uiText("执行团队选项加载失败：{0}", (e && e.message || e)), 'red');
       });
   }
   const toolbar = h('div', { class: 'toolbar req-list-toolbar' + (board ? ' kanban-toolbar' : '') },
@@ -138,7 +138,7 @@ function mapLocalReq(r) {
     createdAt: r.createdAt || null,
     completedAt: r.completedAt || null,
     repo: null, pipeline: null, project: r.projectName || null, projectId: r.projectId || null,
-    desc: r.description || '（暂无描述）',
+    desc: r.description || uiText('（暂无描述）'),
     accept: r.acceptance || '',
     // REQ-2026-1721（A，设计 §2.A.3/§2.A.6）：列表/看板瘦身标记 additive 透传（旧后端缺键防御回落 false）——
     // 编辑弹窗回落预填守卫（needsFullFetch）据此精确识别瘦身行；详情端点不返回该两键，自然回落 false
@@ -236,9 +236,9 @@ function fmtReqDuration(sentAt, completedAt) {
   const totalSec = Math.floor(diffMs / 1000);
   if (totalSec >= 3600) {
     const p = n => String(n).padStart(2, '0');
-    return Math.floor(totalSec / 3600) + '小时' + p(Math.floor(totalSec / 60) % 60) + '分' + p(totalSec % 60) + '秒';
+    return uiText("{0}小时{1}分{2}秒", Math.floor(totalSec / 3600), p(Math.floor(totalSec / 60) % 60), p(totalSec % 60));
   }
-  return Math.floor(totalSec / 60) + '分' + (totalSec % 60) + '秒';
+  return uiText("{0}分{1}秒", Math.floor(totalSec / 60), (totalSec % 60));
 }
 
 /** REQ-2026-1509：用量聚合——跨模型求和。total=Σ(totalTokens ?? inputTokens+outputTokens)；
@@ -279,7 +279,7 @@ function srcLabel(key) {
 function maskWsId(ws) {
   const s = String(ws || '');
   const body = s.startsWith('ws-') ? s.slice(3) : s;
-  if (body.length <= 7) return s || '未知';
+  if (body.length <= 7) return s || uiText('未知');
   return (s.startsWith('ws-') ? 'ws-' : '') + body.slice(0, 4) + '…' + body.slice(-3);
 }
 
@@ -296,7 +296,7 @@ function maskWsId(ws) {
     text/full/pending/empty 四既有字段组成与取值逐字不变（TSV 第 9 字段锁定）；单元格「排队」小字已删除（1570），
     TSV「（排队）」标记经 pending 保留。返回 { text, full, pending, empty, instance, name, ws } */
 function execCellText(r) {
-  const unknown = '团队（名称未知）';
+  const unknown = uiText('团队（名称未知）');
   // REQ-2026-1563（D1/D5）：ws 非空时行内追加「 · maskWsId(ws)」，full 承载完整 ws 供 title；
   // ws 后缀独立于名称兜底（名称未知但 ws 已知仍如实追加，不造数）；无 ws → text/full 与现状逐字一致
   const withWs = (name, ws) => ws ? name + ' · ' + maskWsId(ws) : name;
@@ -314,7 +314,7 @@ function execCellText(r) {
   }
   if (r.lastExecChannel === 'solo') {
     // REQ-2026-1570（④）：单兵 name 为第一行载体（= text 逐字不变）；instance/ws 恒 null 无第二行
-    const name = r.lastExecAgentName ? '单兵 · ' + r.lastExecAgentName : '单兵';
+    const name = r.lastExecAgentName ? uiText("单兵 · {0}", r.lastExecAgentName) : uiText('单兵');
     return { text: name, full: null, pending: false, empty: false, instance: null, name, ws: null };
   }
   if (r.queueStatus === 'sent' && r.lastExecChannel == null) {
@@ -330,7 +330,7 @@ function execCellText(r) {
     行序 = pageItems 显示序；字段内制表符/换行替换为空格，保证一行一条记录 */
 function reqPageTsv(items) {
   const clean = v => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ');
-  const lines = [['需求编号', '标题', 'Agent任务编号', '状态', '优先级', '负责人', '来源', '开始时间', '执行'].join('\t')];
+  const lines = [[uiText('需求编号'), uiText('标题'), uiText('Agent任务编号'), uiText('状态'), uiText('优先级'), uiText('负责人'), uiText('来源'), uiText('开始时间'), uiText('执行')].join('\t')];
   items.forEach(r => lines.push([
     r.id,                              // 需求编号（requirement.code）
     r.title,                           // 标题
@@ -342,7 +342,7 @@ function reqPageTsv(items) {
     fmtReqTime(r.sentAt),              // 开始时间 YYYY-MM-DD HH:mm:ss 本地时区（与表格一致；未下发显「—」，REQ-2026-1474）
     // REQ-2026-1548：第 9 字段「执行」——与单元格同口径（execCellText）；排队追加「（排队）」，
     // 无执行历史「—」（U+2014，TSV 既有空值口径同款）；既有 8 字段顺序语义不变
-    (() => { const ex = execCellText(r); return ex.empty ? '—' : ex.pending ? ex.text + '（排队）' : ex.text; })(),
+    (() => { const ex = execCellText(r); return ex.empty ? '—' : ex.pending ? uiText("{0}（排队）", ex.text) : ex.text; })(),
   ].map(clean).join('\t')));
   return lines.join('\n');
 }
@@ -368,13 +368,13 @@ function taskMiniBadge(r, prefix) {
   const st = r.taskStatus || 'none';
   const m = TASK_BADGE_META[st] || { label: st, tone: 'gray' };
   let title;
-  if (r.taskStatusRaw) title = '团队任务：' + (TEAM_TASK_RAW_LABEL[r.taskStatusRaw] || r.taskStatusRaw);
-  else if (st === 'queued') title = '已入队，等待派发';
-  else if (st === 'none') title = '未下发Agent任务';
+  if (r.taskStatusRaw) title = uiText("团队任务：{0}", (TEAM_TASK_RAW_LABEL[r.taskStatusRaw] || r.taskStatusRaw));
+  else if (st === 'queued') title = uiText('已入队，等待派发');
+  else if (st === 'none') title = uiText('未下发Agent任务');
   // REQ-2026-1569（additive）：多轮待确认专属提示（管理入口在需求详情；既有分支逐字不变）
   // REQ-2026-1654（AC6）：提示指向恢复后的真实入口（与详情面板按钮逐字一致）；徽标 label/tone 不变
-  else if (st === 'round_done') title = '本轮已完成，等待人工确认：详情页可「确认需求完成」或「继续修改」';
-  else title = '最新任务：' + m.label;
+  else if (st === 'round_done') title = uiText('本轮已完成，等待人工确认：详情页可「确认需求完成」或「继续修改」');
+  else title = uiText("最新任务：{0}", m.label);
   return miniBadge((prefix || '') + m.label, m.tone, { title });
 }
 
@@ -392,8 +392,8 @@ function reviewMiniBadge(r, prefix) {
     ? openReviewDrawer(r, r.reviewId, false, { hideTrigger: true })
     : openRequirementReviewHistory(r, { hideTrigger: true }));
   const el = miniBadge((prefix || '') + m.label, m.tone, {
-    role: 'button', tabindex: '0', title: '查看复盘报告', style: 'cursor:pointer',
-    'aria-label': '查看 ' + r.id + ' 的复盘报告',
+    role: 'button', tabindex: '0', title: uiText('查看复盘报告'), style: 'cursor:pointer',
+    'aria-label': uiText("查看 {0} 的复盘报告", r.id),
     onclick: open,
     onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } },
   });
@@ -436,8 +436,8 @@ function reqListInteractParts(L) {
   function canPick(r) { return !!(r.localId && r.status === 'review'); }
 
   function pickDisabledReason(r) {
-    if (!r.localId) return '该需求尚未入库，无法发送';
-    return '仅「待评审」状态可勾选发送（当前：' + formatReqStatus(r.status).label + '）';
+    if (!r.localId) return uiText('该需求尚未入库，无法发送');
+    return uiText("仅「待评审」状态可勾选发送（当前：{0}）", formatReqStatus(r.status).label);
   }
 
   function pruneSelection() {
@@ -459,12 +459,12 @@ function reqListInteractParts(L) {
     L.headCb.disabled = L.batchSending || n === 0;
     L.headCb.checked = L.headWasAll;
     L.headCb.indeterminate = L.headWasPartial;
-    L.headCb.title = n === 0 ? '当前页无可勾选需求' : '全选 / 取消全选当前页的可勾选需求';
+    L.headCb.title = n === 0 ? uiText('当前页无可勾选需求') : uiText('全选 / 取消全选当前页的可勾选需求');
   }
 
   function updateBatchBar() {
     if (!L.batchBar) return;
-    L.batchCountSpan.textContent = '已选 ' + L.selected.size + ' 条';
+    L.batchCountSpan.textContent = uiText("已选 {0} 条", L.selected.size);
     L.batchBar.style.display = L.selected.size ? 'flex' : 'none';
     // REQ-2026-1623：同步「复制已选编号和标题」按钮——本页选中交集（L.pageItems 显示序 ∩ L.selected）为 0
     // （未勾选 / 已选行全在它页）或批量发送中禁用，title 按态说明原因（沿用 REQ-2026-1443 L.copyBtn 禁用+title 先例）；
@@ -472,10 +472,10 @@ function reqListInteractParts(L) {
     if (L.batchCopyBtn) {
       const pageSelCount = L.pageItems.filter(r => L.selected.has(r.localId)).length;
       L.batchCopyBtn.disabled = L.batchSending || pageSelCount === 0;
-      L.batchCopyBtn.title = L.batchSending ? '批量发送中，暂不可复制'
-        : pageSelCount > 0 ? '复制本页已选需求的编号和标题（每条一行，按当前页显示顺序）'
-        : L.selected.size ? '已选需求均在其它页，当前页没有已选需求'
-        : '未勾选需求，无可复制内容';
+      L.batchCopyBtn.title = L.batchSending ? uiText('批量发送中，暂不可复制')
+        : pageSelCount > 0 ? uiText('复制本页已选需求的编号和标题（每条一行，按当前页显示顺序）')
+        : L.selected.size ? uiText('已选需求均在其它页，当前页没有已选需求')
+        : uiText('未勾选需求，无可复制内容');
     }
   }
 
@@ -498,10 +498,10 @@ function reqListInteractParts(L) {
     // 表格只读分页结果。即使后台全量缓存成功，也不能把分页失败渲染成零条。
     if (L.pageError) {
       L.copyBtn.disabled = true;
-      L.copyBtn.title = '列表加载失败，暂时无法复制';
+      L.copyBtn.title = uiText('列表加载失败，暂时无法复制');
       L.tbodyHost.replaceChildren(h('div', { class: 'empty', role: 'alert' },
-        h('div', null, '需求列表加载失败。' + L.pageError),
-        h('button', { class: 'btn', onclick: () => L.loadPage() }, '重试')));
+        h('div', null, uiText("需求列表加载失败。{0}", L.pageError)),
+        h('button', { class: 'btn', onclick: () => L.loadPage() }, uiText('重试'))));
       return;
     }
     // REQ-2026-1036（设计 §4.2）：状态/关键词过滤已下推服务端，直接渲染当前页 L.pageItems（删除原本地过滤）
@@ -515,7 +515,7 @@ function reqListInteractParts(L) {
     // 表头全选作用域 = 当前页可勾选行（设计 §4.5 锁定语义变化）；禁用行永远不被全选触碰
     L.visiblePickable = rows.filter(canPick);
     L.rowCbs = new Map();
-    L.headCb = h('input', { type: 'checkbox', 'aria-label': '全选当前页的可勾选需求',
+    L.headCb = h('input', { type: 'checkbox', 'aria-label': uiText('全选当前页的可勾选需求'),
       style: 'width:15px;height:15px;margin:0;vertical-align:middle;accent-color:var(--cyan)' });
     syncHeadCb();
     L.headCb.addEventListener('change', () => {
@@ -547,16 +547,16 @@ function reqListInteractParts(L) {
     if (L.tableMode) {
       L.tableMode.hidden = !!pvCols;
       L.tableMode.setAttribute('aria-pressed', String(!!L.fullTable));
-      L.tableMode.textContent = brief ? '显示完整列' : '显示精简列';
+      L.tableMode.textContent = brief ? uiText('显示完整列') : uiText('显示精简列');
     }
     const briefCols = [
       ...(L.canDevelop ? [{ label: L.headCb, w: '36px', cls: 'req-col-pick' }] : []),
-      { label: h('div', { class: 'row' }, pvHead('需求', 'title'), pvHead('编号', 'id')), cls: 'req-col-title' },
-      { label: pvHead('负责人', 'owner'), w: '10%', cls: 'req-col-owner' },
-      { label: pvHead('状态', 'status'), w: '12%', cls: 'req-col-status' },
-      { label: '执行', w: '14%', cls: 'req-col-exec' },
-      { label: pvHead('来源', 'source'), w: '13%', cls: 'req-col-source' },
-      { label: '操作', w: L.canDevelop ? '162px' : '62px', cls: 'req-col-actions' },
+      { label: h('div', { class: 'row' }, pvHead(uiText('需求'), 'title'), pvHead(uiText('编号'), 'id')), cls: 'req-col-title' },
+      { label: pvHead(uiText('负责人'), 'owner'), w: '10%', cls: 'req-col-owner' },
+      { label: pvHead(uiText('状态'), 'status'), w: '12%', cls: 'req-col-status' },
+      { label: uiText('执行'), w: '14%', cls: 'req-col-exec' },
+      { label: pvHead(uiText('来源'), 'source'), w: '13%', cls: 'req-col-source' },
+      { label: uiText('操作'), w: L.canDevelop ? '162px' : '62px', cls: 'req-col-actions' },
     ];
 
     // ===== REQ-2026-1682（P6）end =====
@@ -578,22 +578,22 @@ function reqListInteractParts(L) {
           ...(L.canDevelop ? [{ label: L.headCb, w: '36px', cls: 'req-col-pick' }] : []),
           // REQ-2026-1486：第 2 列「需求 / Agent任务」合并两行（220px = copyChip 188px + td padding 32px，沿用 1443 先例）
           // REQ-2026-1682（P6）：6 个可排序列注入排序头（文本 ▲/▼ 指示符，不新增图标）；勾选/执行/操作列不可排序
-          { label: pvHead('需求 / Agent任务', 'id'), w: '220px', cls: 'mono req-col-id' },
-          { label: pvHead('负责人', 'owner'), w: '90px', cls: 'req-col-owner' },
-          { label: pvHead('标题', 'title'), cls: 'req-col-title' },
+          { label: pvHead(uiText('需求 / Agent任务'), 'id'), w: '220px', cls: 'mono req-col-id' },
+          { label: pvHead(uiText('负责人'), 'owner'), w: '90px', cls: 'req-col-owner' },
+          { label: pvHead(uiText('标题'), 'title'), cls: 'req-col-title' },
           // 状态列 150px 沿用 1447：三行竖排前缀胶囊（最宽「复盘 复盘失败」≈89px ≤ 内容宽 118px）
-          { label: pvHead('状态', 'status'), w: '150px', cls: 'req-col-status' },
-          { label: pvHead('来源', 'source'), w: '110px', cls: 'req-col-source' },
+          { label: pvHead(uiText('状态'), 'status'), w: '150px', cls: 'req-col-status' },
+          { label: pvHead(uiText('来源'), 'source'), w: '110px', cls: 'req-col-source' },
           // REQ-2026-1548（设计 §4.1）：「执行」列置「来源」与「始 / 终 / 耗时间」之间；只读展示、全角色可见（不加 L.canDevelop 门禁）
           // REQ-2026-1570（设计 §1.6）：两行布局（第一行团队名全文折行 + 第二行实例/脱敏 ws 小字），
           // 列宽 120→200px = 内容宽 168px + td padding 32px（第二行典型「实例 <name> · 脱敏ws」@11px 可单行容纳，更长自然折行）
-          { label: '执行', w: '200px', cls: 'req-col-exec' },
+          { label: uiText('执行'), w: '200px', cls: 'req-col-exec' },
           // REQ-2026-1486：始/终/耗一列三行（短格式 14 字符 mono 12.5px + 前缀 ≈122px ≤ 内容宽 128px）
-          { label: pvHead('执行时间与用量', 'time'), w: '160px', cls: 'req-col-time' },
+          { label: pvHead(uiText('执行时间与用量'), 'time'), w: '160px', cls: 'req-col-time' },
           // REQ-2026-1486：表头由空字符串改「操作」；REQ-2026-1501 新增「修改」后
           // REQ-2026-1594 复核：280px = 发送需求队列≈119px + gap6 + 修改≈69px + gap6 + 垃圾桶≈38px + td padding32 = 270px，
           // 向上取整 280px 留余量（按钮宽 = 文字 + icon16 + gap6 + padding20 + border2，.btn.sm @12.5px；设计 §1.2）
-          { label: '操作', w: '280px', cls: 'req-col-actions' },
+          { label: uiText('操作'), w: '280px', cls: 'req-col-actions' },
         // REQ-2026-1682（P6）：可见列同式过滤（cols 与 cells 共用 pvKeep 索引集，防错位；null=全量时全集保留）
         ].filter((c, i) => pvKeep.has(i)),
         rows,
@@ -606,8 +606,8 @@ function reqListInteractParts(L) {
           if (L.canDevelop) {
             const pickable = canPick(r);
             const cb = h('input', { type: 'checkbox',
-              title: pickable ? '勾选后可批量下发Agent' : pickDisabledReason(r),
-              'aria-label': pickable ? '勾选需求 ' + r.id : pickDisabledReason(r),
+              title: pickable ? uiText('勾选后可批量下发Agent') : pickDisabledReason(r),
+              'aria-label': pickable ? uiText("勾选需求 {0}", r.id) : pickDisabledReason(r),
               style: 'width:15px;height:15px;margin:0;vertical-align:middle;accent-color:var(--cyan)' });
             cb.checked = L.selected.has(r.localId);
             cb.disabled = !pickable || L.batchSending;
@@ -644,9 +644,9 @@ function reqListInteractParts(L) {
             // 「需求 <状态>」「任务 <任务状态>」「复盘 <复盘状态>」；色调沿用既有 meta 映射，
             // 复盘胶囊点击/Enter/Space 打开历史复盘抽屉（交互语义不变）
             h('div', { style: 'display:flex;flex-direction:column;gap:4px;align-items:flex-start' },
-              miniBadge('需求 ' + formatReqStatus(r.status).label, formatReqStatus(r.status).tone),
-              taskMiniBadge(r, '任务 '),
-              reviewMiniBadge(r, '复盘 ')),
+              miniBadge(uiText("需求 {0}", formatReqStatus(r.status).label), formatReqStatus(r.status).tone),
+              taskMiniBadge(r, uiText('任务 ')),
+              reviewMiniBadge(r, uiText('复盘 '))),
             srcTag(r.source),
             // REQ-2026-1548（设计 §4.2）：「执行」列单元格——口径见 execCellText（P1 排队=入队绑定团队；
             // P2 团队=实际执行团队；P3 单兵=「单兵 · 执行人名」；P4 sent 无历史防御回落队列团队；
@@ -659,7 +659,7 @@ function reqListInteractParts(L) {
               const ex = execCellText(r);
               if (ex.empty) return h('span', { class: 'dim' }, '–');
               // 第二行组成：实例+ws 均有「实例 <name> · maskWsId(ws)」；仅实例「实例 <name>」；仅 ws 脱敏值；均缺无第二行
-              const sub = [ex.instance ? '实例 ' + ex.instance : null, ex.ws ? maskWsId(ex.ws) : null]
+              const sub = [ex.instance ? uiText("实例 {0}", ex.instance) : null, ex.ws ? maskWsId(ex.ws) : null]
                 .filter(Boolean).join(' · ');
               return h('div', { style: 'display:flex;flex-direction:column;gap:2px', title: ex.full || ex.text },
                 h('span', { style: 'white-space:normal;overflow-wrap:anywhere' }, ex.name),
@@ -668,17 +668,17 @@ function reqListInteractParts(L) {
             // REQ-2026-1486（设计 §2.3）：始/终/耗一列三行——始=sentAt、终=completedAt（口径不变，
             // REQ-2026-1474/1442），短格式 MM-DD HH:mm:ss；耗=终−始前端派生「N分N秒」蓝色，缺失/负值「–」
             h('div', { style: 'display:flex;flex-direction:column;gap:4px' },
-              timeRow('始', fmtReqTimeShort(r.sentAt)),
-              timeRow('终', r.completedAt ? fmtReqTimeShort(r.completedAt) : '–'),
-              timeRow('耗', fmtReqDuration(r.sentAt, r.completedAt), true),
+              timeRow(uiText('始'), fmtReqTimeShort(r.sentAt)),
+              timeRow(uiText('终'), r.completedAt ? fmtReqTimeShort(r.completedAt) : '–'),
+              timeRow(uiText('耗'), fmtReqDuration(r.sentAt, r.completedAt), true),
               // REQ-2026-1509 展示 / REQ-2026-1546 口径：token 消耗第四行——最近一次执行 Σ totalTokens（与 lastExecTaskId 同源）；
               // 团队链路用量由收敛后延迟补采（xtrace SLS）填充，单兵链路 AG-UI RUN_FINISHED 采集，均尽力而为；
               // 无数据「—」（U+2014，对齐单兵 taskResultBlock tokens 占位口径）+ title 中文口径说明，不造数；
               // 既有始/终/耗三行逐字不变（「–」U+2013 口径保留）；八列定义/1240px 保底宽/TSV 8 字段锁定不变
               timeRow('tokens', tokenSum ? String(tokenSum.total) : '—', false,
                 tokenSum
-                  ? '最近一次执行 token 消耗（输入+输出，含缓存命中部分）；非多次执行累计'
-                  : '暂无用量数据：该执行未采集到 token 用量（采集尽力而为，失败或超出日志可查窗口时不造数）；单兵执行无用量记录时同样显 —')),
+                  ? uiText('最近一次执行 token 消耗（输入+输出，含缓存命中部分）；非多次执行累计')
+                  : uiText('暂无用量数据：该执行未采集到 token 用量（采集尽力而为，失败或超出日志可查窗口时不造数）；单兵执行无用量记录时同样显 —'))),
             // REQ-2026-1486（设计 §2.4）：操作列——待评审行=「发送需求队列」描边按钮+垃圾桶图标删除；
             // REQ-2026-1501（设计 §1.2）：发送与垃圾桶之间新增纯文字「修改」（btn sm ghost）——
             // 共享可编辑性判定 reqEditLock（data.js）：锁定行禁用 + title 悬浮中文原因（不隐藏）；
@@ -687,8 +687,8 @@ function reqListInteractParts(L) {
             h('span', { style: 'display:inline-flex;gap:6px;white-space:nowrap;align-items:center',
               onclick: e => e.stopPropagation(), onkeydown: e => e.stopPropagation() },
               L.canDevelop && (r.localId && r.status === 'review')
-                ? h('button', { class: 'btn sm', 'aria-label': '将 ' + r.id + ' 加入需求队列', onclick: e => { e.stopPropagation(); sendReqToAgent(r, e.currentTarget); } },
-                  icon('hd-dispatch', 16), brief ? '入队' : '发送需求队列')
+                ? h('button', { class: 'btn sm', 'aria-label': uiText("将 {0} 加入需求队列", r.id), onclick: e => { e.stopPropagation(); sendReqToAgent(r, e.currentTarget); } },
+                  icon('hd-dispatch', 16), brief ? uiText('入队') : uiText('发送需求队列'))
                 : null,
               L.canDevelop && r.localId
                 ? (() => { const lk = reqEditLock(r); return h('span', {
@@ -697,18 +697,18 @@ function reqListInteractParts(L) {
                     style: 'display:inline-flex', title: lk.editable ? null : lk.reason,
                   }, h('button', {
                     class: 'btn sm ghost', disabled: lk.editable ? null : true,
-                    title: lk.editable ? '修改需求字段' : lk.reason,
-                    'aria-label': lk.editable ? '修改需求 ' + r.id : lk.reason,
+                    title: lk.editable ? uiText('修改需求字段') : lk.reason,
+                    'aria-label': lk.editable ? uiText("修改需求 {0}", r.id) : lk.reason,
                     onclick: e => { e.stopPropagation(); if (lk.editable) openEditReqModal(r, null); },
-                  }, icon('hd-edit', 16), brief ? null : '修改')); })()
+                  }, icon('hd-edit', 16), brief ? null : uiText('修改'))); })()
                 : null,
               L.canDevelop && r.localId
-                ? h('button', { class: 'btn sm ghost danger', title: '删除需求 ' + r.id, 'aria-label': '删除需求 ' + r.id,
+                ? h('button', { class: 'btn sm ghost danger', title: uiText("删除需求 {0}", r.id), 'aria-label': uiText("删除需求 {0}", r.id),
                     onclick: e => { e.stopPropagation(); deleteReq(r, () => L.afterRowDelete(r)); } }, icon('hd-trash', 16))
                 : null,
               // 未入库行（无 localId，防御态）：仅占位符「–」，无按钮
               r.localId ? null : h('span', { class: 'dim', style: 'font-size:12px' }, '–'),
-              !L.canDevelop && r.localId ? h('span', { style: 'font-size:12px;color:var(--ink2)' }, '只读') : null),
+              !L.canDevelop && r.localId ? h('span', { style: 'font-size:12px;color:var(--ink2)' }, uiText('只读')) : null),
           ];
           // REQ-2026-1682（P6）：cells 与 cols 同式过滤（同一 pvKeep 索引集）；全量时逐字不变
           if (brief) {
@@ -740,7 +740,7 @@ function reqListInteractParts(L) {
           });
           navigate(reqDetailPath(r));
         },
-        empty: '没有符合条件的需求',
+        empty: uiText('没有符合条件的需求'),
       })))] }));
     // REQ-2026-1682（P8）：个人视图激活且分页通道 total=0 → 空态追加「重置」入口（复用既有重置路径 P12；
     // 已保存的自定义视图与偏好文档绝不删除——重置只清会话筛选，不 PUT）；默认视图空态文案与行为逐字不变
@@ -749,24 +749,24 @@ function reqListInteractParts(L) {
       if (pvEmpty && !pvEmpty.querySelector('[data-req-personal-reset]')) {
         pvEmpty.append(h('button', {
           class: 'btn', 'data-req-personal-reset': '1', style: 'margin-top:10px',
-          title: '清空视图筛选，回到全部需求第 1 页',
+          title: uiText('清空视图筛选，回到全部需求第 1 页'),
           onclick: () => L.teamResetBtn.click(),
-        }, '重置'));
+        }, uiText('重置')));
       }
     }
     updateBatchBar(); // 重绘后同步批量条（修剪选择集后计数可能变化）
     // REQ-2026-1443：当前页 0 行禁用复制（含初始双通道失败/无项目/搜索筛选无结果），title 同步说明原因
     L.copyBtn.disabled = rows.length === 0;
     L.copyBtn.title = rows.length
-      ? '复制当前页需求信息（含表头，可直接粘贴到 Excel）'
-      : '当前页没有需求，无法复制';
+      ? uiText('复制当前页需求信息（含表头，可直接粘贴到 Excel）')
+      : uiText('当前页没有需求，无法复制');
   }
 
   async function batchSendReqs() {
     if (L.batchSending) return;
-    if (!L.projectId) { toast('请先选择产线', 'amber'); return; }
+    if (!L.projectId) { toast(uiText('请先选择产线'), 'amber'); return; }
     if (!L.selected.size) return;
-    if (L.selected.size > 50) { toast('单次最多批量下发 50 条，请减少勾选（当前已选 ' + L.selected.size + ' 条）', 'amber'); return; }
+    if (L.selected.size > 50) { toast(uiText("单次最多批量下发 50 条，请减少勾选（当前已选 {0} 条）", L.selected.size), 'amber'); return; }
     // 快照有序列表（插入序 = 勾选顺序），发送过程只读快照，不受途中选择集变化影响；
     // REQ-2026-1036（设计 §4.5）：经 L.rowCache 解析选中行（分页/全量响应逐行 upsert，>100 条项目的跨页选中行同样可解析）
     const picks = [...L.selected].map(id => L.rowCache.get(id)).filter(Boolean);
@@ -794,11 +794,11 @@ function reqListInteractParts(L) {
     // 单次提交无逐条进度：按钮展示提交中态（完成后 restoreSendBtn 恢复）
     L.batchSendBtn.disabled = true;
     L.batchSendBtn.innerHTML = '';
-    L.batchSendBtn.append(spinner(), ' 提交中…');
+    L.batchSendBtn.append(spinner(), uiText(' 提交中…'));
     const restoreSendBtn = () => {
       L.batchSendBtn.disabled = false;
       L.batchSendBtn.innerHTML = '';
-      L.batchSendBtn.append(icon('hd-dispatch', 16), '批量下发Agent');
+      L.batchSendBtn.append(icon('hd-dispatch', 16), uiText('批量下发Agent'));
       L.batchClearBtn.disabled = false;
       // REQ-2026-1623：恢复复制按钮（同 L.batchClearBtn 先例）；各恢复位点紧随的 refreshCheckStates
       // 会经 updateBatchBar 按最新本页交集重算禁用态（清空选择/交集为 0 时仍保持禁用）
@@ -831,14 +831,14 @@ function reqListInteractParts(L) {
         restoreSendBtn();
         refreshCheckStates();
         syncSendingDisabled(); // 恢复分页条/状态段/搜索输入
-        toast('批量下发失败：' + e.message, 'red');
+        toast(uiText("批量下发失败：{0}", e.message), 'red');
         return;
       }
     }
     // 完成后刷新列表与队列状态：L.reloadReqs 原位重绘（筛选/关键词保留）；
     // 刷新失败不阻断聚合弹框，结果以服务端批次结果为准；队列弹框打开即拉最新（既有 10s 轮询）
     L.batchSending = false;
-    try { await L.reloadReqs(); } catch (e) { toast('刷新列表失败：' + e.message, 'red'); }
+    try { await L.reloadReqs(); } catch (e) { toast(uiText("刷新列表失败：{0}", e.message), 'red'); }
     L.selected.clear();
     restoreSendBtn();
     refreshCheckStates(); // 清空选择 → 隐藏批量条
@@ -858,11 +858,11 @@ function reqListInteractParts(L) {
     const covered = new Set();
     const KINDS = { sent: 'sent', queued: 'queued', queueFailed: 'queueFailed', duplicate: 'duplicate', failure: 'failure', failed: 'failure' };
     const DEFAULT_DETAIL = {
-      sent: '已入队并发送至团队 TL',
-      queued: '已入队',
-      queueFailed: '已入队，但队首发送失败',
-      duplicate: '已在需求队列（幂等去重，未产生重复条目）',
-      failure: '下发失败',
+      sent: uiText('已入队并发送至团队 TL'),
+      queued: uiText('已入队'),
+      queueFailed: uiText('已入队，但队首发送失败'),
+      duplicate: uiText('已在需求队列（幂等去重，未产生重复条目）'),
+      failure: uiText('下发失败'),
     };
     const out = [];
     rows.forEach(x => {
@@ -875,13 +875,13 @@ function reqListInteractParts(L) {
       let detail = x.detail || x.error || DEFAULT_DETAIL[kind];
       // 位次子句仅 pending 且 pendingRank 有效时渲染（REQ-2026-1589/1444 口径延续）
       if (kind === 'queued' && x.entry && x.entry.status === 'pending' && x.entry.pendingRank) {
-        detail = '已入队（排队第 ' + x.entry.pendingRank + ' 位）';
+        detail = uiText("已入队（排队第 {0} 位）", x.entry.pendingRank);
       }
       out.push({ req: r, kind, detail });
     });
     picks.forEach(r => {
       if (!covered.has(String(r.localId))) {
-        out.push({ req: r, kind: 'failure', detail: '服务端未返回该条目结果，请在队列中核查后重试' });
+        out.push({ req: r, kind: 'failure', detail: uiText('服务端未返回该条目结果，请在队列中核查后重试') });
       }
     });
     return out;
@@ -894,17 +894,17 @@ function reqListInteractParts(L) {
     const failK = results.filter(x => x.kind === 'failure').length;
     const hasBlock = results.some(x => x.kind === 'queueFailed' || x.kind === 'failure');
     const badgeOf = {
-      sent: ['已发送', 'green'], queued: ['已入队', 'green'],
-      queueFailed: ['入队成功·发送失败', 'amber'], duplicate: ['已在队列', 'amber'], failure: ['失败', 'red'],
+      sent: [uiText('已发送'), 'green'], queued: [uiText('已入队'), 'green'],
+      queueFailed: [uiText('入队成功·发送失败'), 'amber'], duplicate: [uiText('已在队列'), 'amber'], failure: [uiText('失败'), 'red'],
     };
     modal({
-      title: '批量下发结果', width: 560,
+      title: uiText('批量下发结果'), width: 560,
       body: [
         h('div', { style: 'font-size:13.5px;font-weight:600' },
-          '成功 ' + okN + ' 条 · 已在队列 ' + dupM + ' 条 · 失败 ' + failK + ' 条'),
+          uiText("成功 {0} 条 · 已在队列 {1} 条 · 失败 {2} 条", okN, dupM, failK)),
         hasBlock
           ? h('div', { class: 'hint', style: 'margin-top:8px;line-height:1.7;font-size:12.5px' },
-            '队首失败会阻塞队列，可在「查看实时需求队列」中查看原因并重试/移除。')
+            uiText('队首失败会阻塞队列，可在「查看实时需求队列」中查看原因并重试/移除。'))
           : null,
         h('div', { style: 'margin-top:10px;display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto' },
           results.map(x => h('div', null,
@@ -915,9 +915,9 @@ function reqListInteractParts(L) {
             h('div', { class: 'dim', style: 'margin-top:2px;font-size:12px;line-height:1.6;word-break:break-all' }, x.detail)))),
       ],
       footer: [
-        h('button', { class: 'btn', onclick: () => closeAllModals() }, '关闭'),
+        h('button', { class: 'btn', onclick: () => closeAllModals() }, uiText('关闭')),
         h('button', { class: 'btn primary', onclick: () => { closeAllModals(); openQueueModal(); } },
-          icon('hd-queue', 16), '查看实时需求队列'),
+          icon('hd-queue', 16), uiText('查看实时需求队列')),
       ],
     });
   }
@@ -936,25 +936,25 @@ function reqListInteractParts(L) {
 
   /* 原因码中文 label（设计 §3.4 冻结表；服务端 reasons[] label 优先，本表为 FE 降级/兜底口径，两者逐字一致） */
   const PRECHECK_REASON_LABELS = {
-    STATUS_NOT_REVIEW: '状态不可下发', ALREADY_QUEUED: '已在需求队列',
-    TEAM_NOT_IMPORTED: '目标团队未导入', NO_TEAM_BINDING: '项目未绑定团队',
-    REQ_NOT_FOUND: '需求不存在', REQ_NOT_IN_PROJECT: '需求不属于本产线',
-    CAPACITY_FULL: '并行容量已满', PROJECT_PAUSED: '产线暂停中',
-    DEPS_UNSATISFIED: '已知依赖未满足', CHECK_ERROR: '检查失败',
-    PRECHECK_TIMEOUT: '预检超时', PRECHECK_UNAVAILABLE: '预检不可用',
+    STATUS_NOT_REVIEW: uiText('状态不可下发'), ALREADY_QUEUED: uiText('已在需求队列'),
+    TEAM_NOT_IMPORTED: uiText('目标团队未导入'), NO_TEAM_BINDING: uiText('项目未绑定团队'),
+    REQ_NOT_FOUND: uiText('需求不存在'), REQ_NOT_IN_PROJECT: uiText('需求不属于本产线'),
+    CAPACITY_FULL: uiText('并行容量已满'), PROJECT_PAUSED: uiText('产线暂停中'),
+    DEPS_UNSATISFIED: uiText('已知依赖未满足'), CHECK_ERROR: uiText('检查失败'),
+    PRECHECK_TIMEOUT: uiText('预检超时'), PRECHECK_UNAVAILABLE: uiText('预检不可用'),
   };
   /* 信息码（notes[]，不参与分类与原因聚合，设计 §3.4） */
   const PRECHECK_NOTE_LABELS = {
-    DEP_ANALYSIS_ON_ENQUEUE: '入队后将自动分析依赖，若存在未满足依赖将排队等待',
-    FIRST_TEAM_FALLBACK: '未指定团队，将回落项目首团队',
-    CANCELLED_REUSE: '存在已取消历史队列行，将复用该行重新入队',
+    DEP_ANALYSIS_ON_ENQUEUE: uiText('入队后将自动分析依赖，若存在未满足依赖将排队等待'),
+    FIRST_TEAM_FALLBACK: uiText('未指定团队，将回落项目首团队'),
+    CANCELLED_REUSE: uiText('存在已取消历史队列行，将复用该行重新入队'),
   };
   /* 四类分组（顺序/中文 label/色调；计数之和=已勾选条数，AC1） */
   const PRECHECK_CLASS_META = [
-    ['submit-ready', '可提交', 'green', '入队将成功，且按当前快照预期可立即派发（预测非承诺，提交时服务端逐条复核）'],
-    ['queueable', '可排队', 'blue', '入队将成功，但预期排队等待（容量满/产线暂停/已知未满足强依赖）'],
-    ['blocked', '不可提交', 'red', '入队将被服务端拒绝（状态/重复/团队/归属）'],
-    ['unknown', '信息不足', 'amber', '预检未能完成该条判定（单条读取异常或整批超时/不可用降级）'],
+    ['submit-ready', uiText('可提交'), 'green', uiText('入队将成功，且按当前快照预期可立即派发（预测非承诺，提交时服务端逐条复核）')],
+    ['queueable', uiText('可排队'), 'blue', uiText('入队将成功，但预期排队等待（容量满/产线暂停/已知未满足强依赖）')],
+    ['blocked', uiText('不可提交'), 'red', uiText('入队将被服务端拒绝（状态/重复/团队/归属）')],
+    ['unknown', uiText('信息不足'), 'amber', uiText('预检未能完成该条判定（单条读取异常或整批超时/不可用降级）')],
   ];
 
   /** 回退开关（默认开）：localStorage '0'=关，缺省/其它=开；存储不可用回落默认开（设计 §4.7） */
@@ -981,43 +981,43 @@ function reqListInteractParts(L) {
     let handle = null;
 
     // —— DOM（一次构建，原位更新） ——
-    const teamSel = select({ options: [{ value: '', label: '缺省（首团队）' }], value: '', onChange: v => changeTeam(v) });
-    teamSel.setAttribute('aria-label', '预检目标团队');
+    const teamSel = select({ options: [{ value: '', label: uiText('缺省（首团队）') }], value: '', onChange: v => changeTeam(v) });
+    teamSel.setAttribute('aria-label', uiText('预检目标团队'));
     const snapAbsSpan = h('span', { class: 'num', style: 'font-size:12.5px' }, '—');
     const snapRelSpan = h('span', { class: 'dim', style: 'font-size:12px' }, '');
-    const expiredBadge = h('span', { class: 'bdg t-amber', style: 'display:none;font-size:11px;height:18px;padding:0 6px' }, '快照已过期');
-    const checkingHint = h('span', { style: 'display:none;align-items:center;gap:6px;color:var(--ink2);font-size:12.5px' }, spinner(), '检查中…');
-    const classViewBtn = h('button', { class: 'on', type: 'button', 'aria-pressed': 'true', onclick: () => setViewMode('class') }, '按四类分组');
-    const reasonViewBtn = h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => setViewMode('reason') }, '按原因聚合');
-    const viewSeg = h('div', { class: 'seg', role: 'group', 'aria-label': '预检视图切换' }, classViewBtn, reasonViewBtn);
+    const expiredBadge = h('span', { class: 'bdg t-amber', style: 'display:none;font-size:11px;height:18px;padding:0 6px' }, uiText('快照已过期'));
+    const checkingHint = h('span', { style: 'display:none;align-items:center;gap:6px;color:var(--ink2);font-size:12.5px' }, spinner(), uiText('检查中…'));
+    const classViewBtn = h('button', { class: 'on', type: 'button', 'aria-pressed': 'true', onclick: () => setViewMode('class') }, uiText('按四类分组'));
+    const reasonViewBtn = h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => setViewMode('reason') }, uiText('按原因聚合'));
+    const viewSeg = h('div', { class: 'seg', role: 'group', 'aria-label': uiText('预检视图切换') }, classViewBtn, reasonViewBtn);
     const queueFactLine = h('div', { class: 'dim', style: 'font-size:12px;margin-top:6px' }, '');
     const contentHost = h('div', { style: 'margin-top:10px;display:flex;flex-direction:column;gap:12px;max-height:46vh;overflow:auto' });
     const bodyHost = h('div', null,
       h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
-        h('span', { class: 'dim', style: 'font-size:12.5px;flex:none' }, '目标团队'),
+        h('span', { class: 'dim', style: 'font-size:12.5px;flex:none' }, uiText('目标团队')),
         h('div', { style: 'width:200px;flex:none' }, teamSel),
         h('span', { style: 'flex:1' }),
-        h('span', { class: 'dim', style: 'font-size:12.5px;flex:none' }, '队列快照'),
+        h('span', { class: 'dim', style: 'font-size:12.5px;flex:none' }, uiText('队列快照')),
         snapAbsSpan, snapRelSpan, expiredBadge, checkingHint),
       queueFactLine,
       h('div', { style: 'margin-top:10px' }, viewSeg),
       contentHost);
-    const switchCb = h('input', { type: 'checkbox', checked: '', 'aria-label': '启用就绪预检',
+    const switchCb = h('input', { type: 'checkbox', checked: '', 'aria-label': uiText('启用就绪预检'),
       style: 'width:15px;height:15px;margin:0;accent-color:var(--cyan)' });
     const switchLabel = h('label', { style: 'display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);margin-right:auto;cursor:pointer',
-      title: '关闭后点击「批量下发Agent」将直接提交（原确认流程）；重新勾选或清除浏览器存储 ' + PRECHECK_SWITCH_KEY + ' 可恢复' },
-      switchCb, '启用就绪预检');
-    const filterBtn = h('button', { class: 'btn', onclick: () => { if (savedSelection == null) filterSubmitReady(); else restoreSelection(); } }, '一键仅勾选可提交');
-    const retryBtn = h('button', { class: 'btn', onclick: () => startPrecheck(false) }, icon('refresh', 14), '重新检查');
-    const cancelBtn = h('button', { class: 'btn', onclick: () => closePanel() }, '取消');
-    const confirmBtn = h('button', { class: 'btn primary', onclick: () => confirmSubmit() }, icon('hd-dispatch', 16), '确认下发');
+      title: uiText("关闭后点击「批量下发Agent」将直接提交（原确认流程）；重新勾选或清除浏览器存储 {0} 可恢复", PRECHECK_SWITCH_KEY) },
+      switchCb, uiText('启用就绪预检'));
+    const filterBtn = h('button', { class: 'btn', onclick: () => { if (savedSelection == null) filterSubmitReady(); else restoreSelection(); } }, uiText('一键仅勾选可提交'));
+    const retryBtn = h('button', { class: 'btn', onclick: () => startPrecheck(false) }, icon('refresh', 14), uiText('重新检查'));
+    const cancelBtn = h('button', { class: 'btn', onclick: () => closePanel() }, uiText('取消'));
+    const confirmBtn = h('button', { class: 'btn primary', onclick: () => confirmSubmit() }, icon('hd-dispatch', 16), uiText('确认下发'));
     // REQ-2026-1761 R-1（mr-gate C5）：具名 handler + cleanup() 配对 removeEventListener（行为零变化）
     function onSwitchChange() {
       if (!switchCb.checked) {
         // 回退开关关闭：写 '0' → 关闭面板 → toast（设计 §4.7；此后点击批量下发直走原确认流程，零预检请求）
         try { localStorage.setItem(PRECHECK_SWITCH_KEY, '0'); } catch (e) { /* 存储不可用：读时回落，不阻断关闭 */ }
         closePanel();
-        toast('就绪预检已关闭，批量下发将直接提交', 'amber');
+        toast(uiText('就绪预检已关闭，批量下发将直接提交'), 'amber');
       } else {
         try { localStorage.setItem(PRECHECK_SWITCH_KEY, '1'); } catch (e) { /* 同上 */ }
       }
@@ -1025,7 +1025,7 @@ function reqListInteractParts(L) {
     switchCb.addEventListener('change', onSwitchChange);
 
     handle = modal({
-      title: '批量下发 · 就绪预检（只读）', width: 860,
+      title: uiText('批量下发 · 就绪预检（只读）'), width: 860,
       body: [bodyHost],
       footer: [switchLabel, filterBtn, retryBtn, cancelBtn, confirmBtn],
       onClose: cleanup,
@@ -1070,7 +1070,7 @@ function reqListInteractParts(L) {
       if (err || !dto || dto.ok !== true) {
         // 超时/后端异常 → 整批降级「信息不足」+重试入口；确认下发保持可用（预检不成为新阻塞点，AC6）
         const code = err && err.timeout ? 'PRECHECK_TIMEOUT' : 'PRECHECK_UNAVAILABLE';
-        const detail = err ? (err.message || String(err)) : '预检响应异常';
+        const detail = err ? (err.message || String(err)) : uiText('预检响应异常');
         result = buildDegradedDto(code, detail);
         degraded = true;
       } else {
@@ -1125,27 +1125,27 @@ function reqListInteractParts(L) {
     function renderChecks(c) {
       const chip = (ok, okText, failText, title) => miniBadge((ok ? '✓ ' : '✗ ') + (ok ? okText : failText), ok ? 'green' : 'gray', { title: title || null });
       return h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' },
-        chip(c.status.ok, '状态可下发', '状态不可下发', '当前：' + (c.status.label || c.status.current || '未知')),
-        chip(c.teamAuth.ok, '团队已授权', '团队未授权', c.teamAuth.ok ? '目标团队已导入，当前用户具备下发权限' : '显式目标团队未导入'),
-        chip(c.inQueue.ok, '未在队列', '已在队列', c.inQueue.ok ? '无活跃队列条目，可入队'
-          : '条目状态：' + (c.inQueue.entryStatus || '未知') + (c.inQueue.pendingRank ? '，排队第 ' + c.inQueue.pendingRank + ' 位' : '')),
-        chip(c.deps.ok, '依赖满足', '依赖未满足', c.deps.ok
-          ? (c.deps.willAnalyze ? '无已知未满足强依赖；入队后自动分析' : '无已知未满足强依赖')
-          : '已知未满足：' + (c.deps.knownUnsatisfied || []).map(d => d.code).join('、')),
-        chip(c.teamBinding.ok, '团队已绑定', '未绑定团队', c.teamBinding.ok ? (c.teamBinding.teamName || c.teamBinding.teamId || '已绑定') : '项目未绑定团队'),
-        chip(c.capacity.ok, '容量可用', '容量不足', c.capacity.ok ? '余量 ' + c.capacity.slots + '，产线运行中'
-          : (c.capacity.pauseState !== 'running' ? '产线' + (c.capacity.pauseState === 'paused' ? '已暂停' : '暂停中') : '并行容量已满')));
+        chip(c.status.ok, uiText('状态可下发'), uiText('状态不可下发'), uiText("当前：{0}", (c.status.label || c.status.current || uiText('未知')))),
+        chip(c.teamAuth.ok, uiText('团队已授权'), uiText('团队未授权'), c.teamAuth.ok ? uiText('目标团队已导入，当前用户具备下发权限') : uiText('显式目标团队未导入')),
+        chip(c.inQueue.ok, uiText('未在队列'), uiText('已在队列'), c.inQueue.ok ? uiText('无活跃队列条目，可入队')
+          : uiText("条目状态：{0}{1}", (c.inQueue.entryStatus || uiText('未知')), (c.inQueue.pendingRank ? uiText("，排队第 {0} 位", c.inQueue.pendingRank) : ''))),
+        chip(c.deps.ok, uiText('依赖满足'), uiText('依赖未满足'), c.deps.ok
+          ? (c.deps.willAnalyze ? uiText('无已知未满足强依赖；入队后自动分析') : uiText('无已知未满足强依赖'))
+          : uiText("已知未满足：{0}", (c.deps.knownUnsatisfied || []).map(d => d.code).join(HDLocale.listSeparator))),
+        chip(c.teamBinding.ok, uiText('团队已绑定'), uiText('未绑定团队'), c.teamBinding.ok ? (c.teamBinding.teamName || c.teamBinding.teamId || uiText('已绑定')) : uiText('项目未绑定团队')),
+        chip(c.capacity.ok, uiText('容量可用'), uiText('容量不足'), c.capacity.ok ? uiText("余量 {0}，产线运行中", c.capacity.slots)
+          : (c.capacity.pauseState !== 'running' ? uiText("产线{0}", (c.capacity.pauseState === 'paused' ? uiText('已暂停') : uiText('暂停中'))) : uiText('并行容量已满'))));
     }
 
     /** 逐条明细行：编号+标题+原因码 badge+六检查 chips+信息码+四前置链接（新标签，点击不改勾选集/面板状态，AC3） */
     function renderItemRow(it) {
       const links = it.links || itemLinks(L.rowCache.get(it.requirementId));
-      const linkDefs = [['detail', '详情'], ['queue', '队列'], ['team', '团队绑定'], ['deps', '依赖']];
+      const linkDefs = [['detail', uiText('详情')], ['queue', uiText('队列')], ['team', uiText('团队绑定')], ['deps', uiText('依赖')]];
       const tone = it.classification === 'queueable' ? 'blue' : it.classification === 'blocked' ? 'red' : 'amber';
       return h('div', { style: 'border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px' },
         h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
           h('span', { class: 'mono', style: 'flex:none;font-size:12.5px' }, it.code || ('#' + it.requirementId)),
-          h('span', { style: 'flex:1;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: it.title || '' }, it.title || '（标题未知）'),
+          h('span', { style: 'flex:1;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: it.title || '' }, it.title || uiText('（标题未知）')),
           (it.reasonCodes || []).map(code => miniBadge(reasonLabel(code), tone, { title: code }))),
         it.classification !== 'unknown' && it.checks ? renderChecks(it.checks) : null,
         it.error ? h('div', { class: 'dim', style: 'font-size:12px;word-break:break-all' }, it.error) : null,
@@ -1167,7 +1167,7 @@ function reqListInteractParts(L) {
             h('span', { class: 'dim', style: 'font-size:11.5px' }, hint)),
           items.length
             ? h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, items.map(renderItemRow))
-            : h('div', { class: 'dim', style: 'font-size:12.5px;padding:2px 0 2px 4px' }, '无')));
+            : h('div', { class: 'dim', style: 'font-size:12.5px;padding:2px 0 2px 4px' }, uiText('无'))));
       });
       return wrap;
     }
@@ -1184,7 +1184,7 @@ function reqListInteractParts(L) {
       const wrap = h('div', { style: 'display:flex;flex-direction:column;gap:12px' });
       if (readyItems.length) {
         wrap.append(h('div', null,
-          h('div', { style: 'display:flex;align-items:center;gap:8px;margin-bottom:6px' }, badge('无阻塞原因 ' + readyItems.length, 'green')),
+          h('div', { style: 'display:flex;align-items:center;gap:8px;margin-bottom:6px' }, badge(uiText("无阻塞原因 {0}", readyItems.length), 'green')),
           h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, readyItems.map(renderItemRow))));
       }
       [...groups.values()].forEach(g => {
@@ -1194,7 +1194,7 @@ function reqListInteractParts(L) {
             h('span', { class: 'dim mono', style: 'font-size:11px' }, g.code)),
           h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, g.items.map(renderItemRow))));
       });
-      if (!wrap.children.length) wrap.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, '无'));
+      if (!wrap.children.length) wrap.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无')));
       return wrap;
     }
 
@@ -1204,7 +1204,7 @@ function reqListInteractParts(L) {
       const t = new Date(result.snapshotAt).getTime();
       if (Number.isNaN(t)) { snapRelSpan.textContent = ''; expiredBadge.style.display = 'none'; return; }
       const age = Math.max(0, Date.now() - t);
-      snapRelSpan.textContent = '（' + Math.floor(age / 1000) + ' 秒前）';
+      snapRelSpan.textContent = uiText("（{0} 秒前）", Math.floor(age / 1000));
       const expired = age > PRECHECK_SNAPSHOT_TTL_MS;
       expiredBadge.style.display = expired ? '' : 'none';
       if (expired && !inflight) startPrecheck(false);
@@ -1220,10 +1220,8 @@ function reqListInteractParts(L) {
         snapAbsSpan.textContent = fmtReqTime(result.snapshotAt);
         updateSnapshotAge();
         queueFactLine.textContent = result.queue
-          ? '并行容量 ' + result.queue.slots + '/' + result.queue.maxParallel + ' · 排队 ' + result.queue.pendingCount
-            + ' 条 · 活跃 ' + result.queue.activeCount + ' 条 · 产线' + ({ running: '运行中', pausing: '暂停中', paused: '已暂停' }[result.queue.pauseState] || result.queue.pauseState)
-            + (result.teamName ? ' · 目标团队 ' + result.teamName : '')
-          : (result.teamName ? '目标团队 ' + result.teamName : '');
+          ? uiText("并行容量 {0}/{1} · 排队 {2} 条 · 活跃 {3} 条 · 产线{4}{5}", result.queue.slots, result.queue.maxParallel, result.queue.pendingCount, result.queue.activeCount, ({ running: uiText('运行中'), pausing: uiText('暂停中'), paused: uiText('已暂停') }[result.queue.pauseState] || result.queue.pauseState), (result.teamName ? uiText(" · 目标团队 {0}", result.teamName) : ''))
+          : (result.teamName ? uiText("目标团队 {0}", result.teamName) : '');
       } else {
         snapAbsSpan.textContent = '—';
         snapRelSpan.textContent = '';
@@ -1235,17 +1233,17 @@ function reqListInteractParts(L) {
         contentHost.append(viewMode === 'class' ? renderClassView() : renderReasonView());
       } else if (inflight) {
         contentHost.append(h('div', { class: 'dim', style: 'padding:18px 0;text-align:center;font-size:13px' },
-          '正在检查所选 ' + panelPicks.length + ' 条需求在目标团队下的下发就绪状态…'));
+          uiText("正在检查所选 {0} 条需求在目标团队下的下发就绪状态…", panelPicks.length)));
       }
       filterBtn.disabled = !result || degraded || inflight;
-      filterBtn.textContent = savedSelection == null ? '一键仅勾选可提交' : '恢复选择';
+      filterBtn.textContent = savedSelection == null ? uiText('一键仅勾选可提交') : uiText('恢复选择');
       filterBtn.title = savedSelection == null
-        ? '仅保留预检判定「可提交」的需求（保持原勾选顺序=入队顺序）'
-        : '还原一键过滤前的完整选择集（含跨页选中行，保持原勾选顺序；覆盖此后手工变更）';
+        ? uiText('仅保留预检判定「可提交」的需求（保持原勾选顺序=入队顺序）')
+        : uiText('还原一键过滤前的完整选择集（含跨页选中行，保持原勾选顺序；覆盖此后手工变更）');
       confirmBtn.disabled = inflight || !L.selected.size;
       confirmBtn.innerHTML = '';
-      confirmBtn.append(icon('hd-dispatch', 16), '确认下发（' + L.selected.size + ' 条）');
-      confirmBtn.title = inflight ? '检查中，暂不可提交' : '提交仍由服务端逐条复核，预检结果不作为放行凭证';
+      confirmBtn.append(icon('hd-dispatch', 16), uiText("确认下发（{0} 条）", L.selected.size));
+      confirmBtn.title = inflight ? uiText('检查中，暂不可提交') : uiText('提交仍由服务端逐条复核，预检结果不作为放行凭证');
     }
 
     function setViewMode(m) {
@@ -1294,7 +1292,7 @@ function reqListInteractParts(L) {
       API.listProjectAgentTeams(L.projectId).then(tr => {
         teams = (tr && tr.teams) || [];
         if (!panelHost) return;
-        const opts = [{ value: '', label: '缺省（首团队）' }].concat(teams.map(t => ({ value: t.teamId, label: t.teamName || t.teamId })));
+        const opts = [{ value: '', label: uiText('缺省（首团队）') }].concat(teams.map(t => ({ value: t.teamId, label: t.teamName || t.teamId })));
         teamSel.innerHTML = '';
         opts.forEach(o => { const op = document.createElement('option'); op.value = o.value; op.textContent = o.label; teamSel.append(op); });
         teamSel.value = currentTeamId;
@@ -1319,13 +1317,13 @@ function reqListInteractParts(L) {
     // 双保险：disabled 之外再守卫——本页选中交集为 0 时绝不向剪贴板写任何内容（防陈旧态），amber 说明原因
     // （沿用 L.copyCurrentPage 先例）
     if (!rows.length) {
-      toast(L.selected.size ? '已选需求均在其它页，当前页没有已选需求，未复制任何内容' : '未勾选需求，无可复制内容', 'amber');
+      toast(L.selected.size ? uiText('已选需求均在其它页，当前页没有已选需求，未复制任何内容') : uiText('未勾选需求，无可复制内容'), 'amber');
       return;
     }
     const clean = v => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ');
     const text = rows.map(r => clean(r.id) + ' ' + clean(r.title)).join('\n');
     const ok = await copyText(text); // 复用 ui.js copyText（navigator.clipboard 失败降级 execCommand）
-    toast(ok ? '已复制本页已选 ' + rows.length + ' 条需求的编号和标题' : '复制失败，请手动复制', ok ? 'green' : 'red');
+    toast(ok ? uiText("已复制本页已选 {0} 条需求的编号和标题", rows.length) : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
   }
 
   return { canPick, pickDisabledReason, pruneSelection, syncHeadCb, updateBatchBar,
@@ -1388,7 +1386,7 @@ Views.reqList = async function (filterStatus, embedOpts) {
   L.pageError = null; L.localItems = [];
   if (viewer) {
     wrap.append(h('div', { class: 'hint', style: 'margin-bottom:10px' },
-      '你是该项目的浏览者，仅可只读浏览'));
+      uiText('你是该项目的浏览者，仅可只读浏览')));
   }
   // REQ-2026-1568（设计 §2.4 U4）：执行团队筛选 = 视图级状态，从模块级 Map 按 projectId 读回——
   // 段点击/重置/列表↔看板往返重建均保留选中态；不进 ?filter=/筛选记忆/localStorage（刷新即回「全部团队」）
@@ -1564,16 +1562,16 @@ Views.reqList = async function (filterStatus, embedOpts) {
       const next = await Views.reqList(key, { ...pvEmbedOpts, switchQuery: undefined });
       if (seq === rebuildSeq && host && wrap.isConnected && wrap.parentElement === host) host.replaceChild(next, wrap);
     } catch (e) {
-      if (seq === rebuildSeq && wrap.isConnected) toast('刷新列表失败：' + (e.message || e), 'red');
+      if (seq === rebuildSeq && wrap.isConnected) toast(uiText("刷新列表失败：{0}", (e.message || e)), 'red');
     }
   }
 
-  const seg = h('div', { class: 'seg req-list-status', role: 'tablist', 'aria-label': '需求状态' });
+  const seg = h('div', { class: 'seg req-list-status', role: 'tablist', 'aria-label': uiText('需求状态') });
   // 按需求流转顺序排列：待评审 → 已发送 → 设计中 → 开发中 → 部署中 → 测试中 → 已完成
   // REQ-2026-1527（设计 §6.3）：「全部」之后插入「在途/进行中」两个聚合段（计数=镜像常量对服务端
   // L.statusCounts 求和）；八态段顺序/文案/计数零改动（cancelled 仍不设段，行在「全部」段可见）
   // REQ-2026-1740：删「已上线」段（online 并入 done），余段序/文案零改动
-  const segDefs = [['all', '全部'], ['inflight', '在途'], ['active', '进行中'], ['review', '待评审'], ['sent', '已发送'], ['designing', '设计中'], ['dev', '开发中'], ['deploy', '部署中'], ['test', '测试中'], ['done', '已完成']];
+  const segDefs = [['all', uiText('全部')], ['inflight', uiText('在途')], ['active', uiText('进行中')], ['review', uiText('待评审')], ['sent', uiText('已发送')], ['designing', uiText('设计中')], ['dev', uiText('开发中')], ['deploy', uiText('部署中')], ['test', uiText('测试中')], ['done', uiText('已完成')]];
   const segCntSpans = {}; // 留存各分段计数 span 引用，刷新后原位更新
   segDefs.forEach(([key, label]) => {
     // REQ-2026-1036（设计 §4.4.1，REQ-2026-1587 修订）：段计数 = 服务端 L.statusCounts（随执行团队筛选，
@@ -1604,8 +1602,8 @@ Views.reqList = async function (filterStatus, embedOpts) {
       } }, label, cntSpan));
   });
 
-  const searchInput = input({ placeholder: '搜索需求…', title: '搜索编号、标题、负责人或任务 ID', id: 'req-search', 'aria-label': '搜索需求' });
-  searchInput.setAttribute('aria-label', '搜索需求编号、标题、负责人或执行任务 ID');
+  const searchInput = input({ placeholder: uiText('搜索需求…'), title: uiText('搜索编号、标题、负责人或任务 ID'), id: 'req-search', 'aria-label': uiText('搜索需求') });
+  searchInput.setAttribute('aria-label', uiText('搜索需求编号、标题、负责人或执行任务 ID'));
   // ICON-01（I056）：检索框内左侧同一放大镜（绝对定位不占布局），输入框左内边距让位
   searchInput.style.paddingLeft = '32px';
   // REQ-2026-1682（P3）：个人视图会话搜索词 / 默认视图返回恢复搜索词回显（默认入口仍为空，逐字不变）
@@ -1614,15 +1612,15 @@ Views.reqList = async function (filterStatus, embedOpts) {
   // REQ-2026-1443：复制当前页需求信息（TSV 含表头）；声明须在 drawRows 之前（避免 TDZ）
   const copyBtn = h('button', {
     class: 'btn ghost',
-    title: '复制当前页需求信息（含表头，可直接粘贴到 Excel）',
-    'aria-label': '复制当前页需求信息',
+    title: uiText('复制当前页需求信息（含表头，可直接粘贴到 Excel）'),
+    'aria-label': uiText('复制当前页需求信息'),
     onclick: copyCurrentPage,
   }, icon('hd-copy', 16));
   /** REQ-2026-1443：复制当前页全部行（决策③）——点击时读取当时的 L.pageItems，天然跟随翻页/搜索/筛选/每页条数 */
   async function copyCurrentPage() {
-    if (!L.pageItems.length) { toast('当前页没有需求，无可复制内容', 'amber'); return; } // 双保险：disabled 之外再守卫，绝不写空内容
+    if (!L.pageItems.length) { toast(uiText('当前页没有需求，无可复制内容'), 'amber'); return; } // 双保险：disabled 之外再守卫，绝不写空内容
     const ok = await copyText(reqPageTsv(L.pageItems));
-    toast(ok ? '已复制当前页 ' + L.pageItems.length + ' 条需求（含表头）' : '复制失败，请手动复制', ok ? 'green' : 'red');
+    toast(ok ? uiText("已复制当前页 {0} 条需求（含表头）", L.pageItems.length) : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
   }
   const tbodyHost = h('div', null);
   // 引用型共享（mutate-only/const）：声明完成后装配一次（工厂与主体同引用）
@@ -1724,7 +1722,7 @@ Views.reqList = async function (filterStatus, embedOpts) {
   async function doRefresh() {
     if (refreshing) return;
     // projectId 用渲染时捕获的闭包值，避免请求期间切换项目造成串项目污染
-    if (!projectId) { toast('请先选择产线', 'amber'); return; }
+    if (!projectId) { toast(uiText('请先选择产线'), 'amber'); return; }
     refreshing = true;
     try {
       const pageUpdated = await reloadReqs();
@@ -1732,7 +1730,7 @@ Views.reqList = async function (filterStatus, embedOpts) {
       // typeof 守卫沿用视图内 markDataSynced 先例（app.js 后加载）；wrap.isConnected 防视图已离开仍写时刻
       if (pageUpdated && wrap.isConnected && typeof markDataSynced === 'function') markDataSynced();
     } catch (e) {
-      toast('刷新列表失败：' + e.message, 'red'); // 已有列表保留不清空，可立即重试
+      toast(uiText("刷新列表失败：{0}", e.message), 'red'); // 已有列表保留不清空，可立即重试
     } finally {
       refreshing = false;
     }
@@ -1762,7 +1760,7 @@ Views.reqList = async function (filterStatus, embedOpts) {
     // + 滚动恢复（目标 #workspace，首次成功渲染后 rAF 写入 + 二次补写，§5.4）
     if (pvBackPage > 0) {
       if (pvBackPage > 1 && L.page !== pvBackPage && !L.pageError) {
-        toast('原第 ' + pvBackPage + ' 页已不存在，已回落到第 ' + L.page + ' 页', 'amber');
+        toast(uiText("原第 {0} 页已不存在，已回落到第 {1} 页", pvBackPage, L.page), 'amber');
       }
       pvBackPage = 0;
       if (pvScroll != null) { const S = pvScroll; pvScroll = null; restoreWorkspaceScroll(S, wrap); }
@@ -1786,7 +1784,7 @@ Views.reqList = async function (filterStatus, embedOpts) {
     } catch (e) {
       if (seq !== pageSeq || !wrap.isConnected) return; // 过期响应/视图已离开：静默丢弃
       L.page = renderedPage; // 失败回退：内部页码与保留的分页条一致，重试不跳页
-      toast('加载需求列表失败：' + e.message, 'red');
+      toast(uiText("加载需求列表失败：{0}", e.message), 'red');
       return;
     }
     if (seq !== pageSeq || !wrap.isConnected) return; // 过期响应守卫：快速连续翻页/输入只落地最后一次
@@ -1804,17 +1802,17 @@ Views.reqList = async function (filterStatus, embedOpts) {
   async function afterRowDelete(r) {
     selected.delete(r.localId);
     rowCache.delete(r.localId);
-    try { await reloadReqs(); } catch (e) { toast('刷新列表失败：' + e.message, 'red'); }
+    try { await reloadReqs(); } catch (e) { toast(uiText("刷新列表失败：{0}", e.message), 'red'); }
   }
 
   // 分页条元素（表格下方，独立/嵌入两模式共用；新增样式一律 h() 内联，对齐 L.batchBar 先例）
   // 总条数用 --ink2（对比度 ≥7:1）：新增文本不沿用 .dim/--ink3（3.7:1 低于 AA），见 design-review
-  const pagerTotalSpan = h('span', { style: 'font-size:12.5px;color:var(--ink2)' }, '共 0 条');
-  const pagerPrevBtn = h('button', { class: 'btn sm ghost', onclick: () => { if (L.page > 1) { L.page--; loadPage(); } } }, icon('hd-previous', 16), '上一页');
-  const pagerNextBtn = h('button', { class: 'btn sm ghost', onclick: () => { L.page++; loadPage(); } }, icon('hd-chevron-right', 16), '下一页');
+  const pagerTotalSpan = h('span', { style: 'font-size:12.5px;color:var(--ink2)' }, uiText('共 0 条'));
+  const pagerPrevBtn = h('button', { class: 'btn sm ghost', onclick: () => { if (L.page > 1) { L.page--; loadPage(); } } }, icon('hd-previous', 16), uiText('上一页'));
+  const pagerNextBtn = h('button', { class: 'btn sm ghost', onclick: () => { L.page++; loadPage(); } }, icon('hd-chevron-right', 16), uiText('下一页'));
   const pagerNums = h('span', { style: 'display:inline-flex;align-items:center;gap:4px' });
   const pageSizeSel = select({
-    options: [{ value: 10, label: '10 条/页' }, { value: 20, label: '20 条/页' }, { value: 50, label: '50 条/页' }],
+    options: [{ value: 10, label: uiText('10 条/页') }, { value: 20, label: uiText('20 条/页') }, { value: 50, label: uiText('50 条/页') }],
     value: L.pageSize,
     onChange: v => {
       L.pageSize = Number(v);
@@ -1823,8 +1821,8 @@ Views.reqList = async function (filterStatus, embedOpts) {
       L.page = 1; loadPage();
     }, // 切换每页条数：立即刷新并回第 1 页
   });
-  pageSizeSel.setAttribute('aria-label', '每页条数');
-  const pagerBar = h('div', { role: 'navigation', 'aria-label': '需求列表分页',
+  pageSizeSel.setAttribute('aria-label', uiText('每页条数'));
+  const pagerBar = h('div', { role: 'navigation', 'aria-label': uiText('需求列表分页'),
     style: 'display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap' },
     pagerTotalSpan,
     h('div', { style: 'flex:1' }),
@@ -1836,7 +1834,7 @@ Views.reqList = async function (filterStatus, embedOpts) {
   function renderPager() {
     pagerBar.style.display = L.pageError ? 'none' : 'flex';
     const totalPages = Math.max(1, Math.ceil(L.pageTotal / L.pageSize));
-    pagerTotalSpan.textContent = '共 ' + L.pageTotal + ' 条';
+    pagerTotalSpan.textContent = uiText("共 {0} 条", L.pageTotal);
     pagerPrevBtn.disabled = L.batchSending || L.page <= 1;
     pagerNextBtn.disabled = L.batchSending || L.page >= totalPages;
     pageSizeSel.disabled = L.batchSending;
@@ -1861,7 +1859,7 @@ Views.reqList = async function (filterStatus, embedOpts) {
       pagerNums.append(h('button', {
         class: 'btn sm ' + (n === L.page ? 'primary' : 'ghost'),
         disabled: L.batchSending ? true : null,
-        'aria-label': '第 ' + n + ' 页',
+        'aria-label': uiText("第 {0} 页", n),
         'aria-current': n === L.page ? 'page' : null,
         onclick: () => { L.page = n; loadPage(); },
       }, String(n)));
@@ -1933,7 +1931,7 @@ Views.reqList = async function (filterStatus, embedOpts) {
     try { sessionStorage.setItem('hd-req-columns', L.fullTable ? 'all' : 'brief'); } catch {}
     L.lastRowsSig = null;
     drawRows();
-  } }, '显示完整列');
+  } }, uiText('显示完整列'));
   L.teamResetBtn = reqToolbar({
     board: false, wrap, projectId, searchInput, copyBtn, team: L.teamSel,
     options: [pvCtx ? buildReqPersonalGroup(pvCtx) : null, L.tableMode], expanded: !!L.pvState?.key,
@@ -1954,8 +1952,8 @@ Views.reqList = async function (filterStatus, embedOpts) {
     },
   });
   // 批量操作条（REQ-2026-1031 §2.4）：勾选 ≥1 显示，独立页与嵌入 TAB 共用，挂在 toolbar 与表格之间
-  L.batchCountSpan = h('span', { class: 'dim', style: 'font-size:12.5px' }, '已选 0 条');
-  L.batchSendBtn = h('button', { class: 'btn primary', onclick: batchSendReqs }, icon('hd-dispatch', 16), '批量下发Agent');
+  L.batchCountSpan = h('span', { class: 'dim', style: 'font-size:12.5px' }, uiText('已选 0 条'));
+  L.batchSendBtn = h('button', { class: 'btn primary', onclick: batchSendReqs }, icon('hd-dispatch', 16), uiText('批量下发Agent'));
   /** REQ-2026-1623：复制本页已选需求的编号和标题——点击时读取当时状态：
       本页选中行 = L.pageItems（当前页显示序）中 selected.has(localId) 的行，行序 = 显示序（非勾选顺序）；
       每条一行「编号+恰好一个空格+标题」，无表头；制表符/换行折叠为空格（口径同 reqPageTsv 的 clean，
@@ -1965,11 +1963,11 @@ Views.reqList = async function (filterStatus, embedOpts) {
   L.batchCopyBtn = h('button', {
     class: 'btn ghost',
     disabled: true,
-    title: '未勾选需求，无可复制内容',
-    'aria-label': '复制已选编号和标题',
+    title: uiText('未勾选需求，无可复制内容'),
+    'aria-label': uiText('复制已选编号和标题'),
     onclick: copySelectedReqs,
-  }, icon('hd-copy', 16), '复制已选编号和标题');
-  L.batchClearBtn = h('button', { class: 'btn ghost', onclick: () => { selected.clear(); refreshCheckStates(); } }, '清空选择');
+  }, icon('hd-copy', 16), uiText('复制已选编号和标题'));
+  L.batchClearBtn = h('button', { class: 'btn ghost', onclick: () => { selected.clear(); refreshCheckStates(); } }, uiText('清空选择'));
   L.batchBar = h('div', { style: 'display:none;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap' },
     L.batchCountSpan, L.batchSendBtn, L.batchCopyBtn, L.batchClearBtn);
 
@@ -2015,7 +2013,7 @@ Views.reqList = async function (filterStatus, embedOpts) {
       loadPage();
     } else {
       if (pvBackPage > 1 && L.page !== pvBackPage && !L.pageError) {
-        toast('原第 ' + pvBackPage + ' 页已不存在，已回落到第 ' + L.page + ' 页', 'amber');
+        toast(uiText("原第 {0} 页已不存在，已回落到第 {1} 页", pvBackPage, L.page), 'amber');
       }
       pvBackPage = 0;
       if (pvScroll != null) { const S = pvScroll; pvScroll = null; restoreWorkspaceScroll(S, wrap); }

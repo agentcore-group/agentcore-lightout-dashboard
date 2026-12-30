@@ -24,7 +24,7 @@ export const RESOURCE_MANIFEST_CLAUSE = [
   '  ```heideng-resources',
   '  { "repo": [7767091], "cicd": [123456] }',
   '  ```',
-  '  `repo` = 本需求经 create-repo MCP 新建的 Codeup `repositoryId`（数字，可多个）；`cicd` = 经 create-flow MCP 新建的 Flow `pipelineId`（数字，可多个）。',
+  '  `repo` = 本需求新建的代码库 ID（数字，可多个）；`cicd` = 新建的流水线 ID（数字，可多个）。',
   '复用已有库/流水线（未新建）不列入；无某类则省略该键或给空数组。块内只含 id，严禁含任何凭证。',
 ].join('\n');
 

@@ -19,7 +19,7 @@ async function preloadDashboardData() {
       .then(c => {
         // 同函数内同模式守卫：旧项目慢响应不得覆盖当前项目的 Agent 快照缓存
         if (state.projectId !== pid) {
-          console.info('[竞态守卫] 丢弃过期 Agent 快照：项目已切换', pid, '→', state.projectId);
+          console.info(uiText('[竞态守卫] 丢弃过期 Agent 快照：项目已切换'), pid, '→', state.projectId);
           return;
         }
         DB.instances = c.agents.map(a => mapAgentcoreAgent(a, c.epMap));
@@ -40,7 +40,7 @@ async function preloadDashboardData() {
           () => API.listRequirements(proj.id),
           { ttlMs: OV_SNAPSHOT_TTL_MS });
         if (state.projectId !== pid) {
-          console.info('[竞态守卫] 丢弃过期需求快照：项目已切换', pid, '→', state.projectId);
+          console.info(uiText('[竞态守卫] 丢弃过期需求快照：项目已切换'), pid, '→', state.projectId);
           return;
         }
         const reqs = (r.value.items || []).map(mapLocalReq);
@@ -82,8 +82,8 @@ Views.dashboard = async function () {
   // 首次安装尚无产线时，不触发默认实例的同步请求。
   if (!pid) {
     wrap.append(h('section', { class: 'panel hd-panel' },
-      emptyState('请先创建或加入一条产线',
-        h('button', { class: 'btn primary', onclick: () => navigate('/projects') }, '前往产线管理'))));
+      emptyState(uiText('请先创建或加入一条产线'),
+        h('button', { class: 'btn primary', onclick: () => navigate('/projects') }, uiText('前往产线管理')))));
     return wrap;
   }
 
@@ -121,12 +121,12 @@ Views.dashboard = async function () {
 
   // 长页面保留原有筛选和组件状态。标题旁的目录可从任意滚动位置直达各区。
   const sections = [
-    ['交付趋势', 'hd-chart', trend], ['产线状态', 'hd-overview', stations],
-    ['需求跟踪', 'hd-requirements', tracker], ['Agent 团队', 'hd-team', team],
-    ['产线动态', 'hd-history', feedPanel], ['交付概览', 'hd-build', delivery],
-    ['Token 用量', 'hd-runtime', usage],
+    [uiText('交付趋势'), 'hd-chart', trend], [uiText('产线状态'), 'hd-overview', stations],
+    [uiText('需求跟踪'), 'hd-requirements', tracker], [uiText('Agent 团队'), 'hd-team', team],
+    [uiText('产线动态'), 'hd-history', feedPanel], [uiText('交付概览'), 'hd-build', delivery],
+    [uiText('Token 用量'), 'hd-runtime', usage],
   ];
-  wrap.pageTools = [toolbarMenu('overview-index', '跳转到总览分区', 'hd-chevron',
+  wrap.pageTools = [toolbarMenu('overview-index', uiText('跳转到总览分区'), 'hd-chevron',
     sections.map(([label, glyph, section]) => h('button', { type: 'button', onclick: () => {
       section.tabIndex = -1;
       section.focus({ preventScroll: true });
@@ -187,34 +187,34 @@ function hdStationsSection(ctx) {
   const defs = [
     // REQ-2026-1527（设计 §6.5）：主数字=在途 counts；hint=待评审 X · 进行中 Y（「已派发」一词移除，
     // 跟踪面板「已派发」TAB 语义保留，二者不再混同）；title 全产品文案（去内部枚举）；点击落在途筛选深链
-    { name: '需求', icon: 'hd-requirements', value: reqErr ? null : inflightN, unit: '条在途',
-      hint: reqErr ? '需求统计加载失败' : (Number(tCounts.review) || 0) + ' 待评审 · ' + (Number(tCounts.active) || 0) + ' 进行中',
-      title: '查看待评审、已发送、设计中及开发、测试、部署中的需求。每条需求只计一次。',
+    { name: uiText('需求'), icon: 'hd-requirements', value: reqErr ? null : inflightN, unit: uiText('条在途'),
+      hint: reqErr ? uiText('需求统计加载失败') : uiText("{0} 待评审 · {1} 进行中", (Number(tCounts.review) || 0), (Number(tCounts.active) || 0)),
+      title: uiText('查看待评审、已发送、设计中及开发、测试、部署中的需求。每条需求只计一次。'),
       path: '/projects/' + pid + '/requirements?filter=inflight' },
-    { name: '编码', icon: 'hd-code', value: charts && !charts.__error ? Number((charts.commits || {}).refKeyCount) || 0 : null, unit: '个仓库',
-      hint: charts && !charts.__error ? '本周提交 ' + (Number((charts.commits || {}).thisWeek) || 0) + ' 次' : '统计图表加载失败',
-      title: '本产线选用的仓库数量。本周提交来自 GitLab 和云效 Codeup 的推送记录。',
+    { name: uiText('编码'), icon: 'hd-code', value: charts && !charts.__error ? Number((charts.commits || {}).refKeyCount) || 0 : null, unit: uiText('个仓库'),
+      hint: charts && !charts.__error ? uiText("本周提交 {0} 次", (Number((charts.commits || {}).thisWeek) || 0)) : uiText('统计图表加载失败'),
+      title: uiText('本产线选用的仓库数量。本周提交来自 GitLab 和云效 Codeup 的推送记录。'),
       path: '/projects/' + pid + '/repos' },
-    { name: '构建', icon: 'hd-build', value: stats && !stats.__error ? Number(stats.buildToday) || 0 : null, unit: '次',
-      hint: stats && !stats.__error ? '今日构建，' + (Number(stats.refKeyCount) || 0) + ' 条流水线' : '构建统计加载失败',
-      title: '本产线今天的全部构建，包括运行中和失败的构建。同一流水线的同一构建号只计一次。',
+    { name: uiText('构建'), icon: 'hd-build', value: stats && !stats.__error ? Number(stats.buildToday) || 0 : null, unit: uiText('次'),
+      hint: stats && !stats.__error ? uiText("今日构建，{0} 条流水线", (Number(stats.refKeyCount) || 0)) : uiText('构建统计加载失败'),
+      title: uiText('本产线今天的全部构建，包括运行中和失败的构建。同一流水线的同一构建号只计一次。'),
       // REQ-2026-1528（设计 §5.6）：构建工位 → 构建视角（今日全部运行）；主数字/hint/title 口径逐字不动
       path: '/projects/' + pid + '/cicd/build' },
-    { name: '部署', icon: 'hd-deploy', value: stats && !stats.__error ? Number(stats.deployToday) || 0 : null, unit: '次成功',
-      hint: '今日成功的流水线运行',
-      title: '统计今天运行成功的流水线次数。实际部署结果请在环境中核对版本。',
+    { name: uiText('部署'), icon: 'hd-deploy', value: stats && !stats.__error ? Number(stats.deployToday) || 0 : null, unit: uiText('次成功'),
+      hint: uiText('今日成功的流水线运行'),
+      title: uiText('统计今天运行成功的流水线次数。实际部署结果请在环境中核对版本。'),
       // REQ-2026-1528（设计 §5.6）：部署工位 → 部署视角（今日成功运行 + 环境版本核验入口）
       path: '/projects/' + pid + '/cicd/deploy' },
-    { name: '运行', icon: 'hd-runtime', value: runningAgents, unit: '个 Agent',
+    { name: uiText('运行'), icon: 'hd-runtime', value: runningAgents, unit: uiText('个 Agent'),
       hintNode: agentStatus && !agentStatus.__error
-        ? h('span', null, h('i', { class: 'dot', style: errorAgents ? 'background:var(--failed)' : '' }), ' ' + (errorAgents ? errorAgents + ' 个异常' : '无异常实例'))
+        ? h('span', null, h('i', { class: 'dot', style: errorAgents ? 'background:var(--failed)' : '' }), ' ' + (errorAgents ? uiText("{0} 个异常", errorAgents) : uiText('无异常实例')))
         : null,
-      hint: agentStatus && agentStatus.__error ? 'Agent 状态加载失败' : null,
-      title: '本产线已导入团队中运行正常的 Agent 数量。',
+      hint: agentStatus && agentStatus.__error ? uiText('Agent 状态加载失败') : null,
+      title: uiText('本产线已导入团队中运行正常的 Agent 数量。'),
       path: '/projects/' + pid + '/agentcore' },
   ];
 
-  const st = h('section', { class: 'hd-stations', 'aria-label': '产线状态' }, h('h2', null, '产线状态'));
+  const st = h('section', { class: 'hd-stations', 'aria-label': uiText('产线状态') }, h('h2', null, uiText('产线状态')));
   defs.forEach(d => {
     st.append(h('a', { class: 'stn', title: d.title, href: '#' + d.path },
       h('span', { class: 'stn-ic' }, icon(d.icon, 19)),
@@ -237,8 +237,8 @@ function hdTrendPanel(ctx) {
   function paint() {
     panelEl.innerHTML = '';
     if (!charts || charts.__error) {
-      panelEl.append(h('div', { class: 'between' }, h('h2', null, '交付趋势')),
-        ErrorState({ detail: (charts && charts.__error) || '暂无数据', onRetry: () => render() }));
+      panelEl.append(h('div', { class: 'between' }, h('h2', null, uiText('交付趋势'))),
+        ErrorState({ detail: (charts && charts.__error) || uiText('暂无数据'), onRetry: () => render() }));
       return;
     }
     const d = charts.delivery || {}, c = charts.commits || {}, tc = charts.taskCompletion || {};
@@ -247,10 +247,10 @@ function hdTrendPanel(ctx) {
     const isDelivery = mode === 'delivery';
 
     const seg = SegControl({
-      ariaLabel: '统计视角',
+      ariaLabel: uiText('统计视角'),
       options: [
-        { value: 'delivery', label: '需求交付', title: '在需求交付和代码提交间切换' },
-        { value: 'commits', label: '代码提交', title: '在需求交付和代码提交间切换' },
+        { value: 'delivery', label: uiText('需求交付'), title: uiText('在需求交付和代码提交间切换') },
+        { value: 'commits', label: uiText('代码提交'), title: uiText('在需求交付和代码提交间切换') },
       ],
       active: mode,
       onChange: v => { mode = v; paint(); }, // 仅重绘本区域，不重拉数据
@@ -261,37 +261,37 @@ function hdTrendPanel(ctx) {
     } });
     function applyPlotStyle() {
       panelEl.classList.toggle('show-columns', columns);
-      const action = columns ? '切换为折线图' : '切换为柱状图';
+      const action = columns ? uiText('切换为折线图') : uiText('切换为柱状图');
       switchPlot.title = action;
       switchPlot.setAttribute('aria-label', action);
       switchPlot.replaceChildren(icon(columns ? 'hd-chart' : 'hd-columns', 17));
     }
     applyPlotStyle();
-    panelEl.append(h('div', { class: 'between' }, h('h2', null, '交付趋势'),
+    panelEl.append(h('div', { class: 'between' }, h('h2', null, uiText('交付趋势')),
       h('div', { class: 'row' }, seg, switchPlot)));
 
     // 三联指标（点击打开口径说明抽屉）
     const rateText = rate == null ? '—' : (rate * 100).toFixed(1) + '%';
     const stats = isDelivery ? [
-      { label: '累计交付', value: String(Number(d.deliveredAllTime) || 0),
-        info: '统计本产线历来已完成的需求。每条需求按首次完成时间计入一次。' },
-      { label: '本周交付', value: String(Number(d.thisWeek) || 0),
-        info: '从本周一零时（UTC）起首次完成的需求数。' },
-      { label: '任务成功率', value: rateText,
-        info: '已结束的任务中，成功任务所占的比例。失败和取消的任务都计入总数。需求取消后，相关任务按取消计算。' },
+      { label: uiText('累计交付'), value: String(Number(d.deliveredAllTime) || 0),
+        info: uiText('统计本产线历来已完成的需求。每条需求按首次完成时间计入一次。') },
+      { label: uiText('本周交付'), value: String(Number(d.thisWeek) || 0),
+        info: uiText('从本周一零时（UTC）起首次完成的需求数。') },
+      { label: uiText('任务成功率'), value: rateText,
+        info: uiText('已结束的任务中，成功任务所占的比例。失败和取消的任务都计入总数。需求取消后，相关任务按取消计算。') },
     ] : [
-      { label: '近 ' + weeks + ' 周提交', value: String(Number(c.total) || 0),
-        info: '统计接入 GitLab 或云效 Codeup 后记录的默认分支提交，包括合并提交。' },
-      { label: '本周提交', value: String(Number(c.thisWeek) || 0),
-        info: '本周一零时（UTC）起，推送到默认分支的提交次数。' },
-      { label: '关联仓库', value: String(Number(c.refKeyCount) || 0),
-        info: '本产线选用的仓库数量。可在「代码库」查看或调整。' },
+      { label: uiText("近 {0} 周提交", weeks), value: String(Number(c.total) || 0),
+        info: uiText('统计接入 GitLab 或云效 Codeup 后记录的默认分支提交，包括合并提交。') },
+      { label: uiText('本周提交'), value: String(Number(c.thisWeek) || 0),
+        info: uiText('本周一零时（UTC）起，推送到默认分支的提交次数。') },
+      { label: uiText('关联仓库'), value: String(Number(c.refKeyCount) || 0),
+        info: uiText('本产线选用的仓库数量。可在「代码库」查看或调整。') },
     ];
     const statRow = h('div', { class: 'hd-stats' },
       stats.map(s => MetricStat({ label: s.label, value: s.value, onClick: () => Drawer({
-        title: s.label + ' · 统计口径', width: 460,
+        title: uiText("{0} · 统计口径", s.label), width: 460,
         // I040 成功率明细：趋势图形用于详情标题（不在每个百分比旁加图）
-        titleIcon: s.label === '任务成功率' ? 'hd-chart' : null,
+        titleIcon: s.label === uiText('任务成功率') ? 'hd-chart' : null,
         body: h('div', { class: 'note' }, s.info),
       }) })));
     panelEl.append(statRow);
@@ -299,13 +299,13 @@ function hdTrendPanel(ctx) {
     // 12 周柱状图：历史柱 --bar-history，当前周 --primary 突出；点击柱看周明细（G4）
     const buckets = (isDelivery ? d.buckets : c.buckets) || [];
     const emptyHint = isDelivery
-      ? '近 ' + weeks + ' 周没有已完成的需求。'
+      ? uiText("近 {0} 周没有已完成的需求。", weeks)
       : (Number(c.refKeyCount) || 0) > 0
-        ? '近 ' + weeks + ' 周没有提交记录。可在「代码库」检查同步状态。'
-        : '本产线暂无仓库。请在「代码库」中选择仓库。';
+        ? uiText("近 {0} 周没有提交记录。可在「代码库」检查同步状态。", weeks)
+        : uiText('本产线暂无仓库。请在「代码库」中选择仓库。');
     panelEl.append(BarChart({
       buckets,
-      unitSuffix: isDelivery ? '条交付' : '次提交',
+      unitSuffix: isDelivery ? uiText('条交付') : uiText('次提交'),
       emptyHint,
       onBarClick: (b, last) => openWeeklyDetailDrawer(pid, isDelivery ? 'delivery' : 'commits', b.weekStart, last),
     }));
@@ -356,13 +356,13 @@ function pipeDetailPathByRef(ref, pid) {
 
 /* G4 周明细抽屉：交付视角列当周完成需求；提交视角列当周 push 事件 */
 function openWeeklyDetailDrawer(pid, kind, weekStart, isCurrentWeek) {
-  const title = (kind === 'delivery' ? '需求交付' : '代码提交') + '明细 · ' + weekStart + ' 当周' + (isCurrentWeek ? '（本周）' : '');
-  const body = h('div', null, Loading('正在加载周明细…'));
+  const title = uiText("{0}明细 · {1} 当周{2}", (kind === 'delivery' ? uiText('需求交付') : uiText('代码提交')), weekStart, (isCurrentWeek ? uiText('（本周）') : ''));
+  const body = h('div', null, Loading(uiText('正在加载周明细…')));
   const dr = Drawer({ title, width: 560, body });
   API.getWeeklyDetail(pid, weekStart, kind).then(res => {
     body.innerHTML = '';
     const items = res.items || [];
-    if (!items.length) { body.append(emptyState('该周暂无记录')); return; }
+    if (!items.length) { body.append(emptyState(uiText('该周暂无记录'))); return; }
     if (kind === 'delivery') {
       body.append(h('div', { class: 'hd-detail-list' }, items.map(it =>
         h('button', { class: 'hd-detail-row', type: 'button', onclick: () => { dr.close(); navigate('/projects/' + pid + '/requirements/' + it.code); } },
@@ -375,7 +375,7 @@ function openWeeklyDetailDrawer(pid, kind, weekStart, isCurrentWeek) {
       body.append(h('div', { class: 'hd-detail-list' }, items.map(it =>
         h('button', { class: 'hd-detail-row', type: 'button', onclick: () => { dr.close(); navigate(repoDetailPathByRef(it.refKey, it.repoName, pid)); } },
           h('div', { class: 'grow' },
-            h('b', { class: 'truncate' }, it.title || it.hash || '提交'),
+            h('b', { class: 'truncate' }, it.title || it.hash || uiText('提交')),
             h('span', { class: 'hint mono' }, (it.repoName || it.refKey) + (it.author ? ' · ' + it.author : ''))),
           h('span', { class: 'hint mono' }, it.occurredAt ? fmtEvtTime(it.occurredAt) : '—'),
           icon('chevRight', 15)))));
@@ -390,26 +390,26 @@ function openWeeklyDetailDrawer(pid, kind, weekStart, isCurrentWeek) {
 function hdTeamPanel(ctx) {
   const { pid, agentStatus } = ctx;
   const panelEl = h('section', { class: 'panel hd-panel hd-team' });
-  const moreBtn = h('button', { class: 'row hd-more', type: 'button', title: '查看团队和运行实例',
-    onclick: () => navigate('/projects/' + pid + '/agentcore') }, '管理团队', icon('hd-chevron-right', 16));
-  panelEl.append(h('div', { class: 'between' }, h('h2', null, 'Agent 团队'), moreBtn));
+  const moreBtn = h('button', { class: 'row hd-more', type: 'button', title: uiText('查看团队和运行实例'),
+    onclick: () => navigate('/projects/' + pid + '/agentcore') }, uiText('管理团队'), icon('hd-chevron-right', 16));
+  panelEl.append(h('div', { class: 'between' }, h('h2', null, uiText('Agent 团队')), moreBtn));
 
   if (!agentStatus || agentStatus.__error) {
-    panelEl.append(ErrorState({ detail: (agentStatus && agentStatus.__error) || '暂无数据', onRetry: () => render() }));
+    panelEl.append(ErrorState({ detail: (agentStatus && agentStatus.__error) || uiText('暂无数据'), onRetry: () => render() }));
     return panelEl;
   }
   const teams = agentStatus.teams || [];
   if (!teams.length) {
-    panelEl.append(emptyState('当前产线未绑定 Agent 团队',
-      h('button', { class: 'btn', onclick: () => navigate('/projects/' + pid + '/agentcore') }, '去导入团队')));
+    panelEl.append(emptyState(uiText('当前产线未绑定 Agent 团队'),
+      h('button', { class: 'btn', onclick: () => navigate('/projects/' + pid + '/agentcore') }, uiText('去导入团队'))));
     return panelEl;
   }
   const online = h('span', { class: 'row', 'aria-live': 'polite' });
   const grid = h('div', { class: 'hd-members' });
-  const stale = h('div', { class: 'hint', style: 'margin-top:8px' }, '当前显示上次导入的成员状态');
+  const stale = h('div', { class: 'hint', style: 'margin-top:8px' }, uiText('当前显示上次导入的成员状态'));
   const picker = teams.length === 1
     ? h('span', { class: 'truncate', title: teams[0].teamName }, teams[0].teamName)
-    : h('select', { class: 'team-picker', 'aria-label': '切换展示的 Agent 团队',
+    : h('select', { class: 'team-picker', 'aria-label': uiText('切换展示的 Agent 团队'),
         onchange: e => showTeam(teams[e.target.selectedIndex]) },
       teams.map(t => h('option', { value: t.teamId }, t.teamName)));
   panelEl.append(h('div', { class: 'team-line row' }, picker, online), grid, stale);
@@ -418,7 +418,7 @@ function hdTeamPanel(ctx) {
     const total = Number(team.totalCount) || 0;
     const tone = team.errorCount ? 'failed' : count < total ? 'warning' : 'completed';
     online.replaceChildren(h('i', { class: 'dot', style: 'background:var(--' + tone + ')' }),
-      count + ' / ' + total + ' 在线');
+      uiText("{0} / {1} 在线", count, total));
     stale.hidden = !team.stale;
     grid.replaceChildren();
     (team.members || []).forEach(m => {
@@ -426,8 +426,8 @@ function hdTeamPanel(ctx) {
       // REQ-2026-1527（设计 §6.7）：taskRole='leader' → 「统筹」（阶段详情进抽屉看）；'executor' → 阶段中文标签（现状）；
       // 旧后端无 taskRole → 按现状阶段标签降级；无任务 → 空闲/异常/已停止（现状逐字保留）
       const hint = m.currentTask
-        ? (m.currentTask.taskRole === 'leader' ? '统筹' : stage)
-        : m.status === 'error' ? '异常' : m.status === 'deploying' ? '部署中' : m.online ? '空闲' : '已停止';
+        ? (m.currentTask.taskRole === 'leader' ? uiText('统筹') : stage)
+        : m.status === 'error' ? uiText('异常') : m.status === 'deploying' ? uiText('部署中') : m.online ? uiText('空闲') : uiText('已停止');
       grid.append(MemberCard({
         member: m, hint, working: !!m.currentTask, error: m.status === 'error',
         // REQ-2026-1527：团队负责人（LEADER）名前加「负责人」小标（additive；旧后端无 teamRole → false 不显示）
@@ -435,7 +435,7 @@ function hdTeamPanel(ctx) {
         onClick: () => openMemberDrawer(m, team, agentStatus),
       }));
     });
-    if (!(team.members || []).length) grid.append(h('div', { class: 'hint', style: 'padding:12px 6px' }, '该团队暂无成员快照'));
+    if (!(team.members || []).length) grid.append(h('div', { class: 'hint', style: 'padding:12px 6px' }, uiText('该团队暂无成员快照')));
   }
   showTeam(teams[0]);
   return panelEl;
@@ -450,29 +450,29 @@ function openMemberDrawer(m, team, agentStatus) {
       AgentAvatar({ kind: 'agent', name: m.name, role: m.role, agentId: m.agentId, size: 48 }),
       h('div', null,
         h('b', { style: 'font-size:15px' }, m.name),
-        h('div', { class: 'hint' }, (m.role || '未知岗位') + ' · ' + (team.teamName || '') + (m.roleSource === 'manual' ? ' · 手动标注' : ' · 自动打标')))),
+        h('div', { class: 'hint' }, (m.role || uiText('未知岗位')) + ' · ' + (team.teamName || '') + (m.roleSource === 'manual' ? uiText(' · 手动标注') : uiText(' · 自动打标'))))),
     h('dl', { class: 'kv' },
-      h('dt', null, '运行状态'), h('dd', null, (INST_STATUS[m.status] || {}).label || m.status || '—'),
-      h('dt', null, '平台原始状态'), h('dd', { class: 'mono' }, m.rawStatus || '—'),
+      h('dt', null, uiText('运行状态')), h('dd', null, (INST_STATUS[m.status] || {}).label || m.status || '—'),
+      h('dt', null, uiText('平台原始状态')), h('dd', { class: 'mono' }, m.rawStatus || '—'),
       // REQ-2026-1527（设计 §6.7）：团队角色 / 当前任务角色两行（teamRole/taskRole 推导；旧后端缺字段 → 「—」）。
       // 在线率与任务归属独立：运行状态/原始状态口径零改动
-      h('dt', null, '团队角色'), h('dd', null, m.teamRole === 'LEADER' ? '团队负责人（统筹）' : m.teamRole === 'WORKER' ? '执行成员' : '—'),
-      h('dt', null, '当前任务角色'), h('dd', null, task ? (task.taskRole === 'leader' ? '统筹' : task.taskRole === 'executor' ? '执行' : '—') : '—'),
-      h('dt', null, '最近同步'), h('dd', null, agentStatus.generatedAt ? fmtEvtTime(agentStatus.generatedAt) + '（本地时区）' : '—')),
+      h('dt', null, uiText('团队角色')), h('dd', null, m.teamRole === 'LEADER' ? uiText('团队负责人（统筹）') : m.teamRole === 'WORKER' ? uiText('执行成员') : '—'),
+      h('dt', null, uiText('当前任务角色')), h('dd', null, task ? (task.taskRole === 'leader' ? uiText('统筹') : task.taskRole === 'executor' ? uiText('执行') : '—') : '—'),
+      h('dt', null, uiText('最近同步')), h('dd', null, agentStatus.generatedAt ? uiText("{0}（本地时区）", fmtEvtTime(agentStatus.generatedAt)) : '—')),
     task ? h('div', { class: 'note' },
-      h('b', { style: 'display:inline-flex;align-items:center;gap:6px' }, icon('hd-tasks', 16), '当前任务 · ' + (task.kind === 'team' ? '团队任务' : '单兵任务')),
+      h('b', { style: 'display:inline-flex;align-items:center;gap:6px' }, icon('hd-tasks', 16), uiText("当前任务 · {0}", (task.kind === 'team' ? uiText('团队任务') : uiText('单兵任务')))),
       h('div', { class: 'mono', style: 'margin-top:4px' }, task.requirementCode || ''),
       h('div', { style: 'margin-top:4px' }, task.title || ''),
-      h('div', { class: 'hint', style: 'margin-top:4px' }, '阶段：' + ((REQ_STATUS[task.stage] || {}).label || task.stage || '—')),
+      h('div', { class: 'hint', style: 'margin-top:4px' }, uiText("阶段：{0}", ((REQ_STATUS[task.stage] || {}).label || task.stage || '—'))),
       // REQ-2026-1527：任务角色行（统筹=团队负责人观测 / 执行=当前执行成员；旧后端无 taskRole → 「—」）。
       // QA 抽屉定位需求：归属修复后 currentTask 非空 → 下方既有「关联需求 → 进入需求详情」按钮自然生效（代码零改动）
-      h('div', { class: 'hint', style: 'margin-top:4px' }, '角色：' + (task.taskRole === 'leader' ? '统筹' : task.taskRole === 'executor' ? '执行' : '—')))
-      : h('div', { class: 'note' }, '当前无在途任务'),
+      h('div', { class: 'hint', style: 'margin-top:4px' }, uiText("角色：{0}", (task.taskRole === 'leader' ? uiText('统筹') : task.taskRole === 'executor' ? uiText('执行') : '—'))))
+      : h('div', { class: 'note' }, uiText('当前无在途任务')),
     task && task.requirementCode ? h('div', null,
-      h('div', { class: 'hint', style: 'margin-bottom:6px' }, '关联需求'),
+      h('div', { class: 'hint', style: 'margin-bottom:6px' }, uiText('关联需求')),
       h('button', { class: 'btn', type: 'button', onclick: () => { closeAllModals(); navigate(reqDetailPath(reqLike)); } },
-        icon('hd-requirements', 16), task.requirementCode + ' · 进入需求详情')) : null);
-  Drawer({ title: '成员详情 · ' + m.name, width: 480, body });
+        icon('hd-requirements', 16), uiText("{0} · 进入需求详情", task.requirementCode))) : null);
+  Drawer({ title: uiText("成员详情 · {0}", m.name), width: 480, body });
 }
 
 /* ---------- 区域四：需求跟踪（已派发 / 待评审 / 有复盘 三分类） ---------- */
@@ -501,7 +501,7 @@ function hdTrackerPanel(ctx) {
       if (!res.items.length && page > 1) return load(tab, 1);
     } catch (e) {
       if (request !== sequence) return;
-      data = { __error: e.message || '加载失败' };
+      data = { __error: e.message || uiText('加载失败') };
     }
     loading = false;
     paint();
@@ -512,41 +512,41 @@ function hdTrackerPanel(ctx) {
     const active = counts.active == null ? '—' : Number(counts.active);
     panelEl.append(h('div', { class: 'between wrap' },
       h('div', { class: 'row' },
-        h('h2', null, '需求跟踪'),
+        h('h2', null, uiText('需求跟踪')),
         // REQ-2026-1527（设计 §6.6）：「进行中 N」跳进行中筛选深链（改前落全量）；title 产品文案保留
-        h('button', { class: 'hint hd-active-count', type: 'button', title: '仅统计开发中、测试中与部署中',
-          onclick: () => navigate('/projects/' + pid + '/requirements?filter=active') }, '进行中 ' + active)),
+        h('button', { class: 'hint hd-active-count', type: 'button', title: uiText('仅统计开发中、测试中与部署中'),
+          onclick: () => navigate('/projects/' + pid + '/requirements?filter=active') }, uiText("进行中 {0}", active))),
       // REQ-2026-1759（设计 §5.1）：右侧两按钮 row 包裹——「批次对比」入口置于「全部需求」之前，
       // 纯 navigate 零新增首页取数；首页五区域布局/数据零改动（验收 1）
       h('div', { class: 'row' },
-        h('button', { class: 'row hd-more', type: 'button', title: '对比任意两批需求的执行效率',
-          onclick: () => navigate('/projects/' + pid + '/batch-compare') }, '批次对比', icon('hd-compare', 16)),
+        h('button', { class: 'row hd-more', type: 'button', title: uiText('对比任意两批需求的执行效率'),
+          onclick: () => navigate('/projects/' + pid + '/batch-compare') }, uiText('批次对比'), icon('hd-compare', 16)),
         // REQ-2026-1527（设计 §6.6）：「全部需求」走无 filter 的 plain 路径——projectDetail fresh entry
         // 恒打开完整列表并把记忆重置为 all，不被非 all 记忆劫持（保障验收标准 1）
-        h('button', { class: 'row hd-more', type: 'button', title: '按项目与权限进入对应模块或记录',
-          onclick: () => navigate('/projects/' + pid + '/requirements') }, '全部需求', icon('hd-chevron-right', 16)))));
+        h('button', { class: 'row hd-more', type: 'button', title: uiText('按项目与权限进入对应模块或记录'),
+          onclick: () => navigate('/projects/' + pid + '/requirements') }, uiText('全部需求'), icon('hd-chevron-right', 16)))));
 
-    const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': '需求跟踪分类' });
-    [['dispatched', '已派发'], ['review', '待评审'], ['reviewed', '有复盘']].forEach(([key, label]) => {
+    const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': uiText('需求跟踪分类') });
+    [['dispatched', uiText('已派发')], ['review', uiText('待评审')], ['reviewed', uiText('有复盘')]].forEach(([key, label]) => {
       tabs.append(h('button', {
         type: 'button', role: 'tab', class: key === tab ? 'active' : '',
         'aria-selected': key === tab ? 'true' : 'false',
-        title: '切换需求跟踪状态，联动列表和计数',
+        title: uiText('切换需求跟踪状态，联动列表和计数'),
         onclick: () => { if (key !== tab) load(key, 1); },
       }, label, h('span', null, String(Number(counts[key]) || 0))));
     });
     panelEl.append(tabs);
     if (loading) {
-      panelEl.append(h('div', { class: 'empty', role: 'status' }, '正在加载需求…'));
+      panelEl.append(h('div', { class: 'empty', role: 'status' }, uiText('正在加载需求…')));
       return;
     }
     if (!data || data.__error) {
-      panelEl.append(ErrorState({ detail: (data && data.__error) || '暂无数据', onRetry: () => load(tab, page) }));
+      panelEl.append(ErrorState({ detail: (data && data.__error) || uiText('暂无数据'), onRetry: () => load(tab, page) }));
       return;
     }
 
     const items = data.items || [];
-    if (!items.length) { panelEl.append(emptyState('该分类暂无需求')); return; }
+    if (!items.length) { panelEl.append(emptyState(uiText('该分类暂无需求'))); return; }
     const canDevelop = canDevelopProject(currentProject());
     items.forEach(it => {
       const reqLike = { id: it.code, localId: it.id, title: it.title, status: it.status, projectId: pid, agentId: it.agent && it.agent.agentId };
@@ -555,10 +555,10 @@ function hdTrackerPanel(ctx) {
       const exec = it.executor || it.agent || null;
       const leader = it.leader || null;
       const workerChip = it.executorPending === true
-        ? h('span', { class: 'hd-worker hint', title: '当前执行人暂未观测到（服务重启或任务未指派），稍后自动刷新' }, '待确认')
+        ? h('span', { class: 'hd-worker hint', title: uiText('当前执行人暂未观测到（服务重启或任务未指派），稍后自动刷新') }, uiText('待确认'))
         : exec ? h('button', { class: 'row hd-worker', type: 'button',
-            'aria-label': '查看执行人 ' + exec.name + ' 的详情',
-            title: it.executor ? '当前执行人（打开成员抽屉并查看关联任务）' : '打开成员抽屉并查看关联任务',
+            'aria-label': uiText("查看执行人 {0} 的详情", exec.name),
+            title: it.executor ? uiText('当前执行人（打开成员抽屉并查看关联任务）') : uiText('打开成员抽屉并查看关联任务'),
             onclick: () => {
               // 执行人可能在任意团队。多团队同一成员时，优先选择关联当前需求的快照。
               const teams = (agentStatus && !agentStatus.__error && agentStatus.teams) || [];
@@ -567,7 +567,7 @@ function hdTrackerPanel(ctx) {
                 x.currentTask && x.currentTask.requirementCode === it.code)) || matches[0];
               const m = team && team.members.find(x => x.agentId === exec.agentId);
               if (m) openMemberDrawer(m, team, agentStatus);
-              else Drawer({ title: '成员 · ' + exec.name, width: 420, body: h('div', { class: 'note' }, (exec.role || '未知岗位') + ' · 暂无实时状态快照') });
+              else Drawer({ title: uiText("成员 · {0}", exec.name), width: 420, body: h('div', { class: 'note' }, uiText("{0} · 暂无实时状态快照", (exec.role || uiText('未知岗位')))) });
             } },
             AgentAvatar({ kind: 'agent', name: exec.name, role: exec.role, agentId: exec.agentId, size: 26 }),
             h('span', { class: 'truncate', title: exec.name }, exec.name))
@@ -575,12 +575,12 @@ function hdTrackerPanel(ctx) {
       // 负责人标注：leader 存在且与展示的执行 chip 非同一人时追加次级小字（同一人=TL 亲自执行，不重复标注）
       // REQ-2026-1529 ③：内联样式改语义类 .hd-leader-note（有界截断防挤占标题列），title 补负责人全名
       const leaderNote = leader && (!exec || leader.agentId !== exec.agentId)
-        ? h('span', { class: 'hd-leader-note', title: '团队负责人（统筹）：' + leader.name },
-            '负责人 ' + leader.name)
+        ? h('span', { class: 'hd-leader-note', title: uiText("团队负责人（统筹）：{0}", leader.name) },
+            uiText("负责人 {0}", leader.name))
         : null;
       const row = h('div', { class: 'hd-job row' },
         // REQ-2026-1529 ③：截断标题挂完整内容 title（悬停可见全名）；按钮 aria-label 供键盘/读屏获取全名+动作；行点击进详情=完整内容入口（既有）
-        h('button', { class: 'grow', type: 'button', title: '进入需求详情', 'aria-label': '进入需求详情：' + it.title + '（' + it.code + '）', onclick: () => navigate(reqDetailPath(reqLike)) },
+        h('button', { class: 'grow', type: 'button', title: uiText('进入需求详情'), 'aria-label': uiText("进入需求详情：{0}（{1}）", it.title, it.code), onclick: () => navigate(reqDetailPath(reqLike)) },
           h('b', { class: 'truncate', title: it.title }, it.title),
           h('span', { class: 'hint mono' }, it.code)),
         workerChip,
@@ -588,13 +588,13 @@ function hdTrackerPanel(ctx) {
         StatusPill({ state: REQ_PILL_STATE[it.status] || 'pending', label: formatReqStatus(it.status).label })); // REQ-2026-1740：标签经 formatReqStatus 兜底
       // 快捷操作：待评审→下发（现有权限与流程）；有复盘→查看复盘；其余→详情箭头
       if (tab === 'review' && canDevelop) {
-        row.append(h('button', { class: 'btn sm', type: 'button', onclick: () => openDispatchReq(reqLike) }, '下发'));
+        row.append(h('button', { class: 'btn sm', type: 'button', onclick: () => openDispatchReq(reqLike) }, uiText('下发')));
       } else if (tab === 'reviewed' && it.review) {
         row.append(h('button', { class: 'btn sm', type: 'button',
-          onclick: () => { if (typeof openReviewDrawer === 'function') openReviewDrawer(reqLike, it.review.reviewId, false, { hideTrigger: true }); } }, '查看复盘'));
+          onclick: () => { if (typeof openReviewDrawer === 'function') openReviewDrawer(reqLike, it.review.reviewId, false, { hideTrigger: true }); } }, uiText('查看复盘')));
       } else {
         // I037 行末详情：纯图标按钮提供对应需求的名称（aria-label/title）
-        const detailName = '查看详情：' + (it.title || it.code);
+        const detailName = uiText("查看详情：{0}", (it.title || it.code));
         row.append(h('button', { class: 'icon-btn', type: 'button', title: detailName, 'aria-label': detailName,
           onclick: () => navigate(reqDetailPath(reqLike)) }, icon('hd-chevron-right', 16)));
       }
@@ -602,9 +602,9 @@ function hdTrackerPanel(ctx) {
     });
     const pages = Math.ceil(data.total / 5);
     if (pages > 1) panelEl.append(h('div', { class: 'row tracker-pages' },
-      h('button', { type: 'button', class: 'btn sm ghost', disabled: page <= 1, onclick: () => load(tab, page - 1) }, '上一页'),
+      h('button', { type: 'button', class: 'btn sm ghost', disabled: page <= 1, onclick: () => load(tab, page - 1) }, uiText('上一页')),
       h('span', { class: 'hint', 'aria-live': 'polite' }, page + ' / ' + pages),
-      h('button', { type: 'button', class: 'btn sm ghost', disabled: page >= pages, onclick: () => load(tab, page + 1) }, '下一页')));
+      h('button', { type: 'button', class: 'btn sm ghost', disabled: page >= pages, onclick: () => load(tab, page + 1) }, uiText('下一页'))));
   }
   paint();
   return panelEl;
@@ -615,16 +615,16 @@ function hdFeedPanel(ctx) {
   const { pid, feed } = ctx;
   const panelEl = h('section', { class: 'panel hd-panel hd-side' });
   panelEl.append(h('div', { class: 'between' },
-    h('h2', null, '产线动态'),
-    h('button', { class: 'row hd-more', type: 'button', title: '查看当前产线动态或全平台事件',
-      onclick: () => openFeedDrawer(pid) }, '全部动态', icon('hd-chevron-right', 16))));
+    h('h2', null, uiText('产线动态')),
+    h('button', { class: 'row hd-more', type: 'button', title: uiText('查看当前产线动态或全平台事件'),
+      onclick: () => openFeedDrawer(pid) }, uiText('全部动态'), icon('hd-chevron-right', 16))));
   if (!feed || feed.__error) {
-    panelEl.append(ErrorState({ detail: (feed && feed.__error) || '暂无数据', onRetry: () => render() }));
+    panelEl.append(ErrorState({ detail: (feed && feed.__error) || uiText('暂无数据'), onRetry: () => render() }));
     return panelEl;
   }
   panelEl.append(Timeline({
-    items: (feed.items || []).map(ev => Object.assign({}, ev, { timeLabel: feedTimeLabel(ev.occurredAt) })),
-    emptyHint: '暂无动态：需求创建/派发、任务执行、代码提交、流水线构建与复盘生成后会出现在这里',
+    items: (feed.items || []).map(feedDisplayItem),
+    emptyHint: uiText('暂无动态：需求创建/派发、任务执行、代码提交、流水线构建与复盘生成后会出现在这里'),
     onItemClick: ev => feedNavigate(ev, pid),
   }));
   return panelEl;
@@ -632,6 +632,27 @@ function hdFeedPanel(ctx) {
 
 /** 动态时刻（REQ-2026-1530 ⑤）：今天 HH:MM；昨天「昨天 HH:MM」；更早「MM/DD HH:MM」。
     本地时区展示（存储/聚合 UTC），日界按本地日历日；时间倒序由服务端排序保证，本函数仅改显示文案 */
+function feedDisplayItem(ev) {
+  const item = { ...ev, timeLabel: feedTimeLabel(ev.occurredAt) };
+  if (!HDLocale.en) return item;
+  const actor = ev.actor;
+  if (actor?.type === 'system') item.actor = { ...actor, name: HDLocale.label(actor.name) };
+  if (ev.kind === 'build') {
+    item.description = HDLocale.label(ev.description);
+  } else if (ev.title && ev.title.includes(' · ')) {
+    // Translate the generated action only. Names, commit messages and requirement content are user data.
+    const separator = ev.title.lastIndexOf(' · ');
+    const name = ev.title.slice(0, separator);
+    const verb = ev.title.slice(separator + 3);
+    const stage = /^推进至「(.+)」$/.exec(verb);
+    const action = stage ? uiText('推进至「{0}」', HDLocale.label(stage[1]))
+      : ({ requirement_created: uiText('已创建需求'), project_paused: uiText('已暂停产线'),
+          project_resumed: uiText('已恢复产线') }[ev.kind] || HDLocale.label(verb));
+    item.title = (actor?.type === 'system' ? HDLocale.label(name) : name) + ' · ' + action;
+  }
+  return item;
+}
+
 function feedTimeLabel(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
@@ -640,7 +661,7 @@ function feedTimeLabel(iso) {
   const dayStart = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((dayStart(new Date()) - dayStart(d)) / 86400000);
   if (diff <= 0) return hm;
-  if (diff === 1) return '昨天 ' + hm;
+  if (diff === 1) return uiText("昨天 {0}", hm);
   return p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + hm;
 }
 
@@ -667,9 +688,9 @@ function feedNavigate(ev, pid) {
 function openFeedDrawer(pid) {
   const current = feedPane(pid, false);
   let global;
-  const projectBtn = h('button', { type: 'button', class: 'on', 'aria-pressed': 'true', onclick: () => show(false) }, '当前产线');
-  const globalBtn = h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => show(true) }, '全平台事件');
-  const scope = h('div', { class: 'seg', role: 'group', 'aria-label': '动态范围' }, projectBtn, globalBtn);
+  const projectBtn = h('button', { type: 'button', class: 'on', 'aria-pressed': 'true', onclick: () => show(false) }, uiText('当前产线'));
+  const globalBtn = h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => show(true) }, uiText('全平台事件'));
+  const scope = h('div', { class: 'seg', role: 'group', 'aria-label': uiText('动态范围') }, projectBtn, globalBtn);
   const body = h('div', { class: 'feed-browser' }, scope, current);
   function show(platform) {
     if (platform && !global) {
@@ -684,15 +705,15 @@ function openFeedDrawer(pid) {
       btn.setAttribute('aria-pressed', String(active));
     });
   }
-  Drawer({ title: '全部动态', width: 560, body });
+  Drawer({ title: uiText('全部动态'), width: 560, body });
 }
 
 function platformEventItem(e) {
-  const types = { push: '代码提交', build: '构建', issue_status: '需求状态', discover: '自动探查',
-    task: 'Agent 任务', mcp_setup: 'MCP 配置', prompt_edit: '提示词修改', lifecycle: '生命周期' };
-  const states = { running: '运行中', success: '成功', failed: '失败', repo: '新代码库', pipeline: '新流水线',
-    cancelled: '已取消', completed: '已完成' };
-  const source = e.source === 'yunxiao' ? '云效' : SRC_META[e.source]?.name || e.source;
+  const types = { push: uiText('代码提交'), build: uiText('构建'), issue_status: uiText('需求状态'), discover: uiText('自动探查'),
+    task: uiText('Agent 任务'), mcp_setup: uiText('MCP 配置'), prompt_edit: uiText('提示词修改'), lifecycle: uiText('生命周期') };
+  const states = { running: uiText('运行中'), success: uiText('成功'), failed: uiText('失败'), repo: uiText('新代码库'), pipeline: uiText('新流水线'),
+    cancelled: uiText('已取消'), completed: uiText('已完成') };
+  const source = e.source === 'yunxiao' ? uiText('云效') : SRC_META[e.source]?.name || e.source;
   const kind = { push: 'commit', build: 'build', issue_status: 'requirement_created' }[e.type];
   return { title: e.title || '—', kind, timeLabel: feedTimeLabel(e.occurredAt || e.receivedAt || ''),
     description: [source, types[e.type] || e.type, states[e.status] || e.status].filter(Boolean).join(' · ') };
@@ -702,15 +723,15 @@ function feedPane(pid, platform) {
   let all = [];                 // 已加载动态累计集合（原始 title/description/ref/occurredAt + 显示用 timeLabel）
   let kwRaw = '';               // 关键词输入框原始值镜像（kw=trim().toLowerCase() 匹配，kwShow=trim() 展示）
   const listWrap = h('div', null);
-  const moreBtn = h('button', { class: 'btn', type: 'button', style: 'margin-top:12px' }, '加载更多');
+  const moreBtn = h('button', { class: 'btn', type: 'button', style: 'margin-top:12px' }, uiText('加载更多'));
 
   // 筛选当前范围内已加载的记录。
-  const filterInput = h('input', { class: 'ti', type: 'text', placeholder: '按标题或描述筛选动态…',
-    'aria-label': '筛选动态关键词', style: 'flex:1;min-width:min(180px,100%);width:auto',
+  const filterInput = h('input', { class: 'ti', type: 'text', placeholder: uiText('按标题或描述筛选动态…'),
+    'aria-label': uiText('筛选动态关键词'), style: 'flex:1;min-width:min(180px,100%);width:auto',
     oninput: e => { kwRaw = e.target.value; renderList(); } });
-  const clearBtn = h('button', { class: 'btn sm', type: 'button', 'aria-label': '清空筛选',
-    title: '清空关键词，恢复全部已加载动态', onclick: clearFilter }, icon('hd-close', 14), '清空');
-  const countEl = h('span', { class: 'hint', style: 'white-space:nowrap;flex:none', 'aria-live': 'polite' }, '已加载 0 条');
+  const clearBtn = h('button', { class: 'btn sm', type: 'button', 'aria-label': uiText('清空筛选'),
+    title: uiText('清空关键词，恢复全部已加载动态'), onclick: clearFilter }, icon('hd-close', 14), uiText('清空'));
+  const countEl = h('span', { class: 'hint', style: 'white-space:nowrap;flex:none', 'aria-live': 'polite' }, uiText('已加载 0 条'));
   const filterBar = h('div', { class: 'row feed-filter' }, filterInput, clearBtn, countEl);
 
   const body = h('div', { class: platform ? 'platform-feed' : 'project-feed' }, filterBar, listWrap, moreBtn);
@@ -725,13 +746,12 @@ function feedPane(pid, platform) {
     listWrap.innerHTML = '';
     if (loadError) listWrap.append(ErrorState({ detail: loadError }));
     if (!all.length) {
-      if (!loadError) listWrap.append(emptyState(platform ? '暂无平台事件' : '暂无动态'));
+      if (!loadError) listWrap.append(emptyState(platform ? uiText('暂无平台事件') : uiText('暂无动态')));
     } else if (!filtered.length) listWrap.append(emptyState(
-      '未找到匹配「' + kwShow + '」的动态。' + (before ? '可加载更早的动态继续查找。' : ''),
-      h('button', { class: 'btn sm', type: 'button', onclick: clearFilter }, '清空筛选')));
+      uiText("未找到匹配「{0}」的动态。{1}", kwShow, (before ? uiText('可加载更早的动态继续查找。') : '')),
+      h('button', { class: 'btn sm', type: 'button', onclick: clearFilter }, uiText('清空筛选'))));
     else listWrap.append(Timeline({ items: filtered, onItemClick: platform ? null : ev => { closeAllModals(); feedNavigate(ev, pid); } }));
-    countEl.textContent = (platform ? '最新 ' : '已加载 ') + all.length + ' 条'
-      + (kw ? ' · 匹配 ' + filtered.length + ' 条' : '');
+    countEl.textContent = uiText("{0} 条{1}", (platform ? uiText('最新 ') : uiText('已加载 ')) + all.length, (kw ? uiText(" · 匹配 {0} 条", filtered.length) : ''));
     moreBtn.hidden = !platform && !before && !loadError;
   }
 
@@ -740,23 +760,23 @@ function feedPane(pid, platform) {
     if (loading) return;
     loading = true;
     moreBtn.disabled = true;
-    moreBtn.textContent = '加载中…';
+    moreBtn.textContent = uiText('加载中…');
     const request = platform ? API.getEvents(20) : API.getProjectFeed(pid, { limit: 100, before: before || undefined });
     request.then(res => {
       const items = res.items || [];
       all = platform ? items.map(platformEventItem)
-        : all.concat(items.map(ev => ({ ...ev, timeLabel: feedTimeLabel(ev.occurredAt) })));
+        : all.concat(items.map(feedDisplayItem));
       before = res.nextBefore || null;
       loadError = '';
       renderList();
       moreBtn.disabled = false;
-      moreBtn.textContent = platform ? '刷新事件' : '加载更多';
+      moreBtn.textContent = platform ? uiText('刷新事件') : uiText('加载更多');
       loading = false;
     }).catch(e => {
       loading = false;
       moreBtn.disabled = false;
-      moreBtn.textContent = '重试';
-      loadError = e.message || '读取动态失败';
+      moreBtn.textContent = uiText('重试');
+      loadError = e.message || uiText('读取动态失败');
       renderList();
     });
   }

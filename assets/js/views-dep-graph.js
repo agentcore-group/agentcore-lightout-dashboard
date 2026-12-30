@@ -43,9 +43,9 @@ const DG_NB_DEPENDENT_LIMIT = 50;
 const DG_NB_EDGE_LIMIT = 200;
 
 /* 串行回退注记（逐字同后端 DIAG_SERIAL_NOTE，queue-diagnostics.ts:42；D7 单独标注不混入边分析） */
-const DG_SERIAL_NOTE = '受队内全部前序未完成条目影响';
+const DG_SERIAL_NOTE = uiText('受队内全部前序未完成条目影响');
 /* 图例固定文案（契约 §4.6 冻结）：SVG 箭头 = 依赖等待方向 */
-const DG_ARROW_LEGEND = '箭头方向：依赖方 → 前置（A → B 表示 A 等待 B 完成）';
+const DG_ARROW_LEGEND = uiText('箭头方向：依赖方 → 前置（A → B 表示 A 等待 B 完成）');
 /* 进行中需求状态（depUnsatisfiable 同口径，views-queue.js:89-95）：用于死局红边判定 */
 const DG_IN_PROGRESS_REQ_STATUSES = ['sent', 'designing', 'dev', 'test', 'deploy'];
 
@@ -90,28 +90,28 @@ function dgGroupVisual(groupEdges, nodeById) {
 
 /** 边强度徽标（只读标注）：强依赖 / 弱关联 / 未分级旧边（legacy） */
   function dgStrengthBadge(e) {
-    if (depIsWeak(e)) return badge('弱关联', 'gray');
+    if (depIsWeak(e)) return badge(uiText('弱关联'), 'gray');
     // 契约 §3.4：strength='legacy' 为未分级旧边（BE 读时解析单一口径）；null 防御性回落同口径
-    if (e.strength == null || e.strength === 'legacy') return badge('未分级旧边', 'amber');
-    return badge('强依赖', 'cyan');
+    if (e.strength == null || e.strength === 'legacy') return badge(uiText('未分级旧边'), 'amber');
+    return badge(uiText('强依赖'), 'cyan');
   }
 
 /** 节点队列状态中文（diagQueueStatusBadge :1446 同映射，SVG 文本用） */
 function dgStatusLabel(node) {
-  if (node.deleted) return '目标已删除';
-  if (!node.inQueue) return '不在队列';
-  const map = { pending: '排队中', sent: '开发中', failed: '失败', completed: '已完成', cancelled: '已取消', round_done: '本轮完成待确认' };
-  return map[node.entryStatus] || String(node.entryStatus || '未知');
+  if (node.deleted) return uiText('目标已删除');
+  if (!node.inQueue) return uiText('不在队列');
+  const map = { pending: uiText('排队中'), sent: uiText('开发中'), failed: uiText('失败'), completed: uiText('已完成'), cancelled: uiText('已取消'), round_done: uiText('本轮完成待确认') };
+  return map[node.entryStatus] || String(node.entryStatus || uiText('未知'));
 }
 
 /** 节点状态徽标组（邻域头部用）：队列状态 + 循环/串行/删除标注 */
 function dgNodeBadges(node) {
   const out = [];
-  if (node.deleted) out.push(badge('目标已删除', 'gray'));
+  if (node.deleted) out.push(badge(uiText('目标已删除'), 'gray'));
   else if (node.inQueue) out.push(diagQueueStatusBadge(node.entryStatus));
-  else out.push(badge('不在队列', 'gray'));
-  if (node.inCycle) out.push(badge('循环', 'red'));
-  if (node.serialFallback) out.push(badge('串行回退', 'amber'));
+  else out.push(badge(uiText('不在队列'), 'gray'));
+  if (node.inCycle) out.push(badge(uiText('循环'), 'red'));
+  if (node.serialFallback) out.push(badge(uiText('串行回退'), 'amber'));
   return out;
 }
 
@@ -132,7 +132,7 @@ function dgTruncBanner(text) {
    ============================================================ */
 function openDepGraphModal(projectId) {
   const pid = Number(projectId);
-  if (!pid) { toast('请先选择项目', 'amber'); return; }
+  if (!pid) { toast(uiText('请先选择项目'), 'amber'); return; }
   const proj = (DB.projects || []).find(p => p.id === pid);
 
   // tabindex=-1：仅作程序化焦点锚点（不进 Tab 序）——重渲染兜底焦点落在 host 内，
@@ -167,7 +167,7 @@ function openDepGraphModal(projectId) {
     graphState.svgNodes = [];
     if (graphState.status === 'loading') {
       host.append(h('div', { role: 'status', 'aria-live': 'polite', class: 'dim', style: 'font-size:12.5px;padding:14px 0' },
-        spinner(), ' 加载依赖影响图…'));
+        spinner(), uiText(' 加载依赖影响图…')));
     } else if (graphState.status === 'error') {
       host.append(dgErrorBlock());
     } else if (graphState.focusId != null) {
@@ -185,18 +185,18 @@ function openDepGraphModal(projectId) {
 
   /** 错误块（契约 §4.9 冻结文案，amber role=status；不 toast 轰炸、不入队列 lastError） */
   function dgErrorBlock() {
-    const e = graphState.error || { message: '未知错误', status: 0 };
+    const e = graphState.error || { message: uiText('未知错误'), status: 0 };
     let text;
-    if (e.kind === 'schema') text = '影响图响应缺少必需字段（可能为旧版后端）';
-    else if (e.status === 401) text = '登录已过期，请重新登录后查看依赖影响图';
-    else if (e.status === 403) text = '无权限查看依赖影响图';
-    else text = '影响图加载失败：' + e.message + '（不影响队列展示，可点击「立即刷新」重试）';
+    if (e.kind === 'schema') text = uiText('影响图响应缺少必需字段（可能为旧版后端）');
+    else if (e.status === 401) text = uiText('登录已过期，请重新登录后查看依赖影响图');
+    else if (e.status === 403) text = uiText('无权限查看依赖影响图');
+    else text = uiText("影响图加载失败：{0}（不影响队列展示，可点击「立即刷新」重试）", e.message);
     const box = h('div', { style: 'display:flex;flex-direction:column;gap:8px;padding:14px 0' });
     box.append(h('div', { role: 'status', 'aria-live': 'polite', style: 'color:var(--amber);font-size:13px;line-height:1.6' }, text));
     box.append(h('button', {
       class: 'btn sm', 'data-graph-key': 'retry',
       onclick: () => dgLoadOverview(),
-    }, icon('hd-refresh', 13), '重试'));
+    }, icon('hd-refresh', 13), uiText('重试')));
     return box;
   }
 
@@ -212,7 +212,7 @@ function openDepGraphModal(projectId) {
     const wrap = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
     // 空队列显式空态（§4.9）：不渲染残缺图
     if (!d.counts.activeEntries) {
-      wrap.append(dgEmptyBlock('队列无活跃条目，暂无依赖影响数据'));
+      wrap.append(dgEmptyBlock(uiText('队列无活跃条目，暂无依赖影响数据')));
       return wrap;
     }
     wrap.append(dgOverviewCards(d.counts));
@@ -222,16 +222,16 @@ function openDepGraphModal(projectId) {
         class: 'btn sm ' + (graphState.mode === 'graph' ? 'primary' : 'ghost'),
         'data-graph-key': 'mode-graph', 'data-dg-group': 'mode', 'aria-pressed': graphState.mode === 'graph' ? 'true' : 'false',
         onclick: () => { graphState.mode = 'graph'; dgRender(); },
-      }, icon('hd-graph', 13), '图模式'),
+      }, icon('hd-graph', 13), uiText('图模式')),
       h('button', {
         class: 'btn sm ' + (graphState.mode === 'list' ? 'primary' : 'ghost'),
         'data-graph-key': 'mode-list', 'data-dg-group': 'mode', 'aria-pressed': graphState.mode === 'list' ? 'true' : 'false',
         onclick: () => { graphState.mode = 'list'; dgRender(); },
-      }, icon('hd-queue', 13), '列表模式'),
+      }, icon('hd-queue', 13), uiText('列表模式')),
       h('span', { class: 'hint', style: 'margin-left:4px' },
-        graphState.mode === 'graph' ? '点击节点卡片展开邻域（前置 ↑ · 焦点 · 依赖方 ↓）' : '口径与队列弹框「前置影响」诊断区一致')));
+        graphState.mode === 'graph' ? uiText('点击节点卡片展开邻域（前置 ↑ · 焦点 · 依赖方 ↓）') : uiText('口径与队列弹框「前置影响」诊断区一致'))));
     if (d.truncated) {
-      wrap.append(dgTruncBanner('部分数据已达计算上限，以下各区按截断口径如实标注（不虚构完整值）'));
+      wrap.append(dgTruncBanner(uiText('部分数据已达计算上限，以下各区按截断口径如实标注（不虚构完整值）')));
     }
     wrap.append(dgChainBar(d.longestPath));
     wrap.append(dgCycleChips(d.cycles));
@@ -242,16 +242,16 @@ function openDepGraphModal(projectId) {
   /** 概览计数卡（flex-wrap 窄屏自适应；serialFallbackCount>0 附 DIAG_SERIAL_NOTE 逐字注记） */
   function dgOverviewCards(c) {
     const cards = [
-      { label: '活跃条目', value: c.activeEntries },
-      { label: '等待依赖（排队中）', value: c.pendingCount },
-      { label: '图节点（需求去重）', value: c.graphNodeCount },
-      { label: '未满足强边', value: c.unsatisfiedBlockingEdges },
-      { label: '弱关联边', value: c.weakDisplayEdges },
-      { label: '已满足边', value: c.satisfiedDisplayEdges },
-      { label: '前置候选', value: c.totalPrerequisites },
-      { label: '循环分量', value: c.cycleComponents, sub: '成员 ' + c.cycleMembers + ' 个', tone: c.cycleComponents > 0 ? 'var(--red)' : null },
-      { label: '串行回退', value: c.serialFallbackCount, tone: c.serialFallbackCount > 0 ? 'var(--amber)' : null },
-      { label: '弱关联计数', value: c.weakAssociationCount },
+      { label: uiText('活跃条目'), value: c.activeEntries },
+      { label: uiText('等待依赖（排队中）'), value: c.pendingCount },
+      { label: uiText('图节点（需求去重）'), value: c.graphNodeCount },
+      { label: uiText('未满足强边'), value: c.unsatisfiedBlockingEdges },
+      { label: uiText('弱关联边'), value: c.weakDisplayEdges },
+      { label: uiText('已满足边'), value: c.satisfiedDisplayEdges },
+      { label: uiText('前置候选'), value: c.totalPrerequisites },
+      { label: uiText('循环分量'), value: c.cycleComponents, sub: uiText("成员 {0} 个", c.cycleMembers), tone: c.cycleComponents > 0 ? 'var(--red)' : null },
+      { label: uiText('串行回退'), value: c.serialFallbackCount, tone: c.serialFallbackCount > 0 ? 'var(--amber)' : null },
+      { label: uiText('弱关联计数'), value: c.weakAssociationCount },
     ];
     const wrap = h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px' });
     cards.forEach(card => {
@@ -272,9 +272,9 @@ function openDepGraphModal(projectId) {
   function dgChainBar(lp) {
     const sec = h('div', { style: 'display:flex;flex-direction:column;gap:4px' });
     sec.append(h('div', { style: 'font-size:12px;color:var(--ink2)' },
-      '最长阻塞链（前置 → 依赖方）' + (lp.totalLength > 0 ? ' · ' + lp.totalLength + ' 节点' : '')));
+      uiText("最长阻塞链（前置 → 依赖方）{0}", (lp.totalLength > 0 ? uiText(" · {0} 节点", lp.totalLength) : ''))));
     if (!lp.nodes || !lp.nodes.length) {
-      sec.append(h('div', { class: 'hint' }, '当前无阻塞链路'));
+      sec.append(h('div', { class: 'hint' }, uiText('当前无阻塞链路')));
       return sec;
     }
     const row = h('div', { style: 'display:flex;align-items:center;gap:4px;flex-wrap:wrap' });
@@ -283,8 +283,8 @@ function openDepGraphModal(projectId) {
       row.append(h('span', {
         class: 'mono', role: 'button', tabindex: '0',
         'data-graph-key': 'chain-' + n.requirementId, 'data-dg-group': 'chain',
-        'aria-label': '最长阻塞链节点 ' + n.code + (n.inCycle ? '，循环成员' : '') + '，回车展开邻域',
-        title: (n.title || '') + (n.inCycle ? '（循环成员）' : '') + (n.serialFallback ? '（串行回退）' : ''),
+        'aria-label': uiText("最长阻塞链节点 {0}{1}，回车展开邻域", n.code, (n.inCycle ? uiText('，循环成员') : '')),
+        title: (n.title || '') + (n.inCycle ? uiText('（循环成员）') : '') + (n.serialFallback ? uiText('（串行回退）') : ''),
         style: 'cursor:pointer;font-size:11.5px;padding:2px 7px;border-radius:5px;border:1px solid '
           + (n.inCycle ? 'var(--red)' : 'var(--line)') + ';background:var(--bg1);color:'
           + (n.inCycle ? 'var(--red)' : 'var(--ink2)') + (n.serialFallback ? ';box-shadow:inset 0 -2px 0 var(--amber)' : ''),
@@ -293,7 +293,7 @@ function openDepGraphModal(projectId) {
       }, n.code));
     });
     if (lp.truncated) {
-      row.append(h('span', { class: 'dim mono', style: 'font-size:11px' }, '…（共 ' + lp.totalLength + ' 节点）'));
+      row.append(h('span', { class: 'dim mono', style: 'font-size:11px' }, uiText("…（共 {0} 节点）", lp.totalLength)));
     }
     sec.append(row);
     if (lp.cycle && lp.cycleNote) {
@@ -307,7 +307,7 @@ function openDepGraphModal(projectId) {
     const sec = h('div', { style: 'display:flex;flex-direction:column;gap:4px' });
     if (!cycles.totalComponents) return sec;
     sec.append(h('div', { style: 'font-size:12px;color:var(--ink2)' },
-      '循环依赖（' + cycles.totalComponents + ' 个分量 / ' + cycles.totalMembers + ' 个需求）'));
+      uiText("循环依赖（{0} 个分量 / {1} 个需求）", cycles.totalComponents, cycles.totalMembers)));
     if (cycles.note) {
       sec.append(h('div', { style: 'font-size:11.5px;line-height:1.6;color:var(--amber)' }, cycles.note));
     }
@@ -321,7 +321,7 @@ function openDepGraphModal(projectId) {
         row.append(h('span', {
           class: 'mono', role: 'button', tabindex: '0',
           'data-graph-key': 'cycle-' + m.requirementId, 'data-dg-group': 'cycle-chips',
-          'aria-label': '循环成员 ' + m.code + '，回车展开邻域',
+          'aria-label': uiText("循环成员 {0}，回车展开邻域", m.code),
           title: m.title || '',
           style: 'cursor:pointer;font-size:11.5px;padding:2px 7px;border-radius:5px;border:1px solid var(--red);background:var(--bg1);color:var(--red)',
           onclick: () => dgOpenNeighborhood(m.requirementId),
@@ -331,7 +331,7 @@ function openDepGraphModal(projectId) {
       sec.append(row);
     });
     if (cycles.truncated) {
-      sec.append(dgTruncBanner('循环分量已达展示上限（真实共 ' + cycles.totalComponents + ' 个分量 / ' + cycles.totalMembers + ' 个需求，未纳入分量不返回）'));
+      sec.append(dgTruncBanner(uiText("循环分量已达展示上限（真实共 {0} 个分量 / {1} 个需求，未纳入分量不返回）", cycles.totalComponents, cycles.totalMembers)));
     }
     return sec;
   }
@@ -342,23 +342,22 @@ function openDepGraphModal(projectId) {
     const prereqs = impact.prerequisites || [];
     const sec = h('div', { style: 'display:flex;flex-direction:column;gap:6px' });
     if (!prereqs.length) {
-      sec.append(dgEmptyBlock('当前无未满足的前置依赖，暂无影响分析数据'));
+      sec.append(dgEmptyBlock(uiText('当前无未满足的前置依赖，暂无影响分析数据')));
       return sec;
     }
     if (impact.truncated) {
-      sec.append(dgTruncBanner('已达计算上限，仅显示前 ' + prereqs.length + ' 个前置需求（候选共 ' + (impact.totalPrerequisites ?? 0) + ' 个，已扫描 ' + (impact.scannedPrerequisites ?? 0) + ' 个）'));
+      sec.append(dgTruncBanner(uiText("已达计算上限，仅显示前 {0} 个前置需求（候选共 {1} 个，已扫描 {2} 个）", prereqs.length, (impact.totalPrerequisites ?? 0), (impact.scannedPrerequisites ?? 0))));
     }
     const grid = h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px' });
     prereqs.slice(0, DG_OVERVIEW_CARD_LIMIT).forEach(p => {
-      const cycleBadge = p.cycle ? badge('循环', 'red') : null;
+      const cycleBadge = p.cycle ? badge(uiText('循环'), 'red') : null;
       if (cycleBadge) cycleBadge.title = p.cycleNote || '';
       grid.append(h('div', {
         role: 'button', tabindex: '0',
         'data-graph-key': 'node-' + p.requirementId, 'data-dg-group': 'overview-nodes',
-        'aria-label': '需求 ' + p.code + ' ' + (p.title || '') + '，' + dgStatusLabel(p) + '，影响 ' + p.impactedCount + ' 个需求'
-          + (p.cycle ? '，循环成员' : '') + '，回车展开邻域',
+        'aria-label': uiText("需求 {0} {1}，{2}，影响 {3} 个需求{4}，回车展开邻域", p.code, (p.title || ''), dgStatusLabel(p), p.impactedCount, (p.cycle ? uiText('，循环成员') : '')),
         'aria-expanded': 'false',
-        title: '点击展开邻域（前置 ↑ · 焦点 · 依赖方 ↓）',
+        title: uiText('点击展开邻域（前置 ↑ · 焦点 · 依赖方 ↓）'),
         style: 'flex:1 1 220px;max-width:340px;min-width:200px;cursor:pointer;padding:8px 10px;border:1px solid '
           + (p.cycle ? 'var(--red)' : 'var(--line)') + ';border-radius:8px;background:var(--bg1);display:flex;flex-direction:column;gap:4px',
         onclick: () => dgOpenNeighborhood(p.requirementId),
@@ -370,9 +369,9 @@ function openDepGraphModal(projectId) {
           cycleBadge),
         h('div', { style: 'font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: p.title || '' }, p.title || '—'),
         h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2)' },
-          h('span', null, '影响 ' + p.impactedCount + ' 个需求'),
-          p.readyAfterCount > 0 ? badge('完成后即可派发 ' + p.readyAfterCount, 'green') : null,
-          p.impactedTruncated ? badge('截断', 'amber') : null)));
+          h('span', null, uiText("影响 {0} 个需求", p.impactedCount)),
+          p.readyAfterCount > 0 ? badge(uiText("完成后即可派发 {0}", p.readyAfterCount), 'green') : null,
+          p.impactedTruncated ? badge(uiText('截断'), 'amber') : null)));
     });
     sec.append(grid);
     return sec;
@@ -385,36 +384,36 @@ function openDepGraphModal(projectId) {
     const prereqs = impact.prerequisites || [];
     const sec = h('div', { style: 'display:flex;flex-direction:column;gap:6px' });
     const head = h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
-      h('span', { style: 'font-size:12px;color:var(--ink2)' }, graphState.showAll ? '前置影响 · 全部' : '前置影响 · Top5'));
+      h('span', { style: 'font-size:12px;color:var(--ink2)' }, graphState.showAll ? uiText('前置影响 · 全部') : uiText('前置影响 · Top5')));
     if (prereqs.length > 5) {
       head.append(h('button', {
         class: 'btn sm ghost', 'data-graph-key': 'impact-showall',
         onclick: () => { graphState.showAll = !graphState.showAll; dgRender(); },
-      }, graphState.showAll ? '收起' : '查看全部（' + prereqs.length + '）'));
+      }, graphState.showAll ? uiText('收起') : uiText("查看全部（{0}）", prereqs.length)));
     }
     sec.append(head);
     if (impact.truncated) {
       sec.append(h('div', { role: 'status', 'aria-live': 'polite', style: 'font-size:11.5px;line-height:1.6;color:var(--amber)' },
-        '已达计算上限，仅显示前 ' + prereqs.length + ' 个前置需求（候选共 ' + (impact.totalPrerequisites ?? 0) + ' 个，已扫描 ' + (impact.scannedPrerequisites ?? 0) + ' 个）'));
+        uiText("已达计算上限，仅显示前 {0} 个前置需求（候选共 {1} 个，已扫描 {2} 个）", prereqs.length, (impact.totalPrerequisites ?? 0), (impact.scannedPrerequisites ?? 0))));
     }
     if (!prereqs.length) {
-      sec.append(h('div', { style: 'font-size:12px;color:var(--ink2)' }, '当前无未满足的前置依赖，暂无影响分析数据'));
+      sec.append(h('div', { style: 'font-size:12px;color:var(--ink2)' }, uiText('当前无未满足的前置依赖，暂无影响分析数据')));
       return sec;
     }
     // 两口径图例（逐字同诊断区 D6）
     sec.append(h('div', { style: 'font-size:11.5px;color:var(--ink2);line-height:1.6' },
-      '口径：「受影响」=沿未满足依赖传递可达（按需求去重）；「完成后即可派发」=该前置是其唯一未满足依赖，完成后即可自动派发'));
+      uiText('口径：「受影响」=沿未满足依赖传递可达（按需求去重）；「完成后即可派发」=该前置是其唯一未满足依赖，完成后即可自动派发')));
     const shown = graphState.showAll ? prereqs : prereqs.slice(0, 5);
     shown.forEach(p => {
       const open = graphState.openPrereqs.has(p.requirementId);
       const key = 'prereq-' + p.requirementId;
       const toggle = () => { diagToggleSet(graphState.openPrereqs, p.requirementId); dgRender(); };
-      const cycleBadge = p.cycle ? badge('循环', 'red') : null;
+      const cycleBadge = p.cycle ? badge(uiText('循环'), 'red') : null;
       if (cycleBadge) cycleBadge.title = p.cycleNote || '';
       // 列表→图桥接（§4.7 additive）：切图模式并展开该前置邻域；stopPropagation 防触发行展开
       const graphBtn = h('button', {
         class: 'btn sm ghost', 'data-graph-key': 'prereq-graph-' + p.requirementId,
-        title: '切换到图模式并展开该前置邻域',
+        title: uiText('切换到图模式并展开该前置邻域'),
         onclick: ev => { ev.stopPropagation(); graphState.mode = 'graph'; dgOpenNeighborhood(p.requirementId); },
         onkeydown: ev => {
           if (!ev.repeat && (ev.key === 'Enter' || ev.key === ' ')) {
@@ -422,11 +421,11 @@ function openDepGraphModal(projectId) {
             graphState.mode = 'graph'; dgOpenNeighborhood(p.requirementId);
           }
         },
-      }, '在图中查看');
+      }, uiText('在图中查看'));
       sec.append(h('div', {
         role: 'button', tabindex: '0', 'data-graph-key': key, 'data-dg-group': 'list-rows',
         'aria-expanded': open ? 'true' : 'false',
-        title: '点击展开受影响需求列表与依赖链路',
+        title: uiText('点击展开受影响需求列表与依赖链路'),
         style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg1)',
         onclick: toggle,
         onkeydown: e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } },
@@ -434,10 +433,10 @@ function openDepGraphModal(projectId) {
         h('span', { class: 'mono', style: 'font-size:12px;font-weight:600;flex:none' }, p.code),
         h('span', { style: 'flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px', title: p.title || '' }, p.title || '—'),
         diagPrereqStatusBadge(p),
-        h('span', { style: 'font-size:12px;color:var(--ink2);flex:none' }, '影响 ' + p.impactedCount + ' 个需求'),
-        p.readyAfterCount > 0 ? badge('完成后即可派发 ' + p.readyAfterCount, 'green') : null,
+        h('span', { style: 'font-size:12px;color:var(--ink2);flex:none' }, uiText("影响 {0} 个需求", p.impactedCount)),
+        p.readyAfterCount > 0 ? badge(uiText("完成后即可派发 {0}", p.readyAfterCount), 'green') : null,
         cycleBadge,
-        p.impactedTruncated ? badge('截断', 'amber') : null,
+        p.impactedTruncated ? badge(uiText('截断'), 'amber') : null,
         graphBtn));
       if (open) sec.append(dgImpactedList(p));
     });
@@ -447,12 +446,12 @@ function openDepGraphModal(projectId) {
   /** 前置展开区（逐字同 diagImpactedList 规格）：受影响清单 + 最短依赖链路 */
   function dgImpactedList(p) {
     const region = h('div', {
-      role: 'region', 'aria-label': '受 ' + p.code + ' 影响的需求',
+      role: 'region', 'aria-label': uiText("受 {0} 影响的需求", p.code),
       style: 'display:flex;flex-direction:column;gap:6px;padding:6px 10px;margin-left:14px;border-left:2px solid var(--line)',
     });
     if (p.cycle) {
       region.append(h('div', { style: 'font-size:11.5px;line-height:1.6;color:var(--amber)' },
-        '存在循环依赖，影响计算按去重口径截断'));
+        uiText('存在循环依赖，影响计算按去重口径截断')));
     }
     (p.impacted || []).forEach(it => {
       region.append(h('div', { style: 'display:flex;flex-direction:column;gap:2px' },
@@ -461,14 +460,14 @@ function openDepGraphModal(projectId) {
           h('span', { style: 'flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: it.title || '' }, it.title || '—'),
           diagQueueStatusBadge(it.queueStatus),
           it.readyAfter
-            ? badge('完成后即可派发', 'green')
-            : h('span', { class: 'bdg t-gray', title: it.direct ? '直接依赖该前置，但仍有其它未满足依赖或阻塞' : '经中间需求传递受影响' }, '受影响')),
+            ? badge(uiText('完成后即可派发'), 'green')
+            : h('span', { class: 'bdg t-gray', title: it.direct ? uiText('直接依赖该前置，但仍有其它未满足依赖或阻塞') : uiText('经中间需求传递受影响') }, uiText('受影响'))),
         h('div', { class: 'dim mono', style: 'font-size:11px;line-height:1.5;word-break:break-all' },
           (it.pathTruncated ? '… → ' : '') + (it.path || []).map(n => n.code).join(' → '))));
     });
     if (p.impactedTruncated) {
       region.append(h('div', { style: 'font-size:11.5px;color:var(--amber)' },
-        '已达计算上限，仅显示前 ' + (p.impacted || []).length + ' 条（去重总影响 ' + p.impactedCount + ' 个）'));
+        uiText("已达计算上限，仅显示前 {0} 条（去重总影响 {1} 个）", (p.impacted || []).length, p.impactedCount)));
     }
     return region;
   }
@@ -480,28 +479,28 @@ function openDepGraphModal(projectId) {
     const backBtn = h('button', {
       class: 'btn sm ghost', 'data-graph-key': 'back',
       onclick: () => dgBackToOverview(),
-    }, icon('hd-back', 13), '返回概览');
+    }, icon('hd-back', 13), uiText('返回概览'));
     if (graphState.nbStatus === 'loading') {
       wrap.append(h('div', { style: 'display:flex;align-items:center;gap:8px' }, backBtn,
-        h('span', { role: 'status', 'aria-live': 'polite', class: 'dim', style: 'font-size:12.5px' }, spinner(), ' 加载邻域…')));
+        h('span', { role: 'status', 'aria-live': 'polite', class: 'dim', style: 'font-size:12.5px' }, spinner(), uiText(' 加载邻域…'))));
       return wrap;
     }
     if (graphState.nbStatus === 'error') {
-      const e = graphState.nbError || { message: '未知错误', status: 0 };
+      const e = graphState.nbError || { message: uiText('未知错误'), status: 0 };
       // 422 = focus 失效（刷新后节点出图）：amber 逐字 + 返回概览（契约 §4.9）
       const is422 = e.status === 422;
       wrap.append(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, backBtn));
       wrap.append(h('div', {
         role: 'status', 'aria-live': 'polite',
         style: 'font-size:12.5px;line-height:1.6;color:var(--amber)',
-      }, is422 ? '该需求已不在当前依赖图中，请返回概览重新选择'
+      }, is422 ? uiText('该需求已不在当前依赖图中，请返回概览重新选择')
         : e.kind === 'schema' ? e.message
-        : '影响图加载失败：' + e.message + '（不影响队列展示，可点击「立即刷新」重试）'));
+        : uiText("影响图加载失败：{0}（不影响队列展示，可点击「立即刷新」重试）", e.message)));
       if (!is422) {
         wrap.append(h('button', {
           class: 'btn sm', 'data-graph-key': 'nb-retry',
           onclick: () => { graphState.cache.delete(graphState.focusId); dgOpenNeighborhood(graphState.focusId); },
-        }, icon('hd-refresh', 13), '重试'));
+        }, icon('hd-refresh', 13), uiText('重试')));
       }
       return wrap;
     }
@@ -516,13 +515,11 @@ function openDepGraphModal(projectId) {
     // 循环注记（契约 §4.9 逐字 DIAG_CYCLE_NOTE）：focus ∈ 循环分量 → BE cycleNote 非 null
     if (nb.cycleNote) wrap.append(h('div', { role: 'note', style: 'font-size:11.5px;line-height:1.6;color:var(--amber)' }, nb.cycleNote));
     if (nb.focus.deleted) {
-      wrap.append(h('div', { role: 'note', style: 'font-size:11.5px;line-height:1.6;color:var(--ink2)' }, '目标需求已删除，仅保留入向依赖边'));
+      wrap.append(h('div', { role: 'note', style: 'font-size:11.5px;line-height:1.6;color:var(--ink2)' }, uiText('目标需求已删除，仅保留入向依赖边')));
     }
     if (nb.truncated) {
       // counts.* = 真实总数（截断前，契约 §3.4）；已返回数 = 组数组实际长度 / edgesReturned（honesty 范式 §4.5）
-      wrap.append(dgTruncBanner('邻域已达返回上限：仅展示前置 ' + (nb.prerequisites || []).length + ' 个（真实 ' + nb.counts.prerequisites
-        + '）、依赖方组 ' + (nb.dependents || []).length + ' 个（真实 ' + nb.counts.dependents
-        + '）、边 ' + nb.counts.edgesReturned + ' 条（完整规模见概览计数，不虚构完整值）'));
+      wrap.append(dgTruncBanner(uiText("邻域已达返回上限：仅展示前置 {0} 个（真实 {1}）、依赖方组 {2} 个（真实 {3}）、边 {4} 条（完整规模见概览计数，不虚构完整值）", (nb.prerequisites || []).length, nb.counts.prerequisites, (nb.dependents || []).length, nb.counts.dependents, nb.counts.edgesReturned)));
     }
     // 图 + 侧栏（窄屏 flex-wrap 折到图下方；SVG viewBox 等比缩放）
     const body = h('div', { style: 'display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start' });
@@ -579,7 +576,7 @@ function openDepGraphModal(projectId) {
     });
 
     const svg = cgSvg('svg', {
-      viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': '需求依赖影响图',
+      viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': uiText('需求依赖影响图'),
       style: 'width:100%;height:auto;max-height:520px;display:block;border:1px solid var(--line);border-radius:8px;background:var(--bg0)',
     });
     // 箭头 marker（按组色分键）
@@ -593,7 +590,7 @@ function openDepGraphModal(projectId) {
     svg.append(defs);
 
     // 带标注（上=前置 / 中=焦点 / 下=依赖方）
-    [['前置 ↑', H * 0.12], ['焦点', H * 0.5], ['依赖方 ↓', H * 0.88]].forEach(([text, y]) => {
+    [[uiText('前置 ↑'), H * 0.12], [uiText('焦点'), H * 0.5], [uiText('依赖方 ↓'), H * 0.88]].forEach(([text, y]) => {
       const t = cgSvg('text', { x: 10, y, fill: 'var(--ink3)', 'font-size': 11 });
       t.textContent = text;
       svg.append(t);
@@ -637,12 +634,10 @@ function openDepGraphModal(projectId) {
         });
         // 悬浮中文提示：依据 + 强度 + 解除条件（契约 §4.6；release.label 服务端文案直接渲染）
         const title = cgSvg('title', {});
-        const strengthText = depIsWeak(e) ? '弱关联 · 不阻塞派发' : ((e.strength == null || e.strength === 'legacy') ? '未分级旧边 · 按阻塞处理' : '强依赖 · 阻塞');
+        const strengthText = depIsWeak(e) ? uiText('弱关联 · 不阻塞派发') : ((e.strength == null || e.strength === 'legacy') ? uiText('未分级旧边 · 按阻塞处理') : uiText('强依赖 · 阻塞'));
         // 契约 §3.4：边不携带节点引用/编号字段，节点编号取布局 nodeById 元信息（code 逐字）
         const fromRef = nodeById.get(e.fromRequirementId), toRef = nodeById.get(e.toRequirementId);
-        title.textContent = (fromRef ? fromRef.ref.code : e.fromRequirementId) + ' 依赖 ' + (toRef ? toRef.ref.code : e.toRequirementId)
-          + '｜' + strengthText + '｜' + (e.release ? e.release.label : '')
-          + (depIsWeak(e) && depWeakReasonText(e) ? '｜弱关联原因：' + depWeakReasonText(e) : '');
+        title.textContent = uiText("{0} 依赖 {1}｜{2}｜{3}{4}", (fromRef ? fromRef.ref.code : e.fromRequirementId), (toRef ? toRef.ref.code : e.toRequirementId), strengthText, (e.release ? e.release.label : ''), (depIsWeak(e) && depWeakReasonText(e) ? uiText("｜弱关联原因：{0}", depWeakReasonText(e)) : ''));
         path.append(title);
         // 加宽透明命中区：点击边 → 侧栏选中该边（只读）
         const hit = cgSvg('path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 12, style: 'cursor:pointer;pointer-events:stroke' });
@@ -662,9 +657,7 @@ function openDepGraphModal(projectId) {
         class: 'cg-node is-labeled' + (isFocus ? ' is-selected' : ''),
         tabindex: '0', role: 'button',
         'data-graph-key': 'svgnode-' + n.id, 'data-dg-group': 'svg-nodes',
-        'aria-label': '需求 ' + ref.code + (ref.title ? ' ' + ref.title : '') + '，' + dgStatusLabel(ref)
-          + (isFocus ? '，当前焦点，前置 ' + nb.counts.prerequisites + ' 个，依赖方 ' + nb.counts.dependents + ' 个' : '，回车展开邻域')
-          + (ref.inCycle ? '，循环成员' : '') + (ref.serialFallback ? '，串行回退' : ''),
+        'aria-label': uiText("需求 {0}{1}，{2}{3}{4}{5}", ref.code, (ref.title ? ' ' + ref.title : ''), dgStatusLabel(ref), (isFocus ? uiText("，当前焦点，前置 {0} 个，依赖方 {1} 个", nb.counts.prerequisites, nb.counts.dependents) : uiText('，回车展开邻域')), (ref.inCycle ? uiText('，循环成员') : ''), (ref.serialFallback ? uiText('，串行回退') : '')),
         'aria-expanded': isFocus ? 'true' : 'false',
         transform: 'translate(' + n.x.toFixed(1) + ',' + n.y.toFixed(1) + ')',
       });
@@ -682,7 +675,7 @@ function openDepGraphModal(projectId) {
         y: -1, 'text-anchor': 'middle', fill: ref.deleted ? 'var(--ink3)' : 'var(--ink)',
         'font-size': 11, style: 'font-family:var(--font-mono);pointer-events:none',
       });
-      code.textContent = ref.deleted ? '（已删除）' : cgShort(ref.code, 13);
+      code.textContent = ref.deleted ? uiText('（已删除）') : cgShort(ref.code, 13);
       const status = cgSvg('text', {
         y: 11, 'text-anchor': 'middle', fill: 'var(--ink2)', 'font-size': 9.5, style: 'pointer-events:none',
       });
@@ -690,17 +683,17 @@ function openDepGraphModal(projectId) {
       g.append(rect, code, status);
       if (ref.inCycle) {
         const cy = cgSvg('text', { x: -RW + 4, y: -RH - 5, fill: 'var(--red)', 'font-size': 10, 'font-weight': 700, style: 'pointer-events:none' });
-        cy.textContent = '循环';
+        cy.textContent = uiText('循环');
         g.append(cy);
       }
       if (ref.serialFallback) {
         // 串行回退 amber 角标（D7：单独标注，不混入边分析）
         const corner = cgSvg('text', { x: RW - 4, y: -RH - 5, 'text-anchor': 'end', fill: 'var(--amber)', 'font-size': 10, 'font-weight': 700, style: 'pointer-events:none' });
-        corner.textContent = '串行';
+        corner.textContent = uiText('串行');
         g.append(corner);
       }
       const ntitle = cgSvg('title', {});
-      ntitle.textContent = ref.code + (ref.title ? ' · ' + ref.title : '') + (isFocus ? '（当前焦点）' : '（点击展开邻域）');
+      ntitle.textContent = ref.code + (ref.title ? ' · ' + ref.title : '') + (isFocus ? uiText('（当前焦点）') : uiText('（点击展开邻域）'));
       g.append(ntitle);
       g.addEventListener('click', () => { if (!isFocus) dgOpenNeighborhood(n.id); });
       g.addEventListener('keydown', e => {
@@ -737,20 +730,19 @@ function openDepGraphModal(projectId) {
    *  + 前置/依赖方逐边明细（release.label 只读标注 + reasonKind 中文 + weakReasons） */
   function dgSidePanel(nb) {
     const side = h('aside', {
-      'aria-label': '节点详情',
+      'aria-label': uiText('节点详情'),
       style: 'flex:1 1 320px;min-width:280px;max-width:420px;display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto',
     });
     const f = nb.focus;
-    const depStatusMap = { none: '未分析', analyzing: '分析中', done: '已完成', failed: '失败', waiting: '等待代码索引更新' };
+    const depStatusMap = { none: uiText('未分析'), analyzing: uiText('分析中'), done: uiText('已完成'), failed: uiText('失败'), waiting: uiText('等待代码索引更新') };
     side.append(h('div', { class: 'dim', style: 'font-size:11px;line-height:1.6' },
-      '需求状态：' + (f.reqStatus || '—') + '｜队列：' + (f.inQueue ? dgStatusLabel(f) : '不在队列')
-      + '｜依赖分析：' + (f.depStatus ? (depStatusMap[f.depStatus] || f.depStatus) : '—')));
+      uiText("需求状态：{0}｜队列：{1}｜依赖分析：{2}", (f.reqStatus || '—'), (f.inQueue ? dgStatusLabel(f) : uiText('不在队列')), (f.depStatus ? (depStatusMap[f.depStatus] || f.depStatus) : '—'))));
     if (nb.impact) {
       side.append(h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--ink2)' },
-        h('span', null, '影响 ' + nb.impact.impactedCount + ' 个需求'),
-        h('span', null, '直接依赖 ' + (nb.impact.directCount ?? 0)),
-        nb.impact.readyAfterCount > 0 ? badge('完成后即可派发 ' + nb.impact.readyAfterCount, 'green') : null,
-        nb.impact.cycle ? badge('循环', 'red') : null));
+        h('span', null, uiText("影响 {0} 个需求", nb.impact.impactedCount)),
+        h('span', null, uiText("直接依赖 {0}", (nb.impact.directCount ?? 0))),
+        nb.impact.readyAfterCount > 0 ? badge(uiText("完成后即可派发 {0}", nb.impact.readyAfterCount), 'green') : null,
+        nb.impact.cycle ? badge(uiText('循环'), 'red') : null));
       if (nb.impact.cycle && nb.impact.cycleNote) {
         side.append(h('div', { style: 'font-size:11.5px;line-height:1.6;color:var(--amber)' }, nb.impact.cycleNote));
       }
@@ -773,11 +765,11 @@ function openDepGraphModal(projectId) {
       if (e.fromRequirementId === f.requirementId && e.toRequirementId === f.requirementId) return; // 自环已归前置组
       dependentEdges.push({ edge: e, readyAfter: g.readyAfter });
     }));
-    side.append(h('div', { style: 'font-size:12px;font-weight:600;color:var(--ink)' }, '前置依赖（' + (prereqEdges.length + selfEdges.length) + '）'));
-    if (!prereqEdges.length && !selfEdges.length) side.append(h('div', { class: 'hint' }, '无前置依赖'));
+    side.append(h('div', { style: 'font-size:12px;font-weight:600;color:var(--ink)' }, uiText("前置依赖（{0}）", (prereqEdges.length + selfEdges.length))));
+    if (!prereqEdges.length && !selfEdges.length) side.append(h('div', { class: 'hint' }, uiText('无前置依赖')));
     prereqEdges.concat(selfEdges).forEach(e => side.append(dgEdgeRow(e, 'prereq', null, refById)));
-    side.append(h('div', { style: 'font-size:12px;font-weight:600;color:var(--ink);margin-top:4px' }, '依赖方（' + dependentEdges.length + '）'));
-    if (!dependentEdges.length) side.append(h('div', { class: 'hint' }, '无依赖方'));
+    side.append(h('div', { style: 'font-size:12px;font-weight:600;color:var(--ink);margin-top:4px' }, uiText("依赖方（{0}）", dependentEdges.length)));
+    if (!dependentEdges.length) side.append(h('div', { class: 'hint' }, uiText('无依赖方')));
     dependentEdges.forEach(x => side.append(dgEdgeRow(x.edge, 'dependent', x.readyAfter, refById)));
     return side;
   }
@@ -793,7 +785,7 @@ function openDepGraphModal(projectId) {
     const row = h('div', {
       role: 'button', tabindex: '0',
       'data-graph-key': 'edge-' + e.id, 'data-dg-group': 'edge-rows',
-      'aria-label': (group === 'prereq' ? '前置 ' : '依赖方 ') + otherCode + '，' + (e.release ? e.release.label : '') + '，回车选中对应边',
+      'aria-label': uiText("{0}，{1}，回车选中对应边", (group === 'prereq' ? uiText('前置 ') : uiText('依赖方 ')) + otherCode, (e.release ? e.release.label : '')),
       'aria-expanded': selected ? 'true' : 'false',
       style: 'cursor:pointer;padding:5px 8px;border:1px solid ' + (selected ? 'var(--cyan)' : 'var(--line)')
         + ';border-radius:6px;background:' + (selected ? 'var(--bg2)' : 'var(--bg1)') + ';display:flex;flex-direction:column;gap:3px',
@@ -810,17 +802,14 @@ function openDepGraphModal(projectId) {
       diagCodeLink(otherCode, pid),
       dgStrengthBadge(e),
       h('span', { class: 'bdg t-gray' }, e.release ? e.release.label : ''),
-      group === 'dependent' && readyAfter === true ? badge('完成后即可派发', 'green') : null,
-      group === 'dependent' && readyAfter === false ? h('span', { class: 'bdg t-gray', title: '直接依赖焦点，但仍有其它未满足依赖或阻塞' }, '受影响') : null));
+      group === 'dependent' && readyAfter === true ? badge(uiText('完成后即可派发'), 'green') : null,
+      group === 'dependent' && readyAfter === false ? h('span', { class: 'bdg t-gray', title: uiText('直接依赖焦点，但仍有其它未满足依赖或阻塞') }, uiText('受影响')) : null));
     row.append(h('div', { style: 'font-size:11px;color:var(--ink2);line-height:1.5' },
-      '依据：' + (DEP_REASON_LABEL[e.reasonKind] || e.reasonKind)
-      + (depIsWeak(e) && depWeakReasonText(e) ? '｜弱关联原因：' + depWeakReasonText(e) : '')));
+      uiText("依据：{0}{1}", (DEP_REASON_LABEL[e.reasonKind] || e.reasonKind), (depIsWeak(e) && depWeakReasonText(e) ? uiText("｜弱关联原因：{0}", depWeakReasonText(e)) : ''))));
     if (selected) {
       // 选中展开完整判定依据（只读透传，FE 不重算）
       row.append(h('div', { class: 'dim', style: 'font-size:11px;line-height:1.6;word-break:break-all' },
-        '边 #' + e.id + '｜state=' + e.state + '｜satisfied=' + (e.satisfied ? '是' : '否')
-        + '｜blocking=' + (e.blocking === false ? '否' : '是') + '｜origin=' + (e.origin || '—')
-        + '｜targetCancelled=' + (e.targetCancelled ? '是' : '否')));
+        uiText("边 #{0}｜state={1}｜satisfied={2}｜blocking={3}｜origin={4}｜targetCancelled={5}", e.id, e.state, (e.satisfied ? uiText('是') : uiText('否')), (e.blocking === false ? uiText('否') : uiText('是')), (e.origin || '—'), (e.targetCancelled ? uiText('是') : uiText('否')))));
     }
     return row;
   }
@@ -837,7 +826,7 @@ function openDepGraphModal(projectId) {
       // 防御性 DTO 校验（旧后端/异常响应显式报错，不静默渲染残缺图；:2020-2023 范式）
       if (!d || !d.counts || !d.impact || !d.longestPath || !d.cycles) {
         graphState.status = 'error';
-        graphState.error = { message: '影响图响应缺少必需字段（可能为旧版后端）', status: 200, kind: 'schema' };
+        graphState.error = { message: uiText('影响图响应缺少必需字段（可能为旧版后端）'), status: 200, kind: 'schema' };
       } else {
         graphState.overview = d;
         graphState.status = 'ok';
@@ -846,7 +835,7 @@ function openDepGraphModal(projectId) {
     }).catch(e => {
       if (rid !== graphState.requestId || !host.isConnected) return;
       graphState.status = 'error';
-      graphState.error = { message: e.message || '请求失败', status: e.status || 0 };
+      graphState.error = { message: e.message || uiText('请求失败'), status: e.status || 0 };
       dgRender();
     });
   }
@@ -875,7 +864,7 @@ function openDepGraphModal(projectId) {
       // 契约 §3.4 必需字段：focus/prerequisites/dependents/counts（边仅在分组内，无顶层 edges）
       if (!d || !d.focus || !Array.isArray(d.prerequisites) || !Array.isArray(d.dependents) || !d.counts) {
         graphState.nbStatus = 'error';
-        graphState.nbError = { kind: 'schema', message: '影响图响应缺少必需字段（可能为旧版后端）', status: 200 };
+        graphState.nbError = { kind: 'schema', message: uiText('影响图响应缺少必需字段（可能为旧版后端）'), status: 200 };
       } else {
         graphState.cache.set(id, d);
         graphState.neighborhood = d;
@@ -886,7 +875,7 @@ function openDepGraphModal(projectId) {
     }).catch(e => {
       if (rid !== graphState.requestId || !host.isConnected) return;
       graphState.nbStatus = 'error';
-      graphState.nbError = { message: e.message || '请求失败', status: e.status || 0 };
+      graphState.nbError = { message: e.message || uiText('请求失败'), status: e.status || 0 };
       dgRender();
     });
   }
@@ -970,13 +959,13 @@ function openDepGraphModal(projectId) {
 
   /* ---------- 弹框（modal width 数字 px → min(1280px,94vw)；footer 显式关闭；零定时器） ---------- */
   const dlg = modal({
-    title: '需求依赖影响图 · ' + (proj ? proj.name : '项目 ' + pid),
+    title: uiText("需求依赖影响图 · {0}", (proj ? proj.name : uiText("项目 {0}", pid))),
     width: 1280,
     body: host,
     footer: [
       h('button', {
         class: 'btn', 'data-graph-key': 'refresh',
-        title: '重新拉取概览层（清空邻域缓存；保持当前模式）',
+        title: uiText('重新拉取概览层（清空邻域缓存；保持当前模式）'),
         onclick: () => {
           graphState.cache.clear();
           graphState.focusId = null;
@@ -985,8 +974,8 @@ function openDepGraphModal(projectId) {
           graphState.selectedEdgeId = null;
           dgLoadOverview();
         },
-      }, icon('hd-refresh', 14), '立即刷新'),
-      h('button', { class: 'btn primary', 'data-graph-key': 'close', onclick: () => dlg.close() }, '关闭'),
+      }, icon('hd-refresh', 14), uiText('立即刷新')),
+      h('button', { class: 'btn primary', 'data-graph-key': 'close', onclick: () => dlg.close() }, uiText('关闭')),
     ],
     onClose: () => { graphState.cache.clear(); },
   });

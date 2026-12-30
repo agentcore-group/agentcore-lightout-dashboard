@@ -50,26 +50,26 @@ function e07CountText(n) {
 }
 
 /** 文本字段：null/空串 → 「暂无」；有值原样字符串化 */
-function e07Text(v) { return (v == null || v === '') ? '暂无' : String(v); }
+function e07Text(v) { return (v == null || v === '') ? uiText('暂无') : String(v); }
 
 /** 数值归一：仅有限数值保留，其余 → null（不造数、不把缺失记 0） */
 function e07NumOrNull(v) { return (typeof v === 'number' && Number.isFinite(v)) ? v : null; }
 
 /** ISO 时间 → 展示文本（fmtEvtTime 同款；缺失/解析失败 → 「未知」） */
 function e07TimeText(iso) {
-  if (!iso) return '未知';
+  if (!iso) return uiText('未知');
   return (typeof fmtEvtTime === 'function') ? fmtEvtTime(iso) : String(iso);
 }
 
 /* ---------- 冻结枚举（BE 契约 §1/§2 对齐） ---------- */
 
 /** 等待种类 → 缺省中文标签（kindLabel 在场以服务端为准） */
-const E07_WAIT_KIND = { ack: '启动等待', review: '评审等待', reschedule: '重新调度等待', blocked: '阻塞等待' };
+const E07_WAIT_KIND = { ack: uiText('启动等待'), review: uiText('评审等待'), reschedule: uiText('重新调度等待'), blocked: uiText('阻塞等待') };
 
 /** 读时排除过滤器（BE exclude 查询参数子集；零持久化、零新增写操作） */
 const E07_EXCLUDE_FILTERS = [
-  { key: 'independent-qa', label: '独立 QA 验证', field: 'independentQa' },
-  { key: 'post-revision-retest', label: '改版后复测', field: 'postRevisionRetest' },
+  { key: 'independent-qa', label: uiText('独立 QA 验证'), field: 'independentQa' },
+  { key: 'post-revision-retest', label: uiText('改版后复测'), field: 'postRevisionRetest' },
 ];
 
 /** 工具失败分类（顺序冻结；other=未归类单列不造语义；计数缺失显「—」，真实 0 原样显示） */
@@ -77,12 +77,12 @@ const E07_TOOL_CLASSES = [
   { key: 'mcp', label: 'MCP' },
   { key: 'cli', label: 'CLI' },
   { key: 'shell', label: 'Shell' },
-  { key: 'other', label: '其他' },
+  { key: 'other', label: uiText('其他') },
 ];
 
 /** 分段五状态 → 徽标色调（文案逐字消费服务端 detail，不复制字典） */
 const E07_STATE_TONE = { ok: 'green', empty: 'gray', unconfigured: 'amber', forbidden: 'red', unreachable: 'amber', expired: 'amber' };
-const E07_STATE_LABEL = { ok: '正常', empty: '无数据', unconfigured: '未配置', forbidden: '无权限', unreachable: '通道不可达', expired: '超出保留期' };
+const E07_STATE_LABEL = { ok: uiText('正常'), empty: uiText('无数据'), unconfigured: uiText('未配置'), forbidden: uiText('无权限'), unreachable: uiText('通道不可达'), expired: uiText('超出保留期') };
 
 /* ---------- 协作等待：区间归一与口径（AC1/AC2） ---------- */
 
@@ -114,10 +114,10 @@ function e07Interval(raw) {
   const kind = E07_WAIT_KIND[r.kind] ? r.kind : null;
   return {
     kind,
-    kindLabel: r.kindLabel || (kind ? E07_WAIT_KIND[kind] : '等待'),
+    kindLabel: HDLocale.label(r.kindLabel) || (kind ? E07_WAIT_KIND[kind] : uiText('等待')),
     subTaskId: r.subTaskId || null,
     startEvent, endEvent, closed,
-    statusLabel: r.statusLabel || (closed ? '已闭合' : '未闭合'),
+    statusLabel: HDLocale.label(r.statusLabel) || (closed ? uiText('已闭合') : uiText('未闭合')),
     durationMs: closed ? durationMs : null,
   };
 }
@@ -222,7 +222,7 @@ function e07DupGroup(raw) {
   const r = raw || {};
   return {
     role: r.role || null,
-    roleLabel: r.roleLabel || r.role || '未知',
+    roleLabel: r.roleLabel || r.role || uiText('未知'),
     tool: r.tool || null,
     klass: E07_TOOL_CLASSES.some(c => c.key === r.klass) ? r.klass : null,
     target: r.target || null,
@@ -312,9 +312,9 @@ function e07SectionBanner(section, name) {
   if (section.truncated) {
     wrap.append(h('div', { role: 'status', 'data-e07-truncated': name,
       style: 'display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;font-size:12.5px;line-height:1.7;padding:10px 12px;border:1px solid var(--line);border-radius:6px;color:var(--ink2)' },
-      badge('统计不完整', 'amber'),
+      badge(uiText('统计不完整'), 'amber'),
       h('span', { style: 'flex:1;min-width:200px;word-break:break-all' },
-        '统计不完整：' + name + '响应达上限被截断，以下仅为已归集部分；缺失值以「—」显示，不记 0。')));
+        uiText("统计不完整：{0}响应达上限被截断，以下仅为已归集部分；缺失值以「—」显示，不记 0。", name))));
   }
   return wrap;
 }
@@ -323,60 +323,60 @@ function e07SectionBanner(section, name) {
 
 /** 单个 EventRef 节点（typeLabel + 时间 + actorDisplayName；缺失 → 「未知」不造事件） */
 function e07EventNode(ev) {
-  if (!ev) return h('span', { class: 'dim' }, '未知');
+  if (!ev) return h('span', { class: 'dim' }, uiText('未知'));
   const actor = ev.actorDisplayName || ev.actorId;
   return h('span', { style: 'display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap' },
     h('span', { style: 'font-weight:600' }, e07Text(ev.typeLabel)),
-    h('span', { class: 'mono dim', style: 'font-size:11.5px', title: ev.at || '时间缺失' }, e07TimeText(ev.at)),
+    h('span', { class: 'mono dim', style: 'font-size:11.5px', title: ev.at || uiText('时间缺失') }, e07TimeText(ev.at)),
     actor ? h('span', { class: 'dim', style: 'font-size:11.5px' }, actor) : null);
 }
 
 /** 等待区间卡片：起止事件对 + 时长；缺恢复事件 → 「未闭合」徽标 + 时长「—」+ 不入均值注记（AC1） */
 function e07IntervalCard(iv) {
-  const statusBadge = badge(iv.statusLabel, iv.closed ? 'green' : 'amber');
+  const statusBadge = badge(HDLocale.label(iv.statusLabel), iv.closed ? 'green' : 'amber');
   return h('div', {
     style: 'border:1px solid var(--line);border-radius:8px;background:var(--bg1);padding:8px 10px',
     'data-e07-interval': iv.subTaskId || '', 'data-closed': iv.closed ? '1' : '0',
   },
     h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px' },
-      badge(iv.kindLabel, 'gray'), statusBadge,
-      iv.subTaskId ? copyChip(iv.subTaskId) : h('span', { class: 'dim', style: 'font-size:11.5px' }, '顶层任务域'),
+      badge(HDLocale.label(iv.kindLabel), 'gray'), statusBadge,
+      iv.subTaskId ? copyChip(iv.subTaskId) : h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('顶层任务域')),
       h('span', { class: 'spacer' }),
-      h('span', { class: 'mono', style: 'font-size:12.5px', title: iv.durationMs == null ? '缺失/未闭合（—）' : '精确值：' + iv.durationMs + 'ms' },
+      h('span', { class: 'mono', style: 'font-size:12.5px', title: iv.durationMs == null ? uiText('缺失/未闭合（—）') : uiText("精确值：{0}ms", iv.durationMs) },
         e07MsText(iv.durationMs))),
     h('div', { style: 'display:flex;gap:6px;font-size:12.5px;line-height:1.8;flex-wrap:wrap' },
-      h('span', { class: 'dim', style: 'flex:none' }, '起'), e07EventNode(iv.startEvent)),
+      h('span', { class: 'dim', style: 'flex:none' }, uiText('起')), e07EventNode(iv.startEvent)),
     h('div', { style: 'display:flex;gap:6px;font-size:12.5px;line-height:1.8;flex-wrap:wrap' },
-      h('span', { class: 'dim', style: 'flex:none' }, '止'),
-      iv.endEvent ? e07EventNode(iv.endEvent) : h('span', { class: 'dim' }, '恢复事件缺失')),
+      h('span', { class: 'dim', style: 'flex:none' }, uiText('止')),
+      iv.endEvent ? e07EventNode(iv.endEvent) : h('span', { class: 'dim' }, uiText('恢复事件缺失'))),
     iv.closed ? null : h('div', { class: 'hint', style: 'font-size:11.5px;margin-top:2px;color:var(--amber)' },
-      '未闭合区间不计入已完成等待均值'));
+      uiText('未闭合区间不计入已完成等待均值')));
 }
 
 /** 等待统计行（均值仅已闭合；可节省差值 = 直接累加 − 合并并集；来源注记诚实披露） */
 function e07WaitStatsRows(model) {
   const s = model.waits.stats;
-  const srcNote = s.derived ? '（FE 按同口径从区间派生）' : '（服务端预归集）';
+  const srcNote = s.derived ? uiText('（FE 按同口径从区间派生）') : uiText('（服务端预归集）');
   const win = model.window;
   return h('div', { style: 'display:flex;flex-direction:column;gap:2px', 'data-e07-wait-stats': '1' },
-    win ? e07Row('执行窗口', e07Txt(e07TimeText(win.from) + ' → ' + e07TimeText(win.to), true)) : null,
-    e07Row('已完成等待均值', h('span', { style: 'display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap' },
-      h('span', { class: 'mono', 'data-e07-avg': '1', title: '仅已闭合样本（未闭合不计入）；精确值：' + (s.avgClosedWaitMs == null ? '缺失' : s.avgClosedWaitMs + 'ms') },
+    win ? e07Row(uiText('执行窗口'), e07Txt(e07TimeText(win.from) + ' → ' + e07TimeText(win.to), true)) : null,
+    e07Row(uiText('已完成等待均值'), h('span', { style: 'display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap' },
+      h('span', { class: 'mono', 'data-e07-avg': '1', title: uiText("仅已闭合样本（未闭合不计入）；精确值：{0}", (s.avgClosedWaitMs == null ? uiText('缺失') : s.avgClosedWaitMs + 'ms')) },
         e07MsText(s.avgClosedWaitMs)),
-      h('span', { class: 'dim', style: 'font-size:11.5px' }, '仅已闭合 ' + e07CountText(s.closed) + ' / ' + e07CountText(s.total) + ' 段' + srcNote))),
-    e07Row('未闭合区间', h('span', { style: 'display:inline-flex;align-items:center;gap:6px' },
-      badge('未闭合', 'amber'),
+      h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText("仅已闭合 {0} / {1} 段{2}", e07CountText(s.closed), e07CountText(s.total), srcNote)))),
+    e07Row(uiText('未闭合区间'), h('span', { style: 'display:inline-flex;align-items:center;gap:6px' },
+      badge(uiText('未闭合'), 'amber'),
       h('span', { class: 'mono', 'data-e07-unclosed': '1' }, e07CountText(s.unclosed)),
-      h('span', { class: 'dim', style: 'font-size:11.5px' }, '不计入完成均值'))),
-    e07Row('可节省交付时间', h('span', { style: 'display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap', 'data-e07-savable': '1' },
-      h('span', { class: 'mono', title: '重叠区间合并前直接累加（naiveSumMs）' }, e07MsText(s.naiveSumMs)),
+      h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('不计入完成均值')))),
+    e07Row(uiText('可节省交付时间'), h('span', { style: 'display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap', 'data-e07-savable': '1' },
+      h('span', { class: 'mono', title: uiText('重叠区间合并前直接累加（naiveSumMs）') }, e07MsText(s.naiveSumMs)),
       h('span', { class: 'dim' }, '→'),
-      h('span', { class: 'mono', title: '重叠区间合并后并集（mergedMs）' }, e07MsText(s.mergedMs)),
-      h('span', { class: 'dim' }, '→ 可节省'),
-      h('b', { class: 'mono', style: 'color:var(--green)', title: '差值 = 直接累加 − 合并并集（overlapSavedMs）；精确值：' + (s.overlapSavedMs == null ? '缺失' : s.overlapSavedMs + 'ms') },
+      h('span', { class: 'mono', title: uiText('重叠区间合并后并集（mergedMs）') }, e07MsText(s.mergedMs)),
+      h('span', { class: 'dim' }, uiText('→ 可节省')),
+      h('b', { class: 'mono', style: 'color:var(--green)', title: uiText("差值 = 直接累加 − 合并并集（overlapSavedMs）；精确值：{0}", (s.overlapSavedMs == null ? uiText('缺失') : s.overlapSavedMs + 'ms')) },
         e07MsText(s.overlapSavedMs)))),
     h('div', { class: 'hint', style: 'font-size:11.5px;line-height:1.6' },
-      '口径：并行（重叠）等待区间合并后统计，不累加为可节省交付时间；未闭合区间不入均值与差值。'));
+      uiText('口径：并行（重叠）等待区间合并后统计，不累加为可节省交付时间；未闭合区间不入均值与差值。')));
 }
 
 /* ---------- 重复操作渲染（AC3） ---------- */
@@ -394,13 +394,13 @@ function e07ExcludeToggles(model, excludeSet, onToggle) {
     const on = !!(excludeSet && excludeSet.has(f.key));
     const cap = h('span', {
       role: 'button', tabindex: '0', 'data-e07-exclude': f.key, 'aria-pressed': on ? 'true' : 'false',
-      'aria-label': (on ? '取消排除' : '排除') + f.label + '（读时过滤器，不写服务端）',
+      'aria-label': uiText("{0}（读时过滤器，不写服务端）", (on ? uiText('取消排除') : uiText('排除')) + f.label),
       style: e07CapsuleStyle(on),
       onclick: () => { if (typeof onToggle === 'function') onToggle(f.key); },
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (typeof onToggle === 'function') onToggle(f.key); } },
     },
-      h('span', null, (on ? '已排除 · ' : '排除 · ') + f.label),
-      h('b', { class: 'mono', title: '可排除操作数（服务端标记）' }, e07CountText(sums[f.field])));
+      h('span', null, (on ? uiText('已排除 · ') : uiText('排除 · ')) + f.label),
+      h('b', { class: 'mono', title: uiText('可排除操作数（服务端标记）') }, e07CountText(sums[f.field])));
     row.append(cap);
   });
   return row;
@@ -411,17 +411,17 @@ function e07DupTable(model, onGroup) {
   const groups = model.duplicates.groups;
   return table({
     cols: [
-      { label: '角色' },
-      { label: '工具' },
-      { label: '操作对象' },
-      { label: '版本' },
-      { label: '操作次数', w: '80px' },
-      { label: '已排除', w: '70px' },
-      { label: '重复次数', w: '80px' },
-      { label: '候选', w: '70px' },
+      { label: uiText('角色') },
+      { label: uiText('工具') },
+      { label: uiText('操作对象') },
+      { label: uiText('版本') },
+      { label: uiText('操作次数'), w: '80px' },
+      { label: uiText('已排除'), w: '70px' },
+      { label: uiText('重复次数'), w: '80px' },
+      { label: uiText('候选'), w: '70px' },
     ],
     rows: groups,
-    empty: '暂无重复操作记录',
+    empty: uiText('暂无重复操作记录'),
     onRow: g => { if (typeof onGroup === 'function') onGroup(g); },
     render: g => [
       h('span', null, g.roleLabel),
@@ -429,14 +429,14 @@ function e07DupTable(model, onGroup) {
         h('span', { class: 'mono', style: 'font-size:12px' }, e07Text(g.tool)),
         g.klass ? badge((E07_TOOL_CLASSES.find(c => c.key === g.klass) || {}).label || g.klass, 'gray') : null),
       h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, e07Text(g.target)),
-      h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all', title: g.version || '版本缺失' },
-        g.version ? g.version.slice(0, 12) : '暂无'),
+      h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all', title: g.version || uiText('版本缺失') },
+        g.version ? g.version.slice(0, 12) : uiText('暂无')),
       h('span', { class: 'mono' }, e07CountText(g.occurrences)),
       h('span', { class: 'mono', style: (g.excludedCount || 0) > 0 ? 'color:var(--green)' : null,
-        title: '读时 exclude 过滤器命中数（零持久化）' }, e07CountText(g.excludedCount)),
+        title: uiText('读时 exclude 过滤器命中数（零持久化）') }, e07CountText(g.excludedCount)),
       h('span', { class: 'mono', 'data-e07-dup-count': [g.role, g.tool, g.target, g.version].join('|'),
-        title: 'duplicateCount = max(0, 保留次数 − 1)；首次操作不计重复' }, e07CountText(g.duplicateCount)),
-      g.candidate ? badge('候选', 'purple') : h('span', { class: 'dim' }, '—'),
+        title: uiText('duplicateCount = max(0, 保留次数 − 1)；首次操作不计重复') }, e07CountText(g.duplicateCount)),
+      g.candidate ? badge(uiText('候选'), 'purple') : h('span', { class: 'dim' }, '—'),
     ],
   });
 }
@@ -445,25 +445,25 @@ function e07DupTable(model, onGroup) {
 function e07GroupDetail(group) {
   const rows = group.events.map(o => h('div', { style: 'border-top:1px dashed var(--line);padding:6px 0', 'data-e07-op': o.spanId || '' },
     h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px' },
-      h('span', { class: 'mono dim', title: o.at || '时间缺失' }, e07TimeText(o.at)),
-      badge(o.tool || '未知工具', 'gray'),
+      h('span', { class: 'mono dim', title: o.at || uiText('时间缺失') }, e07TimeText(o.at)),
+      badge(o.tool || uiText('未知工具'), 'gray'),
       o.role ? badge(o.role, 'gray') : null,
-      o.isCheck ? badge('检查类', 'cyan') : null,
-      o.excludable.independentQa ? badge('独立 QA 验证', 'cyan') : null,
-      o.excludable.postRevisionRetest ? badge('改版后复测', 'cyan') : null,
-      o.outcome === 'failed' ? badge('失败', 'red') : null,
+      o.isCheck ? badge(uiText('检查类'), 'cyan') : null,
+      o.excludable.independentQa ? badge(uiText('独立 QA 验证'), 'cyan') : null,
+      o.excludable.postRevisionRetest ? badge(uiText('改版后复测'), 'cyan') : null,
+      o.outcome === 'failed' ? badge(uiText('失败'), 'red') : null,
       h('span', { class: 'spacer' }),
       h('span', { class: 'mono dim', style: 'font-size:11.5px' }, e07MsText(o.durationMs))),
     o.target ? h('div', { class: 'mono dim', style: 'font-size:11.5px;margin-top:2px;word-break:break-all' }, o.target) : null,
     o.commandPreview ? h('div', { class: 'mono', style: 'font-size:11.5px;margin-top:2px;word-break:break-all;color:var(--ink2)' }, o.commandPreview) : null));
   return h('div', { style: 'display:flex;flex-direction:column;gap:2px', 'data-e07-group-detail': '1' },
-    e07Row('归并键', e07Txt(group.roleLabel + ' / ' + e07Text(group.tool) + ' / ' + e07Text(group.target) + ' / ' + e07Text(group.version))),
-    e07Row('操作 / 排除 / 重复', h('span', { class: 'mono', 'data-e07-group-counts': '1' },
+    e07Row(uiText('归并键'), e07Txt(group.roleLabel + ' / ' + e07Text(group.tool) + ' / ' + e07Text(group.target) + ' / ' + e07Text(group.version))),
+    e07Row(uiText('操作 / 排除 / 重复'), h('span', { class: 'mono', 'data-e07-group-counts': '1' },
       e07CountText(group.occurrences) + ' / ' + e07CountText(group.excludedCount) + ' / ' + e07CountText(group.duplicateCount))),
-    group.candidate ? e07Row('候选标记', badge('同一提交重复检查候选', 'purple')) : null,
+    group.candidate ? e07Row(uiText('候选标记'), badge(uiText('同一提交重复检查候选'), 'purple')) : null,
     h('div', { class: 'hint', style: 'font-size:11.5px;line-height:1.6;margin:4px 0' },
-      '明细为排除后保留的操作（脱敏白名单投影）；排除经读时 exclude 过滤器生效，零持久化、不新增写操作。'),
-    rows.length ? h('div', null, rows) : emptyState('该组暂无保留操作明细'));
+      uiText('明细为排除后保留的操作（脱敏白名单投影）；排除经读时 exclude 过滤器生效，零持久化、不新增写操作。')),
+    rows.length ? h('div', null, rows) : emptyState(uiText('该组暂无保留操作明细')));
 }
 
 /* ---------- 工具失败渲染（AC4） ---------- */
@@ -482,13 +482,13 @@ function e07ToolClassCapsules(model, onDrill) {
   model.toolFailures.byClass.forEach(c => {
     const cap = h('span', {
       role: 'button', tabindex: '0', 'data-e07-tool-cat': c.key,
-      'aria-label': '下钻 ' + c.label + ' 类工具失败脱敏事件',
+      'aria-label': uiText("下钻 {0} 类工具失败脱敏事件", c.label),
       style: e07CapsuleStyle(false),
       onclick: () => { if (typeof onDrill === 'function') onDrill(c.key); },
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (typeof onDrill === 'function') onDrill(c.key); } },
     },
       h('span', null, c.label),
-      h('b', { class: 'mono', title: c.count == null ? '缺失（—）' : '精确值：' + c.count }, e07CountText(c.count)));
+      h('b', { class: 'mono', title: c.count == null ? uiText('缺失（—）') : uiText("精确值：{0}", c.count) }, e07CountText(c.count)));
     row.append(cap);
   });
   return row;
@@ -496,24 +496,24 @@ function e07ToolClassCapsules(model, onDrill) {
 
 /** 脱敏失败事件列表（白名单字段；commandPreview/errorMessage 为服务端脱敏文本原样渲染） */
 function e07ToolFailureList(events, onRefresh) {
-  if (!events.length) return emptyState('该分类暂无失败事件');
+  if (!events.length) return emptyState(uiText('该分类暂无失败事件'));
   return h('div', { class: 'stack', style: 'gap:6px', 'data-e07-tool-events': '1' },
     events.map(ev => h('div', { style: 'border:1px solid var(--line);border-radius:8px;background:var(--bg1);padding:8px 10px', 'data-e07-tool-event': ev.spanId || '' },
       h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px' },
-        h('span', { class: 'mono dim', style: 'font-size:11.5px', title: ev.at || '时间缺失' }, e07TimeText(ev.at)),
-        badge(ev.tool || '未知工具', 'gray'),
+        h('span', { class: 'mono dim', style: 'font-size:11.5px', title: ev.at || uiText('时间缺失') }, e07TimeText(ev.at)),
+        badge(ev.tool || uiText('未知工具'), 'gray'),
         ev.role ? badge(ev.role, 'gray') : null,
         ev.errorKind ? badge(ev.errorKind, 'red') : null,
         ev.agentId ? h('span', { class: 'mono dim', style: 'font-size:11px' }, ev.agentId) : null,
         h('span', { class: 'spacer' }),
         (ev.spanId && typeof onRefresh === 'function') ? h('button', {
           class: 'btn sm ghost', type: 'button', 'data-e07-span-refresh': ev.spanId,
-          title: '按 spanId 刷新单事件脱敏详情（只读）',
+          title: uiText('按 spanId 刷新单事件脱敏详情（只读）'),
           onclick: e => { e.stopPropagation(); onRefresh(ev); },
-        }, icon('hd-refresh', 14), '刷新详情') : null),
+        }, icon('hd-refresh', 14), uiText('刷新详情')) : null),
       ev.errorMessage ? h('div', { style: 'font-size:12.5px;line-height:1.7;color:var(--red);word-break:break-all' }, ev.errorMessage) : null,
       ev.commandPreview ? h('div', { class: 'mono', style: 'font-size:11.5px;line-height:1.6;color:var(--ink2);white-space:pre-wrap;word-break:break-all;margin-top:4px' }, ev.commandPreview) : null,
-      ev.target ? h('div', { class: 'dim', style: 'font-size:11.5px;margin-top:2px;word-break:break-all' }, '对象：' + ev.target) : null)));
+      ev.target ? h('div', { class: 'dim', style: 'font-size:11.5px;margin-top:2px;word-break:break-all' }, uiText("对象：{0}", ev.target)) : null)));
 }
 
 /** 口径注记（notes 原样列表） */
@@ -532,8 +532,8 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
     try { DB.projects = (await API.listProjects()).projects || []; } catch (e) { /* 落入项目不存在空态 */ }
   }
   const proj = DB.projects.find(p => String(p.id) === String(pid));
-  if (!proj) return emptyState('项目不存在',
-    h('button', { class: 'btn', onclick: () => navigate('/projects') }, '返回产线管理'));
+  if (!proj) return emptyState(uiText('项目不存在'),
+    h('button', { class: 'btn', onclick: () => navigate('/projects') }, uiText('返回产线管理')));
   const projectId = proj.id;
 
   /* ---------- URL 还原（attrReq/attrExcl；宿主 onSync 委托同步，E02 同款范式） ---------- */
@@ -582,10 +582,10 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
 
   if (!opts.skipHead) {
     wrap.append(pageHead({
-      crumb: [{ label: '产线管理', path: '/projects' }, { label: proj.name, path: '/projects/' + projectId },
-        { label: '产线观测', path: obsPath }, { label: '协作归因' }],
-      title: '协作归因',
-      sub: '协作等待（起止事件对 / 未闭合 / 重叠合并）· 重复操作（归并 / 候选 / 读时排除）· 工具失败（MCP/CLI/Shell 下钻脱敏）。只读观测，不新增写操作。',
+      crumb: [{ label: uiText('产线管理'), path: '/projects' }, { label: proj.name, path: '/projects/' + projectId },
+        { label: uiText('产线观测'), path: obsPath }, { label: uiText('协作归因') }],
+      title: uiText('协作归因'),
+      sub: uiText('协作等待（起止事件对 / 未闭合 / 重叠合并）· 重复操作（归并 / 候选 / 读时排除）· 工具失败（MCP/CLI/Shell 下钻脱敏）。只读观测，不新增写操作。'),
     }));
   }
 
@@ -595,7 +595,7 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
     const options = reqItems.map(r => ({ value: r.id, label: r.id + ' · ' + (r.title || '') }));
     if (reqCode && !reqItems.some(r => r.id === reqCode)) options.unshift({ value: reqCode, label: reqCode });
     const selEl = select({
-      options: [{ value: '', label: '请选择需求' }].concat(options),
+      options: [{ value: '', label: uiText('请选择需求') }].concat(options),
       value: reqCode,
       onChange: v => {
         reqCode = v || '';
@@ -603,12 +603,12 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
         loadAttribution();
       },
     });
-    selEl.setAttribute('aria-label', '选择需求');
+    selEl.setAttribute('aria-label', uiText('选择需求'));
     selEl.style.maxWidth = '420px';
     reqSelHost.append(
-      h('span', { class: 'hint', style: 'flex:none' }, '需求'), selEl,
-      h('button', { class: 'btn sm ghost', type: 'button', title: '只读刷新当前需求归因数据',
-        onclick: () => loadAttribution() }, icon('hd-refresh', 14), '刷新'));
+      h('span', { class: 'hint', style: 'flex:none' }, uiText('需求')), selEl,
+      h('button', { class: 'btn sm ghost', type: 'button', title: uiText('只读刷新当前需求归因数据'),
+        onclick: () => loadAttribution() }, icon('hd-refresh', 14), uiText('刷新')));
   }
 
   /* ---------- 横幅（整页 403 + 分段五状态/截断，独立提示） ---------- */
@@ -617,15 +617,15 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
     if (forbidden) {
       bannerHost.append(h('div', { role: 'status', 'data-e07-missing': 'forbidden',
         style: 'display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;font-size:12.5px;line-height:1.7;padding:10px 12px;border:1px solid var(--line);border-radius:6px;color:var(--ink2)' },
-        badge('无权限', 'red'),
+        badge(uiText('无权限'), 'red'),
         h('span', { style: 'flex:1;min-width:200px;word-break:break-all' },
-          '无权限：当前账号没有本需求协作归因的查看权限，数据不可见（权限与项目隔离沿用现有实现）。')));
+          uiText('无权限：当前账号没有本需求协作归因的查看权限，数据不可见（权限与项目隔离沿用现有实现）。'))));
       return;
     }
     if (!model) return;
-    bannerHost.append(e07SectionBanner(model.waits, '协作等待'));
-    bannerHost.append(e07SectionBanner(model.duplicates, '重复操作'));
-    bannerHost.append(e07SectionBanner(model.toolFailures, '工具失败'));
+    bannerHost.append(e07SectionBanner(model.waits, uiText('协作等待')));
+    bannerHost.append(e07SectionBanner(model.duplicates, uiText('重复操作')));
+    bannerHost.append(e07SectionBanner(model.toolFailures, uiText('工具失败')));
   }
 
   /* ---------- 三段渲染 ---------- */
@@ -634,11 +634,11 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
     waitListHost.innerHTML = '';
     if (!model) return;
     if (model.waits.state !== 'ok' && !model.waits.items.length) {
-      waitListHost.append(emptyState(model.waits.detail || '暂无协作等待区间'));
+      waitListHost.append(emptyState(model.waits.detail || uiText('暂无协作等待区间')));
       return;
     }
     waitStatsHost.append(e07WaitStatsRows(model));
-    if (!model.waits.items.length) { waitListHost.append(emptyState('暂无协作等待区间')); return; }
+    if (!model.waits.items.length) { waitListHost.append(emptyState(uiText('暂无协作等待区间'))); return; }
     waitListHost.append(h('div', { class: 'stack', style: 'gap:8px;margin-top:8px' },
       model.waits.items.map(e07IntervalCard)));
   }
@@ -655,11 +655,10 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
       loadAttribution();
     }));
     const t = model.duplicates.totals;
-    dupTotalHost.append(e07Row('总计（操作 / 重复 / 排除）', h('span', { class: 'mono', 'data-e07-dup-total': '1' },
-      e07CountText(t.operations) + ' / ' + e07CountText(t.duplicateCount) + ' / ' + e07CountText(t.excludedCount)
-      + '（候选组 ' + e07CountText(t.candidateGroups) + '）')));
+    dupTotalHost.append(e07Row(uiText('总计（操作 / 重复 / 排除）'), h('span', { class: 'mono', 'data-e07-dup-total': '1' },
+      uiText("{0} / {1} / {2}（候选组 {3}）", e07CountText(t.operations), e07CountText(t.duplicateCount), e07CountText(t.excludedCount), e07CountText(t.candidateGroups)))));
     if (model.duplicates.state !== 'ok' && !model.duplicates.groups.length) {
-      dupHost.append(emptyState(model.duplicates.detail || '暂无重复操作记录'));
+      dupHost.append(emptyState(model.duplicates.detail || uiText('暂无重复操作记录')));
       return;
     }
     dupHost.append(e07DupTable(model, g => openGroupDrawer(g)));
@@ -670,15 +669,15 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
     if (!model) return;
     toolHost.append(e07ToolClassCapsules(model, key => openToolDrawer(key)));
     if (model.toolFailures.state !== 'ok' && !model.toolFailures.items.length) {
-      toolHost.append(h('div', { style: 'margin-top:8px' }, emptyState(model.toolFailures.detail || '暂无工具失败记录')));
+      toolHost.append(h('div', { style: 'margin-top:8px' }, emptyState(model.toolFailures.detail || uiText('暂无工具失败记录'))));
       return;
     }
     if (!model.toolFailures.items.length) {
-      toolHost.append(h('div', { style: 'margin-top:8px' }, emptyState('暂无工具失败记录')));
+      toolHost.append(h('div', { style: 'margin-top:8px' }, emptyState(uiText('暂无工具失败记录'))));
       return;
     }
     toolHost.append(h('div', { class: 'hint', style: 'font-size:11.5px;line-height:1.6;margin-top:8px' },
-      '点击分类胶囊下钻脱敏事件详情；事件文本为服务端脱敏输出，不含凭证与未脱敏原文。'));
+      uiText('点击分类胶囊下钻脱敏事件详情；事件文本为服务端脱敏输出，不含凭证与未脱敏原文。')));
   }
 
   function renderAll() {
@@ -694,12 +693,12 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
   /* ---------- 组明细抽屉（只读明细；排除经面板过滤器生效） ---------- */
   function openGroupDrawer(group) {
     const drawer = Drawer({
-      title: '重复操作明细 · ' + group.roleLabel + ' / ' + e07Text(group.tool),
+      title: uiText("重复操作明细 · {0} / {1}", group.roleLabel, e07Text(group.tool)),
       width: 640,
       body: e07GroupDetail(group),
       footer: [
-        h('span', { class: 'dim', style: 'font-size:12px' }, '只读明细 · 排除经读时过滤器（不写服务端）'),
-        h('button', { class: 'btn', type: 'button', onclick: () => drawer.close() }, '关闭'),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText('只读明细 · 排除经读时过滤器（不写服务端）')),
+        h('button', { class: 'btn', type: 'button', onclick: () => drawer.close() }, uiText('关闭')),
       ],
     });
     return drawer;
@@ -719,20 +718,20 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
         const i = list.findIndex(x => x.spanId === ev.spanId);
         if (i >= 0) list[i] = fresh;
         paintList(list);
-        toast('详情已刷新（脱敏）', 'green');
+        toast(uiText('详情已刷新（脱敏）'), 'green');
       } catch (e) {
         if ((e && e.aborted) || !alive()) return;
-        toast('详情刷新失败：' + ((e && e.message) || e), 'red');
+        toast(uiText("详情刷新失败：{0}", ((e && e.message) || e)), 'red');
       }
     }
     paintList(events);
     const drawer = Drawer({
-      title: '工具失败详情 · ' + (meta ? meta.label : key) + '（脱敏）',
+      title: uiText("工具失败详情 · {0}（脱敏）", (meta ? meta.label : key)),
       width: 640,
       body: bodyHost,
       footer: [
-        h('span', { class: 'dim', style: 'font-size:12px' }, '详情为服务端脱敏输出 · 前端仅渲染白名单字段'),
-        h('button', { class: 'btn', type: 'button', onclick: () => drawer.close() }, '关闭'),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText('详情为服务端脱敏输出 · 前端仅渲染白名单字段')),
+        h('button', { class: 'btn', type: 'button', onclick: () => drawer.close() }, uiText('关闭')),
       ],
     });
     return drawer;
@@ -743,7 +742,7 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
     if (!reqCode) { model = null; forbidden = false; notFound = false; loadError = null; stateHost.innerHTML = ''; renderAll(); return; }
     const seq = ++attrSeq;
     forbidden = false; notFound = false; loadError = null;
-    stateHost.replaceChildren(Loading('协作归因加载中…'));
+    stateHost.replaceChildren(Loading(uiText('协作归因加载中…')));
     try {
       const params = {};
       const ex = e07ExcludeParam(excludeSet);
@@ -758,33 +757,31 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
       model = null;
       if (e && e.status === 403) forbidden = true;
       else if (e && e.status === 404) notFound = true;
-      else loadError = (e && e.message) || '未知错误';
+      else loadError = (e && e.message) || uiText('未知错误');
       renderAll();
       if (loadError) {
-        stateHost.replaceChildren(ErrorState({ title: '协作归因加载失败', detail: loadError, onRetry: () => loadAttribution() }));
+        stateHost.replaceChildren(ErrorState({ title: uiText('协作归因加载失败'), detail: loadError, onRetry: () => loadAttribution() }));
       } else if (notFound) {
-        stateHost.replaceChildren(emptyState('暂无该需求的协作归因数据（需求不存在或当前项目不可见）'));
+        stateHost.replaceChildren(emptyState(uiText('暂无该需求的协作归因数据（需求不存在或当前项目不可见）')));
       } else if (forbidden) {
-        stateHost.replaceChildren(emptyState('无权限查看本需求协作归因'));
+        stateHost.replaceChildren(emptyState(uiText('无权限查看本需求协作归因')));
       }
     }
   }
 
   /* ---------- 面板组装 ---------- */
   wrap.append(panel({
-    title: '协作等待', sub: '起止事件对 · 未闭合不计入完成均值 · 重叠区间合并后可节省交付时间',
+    title: uiText('协作等待'), sub: uiText('起止事件对 · 未闭合不计入完成均值 · 重叠区间合并后可节省交付时间'),
     body: [reqSelHost, bannerHost, stateHost, waitStatsHost, waitListHost],
   }));
   wrap.append(panel({
-    title: '重复操作', sub: '按角色/工具/操作对象/版本归并 · 同提交重复检查标候选 · 排除为读时过滤器（不写服务端）',
+    title: uiText('重复操作'), sub: uiText('按角色/工具/操作对象/版本归并 · 同提交重复检查标候选 · 排除为读时过滤器（不写服务端）'),
     body: [dupToggleHost, dupTotalHost, dupHost,
       h('div', { class: 'hint', style: 'font-size:12px;line-height:1.7;margin-top:8px' },
-        '口径说明：同一提交的重复检查列为候选（可能为合理复核）；独立 QA 验证与改版后复测可经读时 exclude 过滤器排除，'
-        + '排除后不计入重复次数（duplicateCount = max(0, 保留次数 − 1)，首次操作不计重复）。'
-        + '排除为零持久化查询参数，不新增写操作；切换后计数随响应即时更新。点击组行查看脱敏明细。')],
+        uiText("口径说明：同一提交的重复检查列为候选（可能为合理复核）；独立 QA 验证与改版后复测可经读时 exclude 过滤器排除，排除后不计入重复次数（duplicateCount = max(0, 保留次数 − 1)，首次操作不计重复）。排除为零持久化查询参数，不新增写操作；切换后计数随响应即时更新。点击组行查看脱敏明细。"))],
   }));
   wrap.append(panel({
-    title: '工具失败', sub: 'MCP / CLI / Shell 分类计数（未归类单列）· 下钻脱敏事件详情',
+    title: uiText('工具失败'), sub: uiText('MCP / CLI / Shell 分类计数（未归类单列）· 下钻脱敏事件详情'),
     body: [toolHost, notesHost],
   }));
 
@@ -796,7 +793,7 @@ Views.prodObsAttribution = async function (pid, embedOpts) {
       if (!alive()) return;
       reqItems = ((r.value && r.value.items) || []).map(mapLocalReq);
     } catch (e) {
-      if (alive()) toast('需求列表加载失败：' + ((e && e.message) || e), 'red');
+      if (alive()) toast(uiText("需求列表加载失败：{0}", ((e && e.message) || e)), 'red');
     }
     paintReqSelect();
   }

@@ -1,6 +1,21 @@
 # AgentTeams Dashboard · 黑灯产线
 
-黑灯产线是 AgentTeams 的研发协作与交付管理界面。你可以把需求分派给 Agent 团队，跟踪执行进度，查看关联代码、流水线运行记录和交付指标。
+**简体中文** · [English](README.en.md)　|　[中文使用手册](docs/guide/zh-CN.md) · [English user guide](docs/guide/en.md)
+
+黑灯产线（Lightout Dashboard）是 AgentTeams 的研发协作与交付管理界面。你可以把需求分派给 Agent 团队，跟踪执行进度，查看关联代码、流水线运行记录和交付指标。
+
+**Agent 能力完全依托阿里云 AgentCore。** 可以导入已有团队，或使用[通用 SDLC 模板](examples/team-bootstrap/README.md)创建 5 个 Agent 和 1 个 Agent Team。两种操作都会访问 AgentCore。安装 Dashboard 本身不会创建云端团队。
+
+## 使用指南
+
+| 你要做的事 | 操作说明 |
+| --- | --- |
+| 第一次使用 | [登录与切换语言](docs/guide/zh-CN.md#account) · [创建产线并分配权限](docs/guide/zh-CN.md#lines) |
+| 准备研发环境 | [接入 AgentCore 与导入团队](docs/guide/zh-CN.md#agents) · [从模板创建团队](docs/guide/zh-CN.md#create-team) · [选择仓库和流水线](docs/guide/zh-CN.md#resources) |
+| 完成一次需求交付 | [新建需求](docs/guide/zh-CN.md#requirements) → [下发与队列](docs/guide/zh-CN.md#dispatch) → [检查交付结果](docs/guide/zh-CN.md#acceptance) |
+| 了解运行情况 | [产线观测](docs/guide/zh-CN.md#observe) · [交付与 Token 指标](docs/guide/zh-CN.md#overview) · [审计与排查](docs/guide/zh-CN.md#troubleshoot) |
+
+首次打开默认显示中文。可在登录页点击 **English**，或登录后使用顶部的 **EN** 切换。浏览器会记住你的选择。
 
 ## 快速开始
 
@@ -139,7 +154,7 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 - 已运行的 Docker 或 Moby 会直接复用。只有缺少 Compose 时才单独下载安装插件，不会重装引擎。若插件下载失败，请检查软件源网络。详见[支持的系统与安装方式](deploy/README.md#单机快速开始)。
 - 安装程序优先复用本地镜像。缺少 Node 或 PostgreSQL 时，按 Amazon ECR Public（`public.ecr.aws`）、DaoCloud（`docker.m.daocloud.io`）、1ms（`docker.1ms.run`）、Docker Hub 的顺序分别尝试，使用固定的 Linux x86_64 镜像摘要。无需配置 Docker 加速器。若所有源均失败，请检查 Docker 服务的出站网络和磁盘空间。
 - 镜像就绪后才会安装 npm 依赖。默认使用 `registry.npmmirror.com`，下载异常时重试 `registry.npmjs.org`。
-- 如果下载中断，恢复网络后重新执行安装命令。若容器启动失败，可运行 `sudo bash /opt/lightout/v0.1.1/deploy.sh ecs logs` 查看日志。
+- 如果下载中断，恢复网络后重新执行安装命令。若容器启动失败，可运行 `sudo bash /opt/lightout/v0.1.2/deploy.sh ecs logs` 查看日志。
 
 </details>
 
@@ -156,7 +171,7 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 3. 把下面的 `IMAGE` 改成自己的完整镜像地址，格式为 `仓库域名/命名空间/镜像名:版本号`，不带 `https://`。每次发布使用新标签。登录命令会从 `IMAGE` 取出仓库域名，按提示登录后即可构建并推送 Linux amd64 镜像。
 
 ```bash
-IMAGE='registry.example.com/your-team/lightout-dashboard:v0.1.1'
+IMAGE='registry.example.com/your-team/lightout-dashboard:v0.1.2'
 docker login "${IMAGE%%/*}" &&
   docker buildx build --platform linux/amd64 -f Dockerfile -t "$IMAGE" --push . &&
   docker buildx imagetools inspect "$IMAGE"
@@ -180,7 +195,7 @@ kubectl create namespace lightout
 
 | 配置 | 要修改的内容 |
 | --- | --- |
-| Dashboard 镜像 | 全局替换 `registry.example.com/your-team/lightout-dashboard:v0.1.1`，共 **3 处**。`init`、`wait-db` 和 `app` 都填上一步推送的完整镜像地址 |
+| Dashboard 镜像 | 全局替换 `registry.example.com/your-team/lightout-dashboard:v0.1.2`，共 **3 处**。`init`、`wait-db` 和 `app` 都填上一步推送的完整镜像地址 |
 | 数据库连接 | 在清单顶部的 `Secret/lightout-db` 中填写 `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_NAME` 和 `DB_PASSWORD`，核对 `PGSSLMODE` |
 
 `PGSSLMODE` 默认为 `verify-full`，请使用与证书匹配的数据库域名。使用私有 CA 时，先按[集群部署指南](deploy/kubernetes/README.md#外接-rds-或自建-postgresql)导入证书。密码请用 YAML 引号包裹，填写后的清单请勿提交到仓库。
@@ -278,7 +293,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: init
-          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.2
           command:
             - node
             - -e
@@ -378,7 +393,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.2
           ports:
             - containerPort: 8080
           env:
@@ -482,7 +497,7 @@ spec:
             optional: true
       initContainers:
         - name: wait-db
-          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.2
           command:
             - node
             - -e
@@ -543,7 +558,7 @@ kubectl -n lightout port-forward svc/lightout 18080:8080
 
 1. 在「产线管理」中创建产线，并切换到该产线。
 2. 在「系统配置 → 数据源接入」中配置服务连接。在「代码库」和「流水线」中选择这条产线使用的资源。
-3. 在「Agent 团队」中导入团队，确认成员与岗位。
+3. 在「系统配置」中配置阿里云凭证。到「Agent 团队」[导入已有团队或通过模板创建团队](docs/guide/zh-CN.md#agents)，核对成员、岗位和工具权限。
 4. 在「需求管理」中新建需求并分派，回到「产线总览」查看执行进度。
 
-更多安装选项、备份恢复和故障排查见[部署与运维指南](deploy/README.md)。
+完整操作流程见[中文使用手册](docs/guide/zh-CN.md)。更多安装选项、备份恢复和故障排查见[部署与运维指南](deploy/README.md)。

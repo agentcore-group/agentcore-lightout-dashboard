@@ -33,12 +33,12 @@ function openEditReqModal(req, local) {
   const needsFullFetch = !hasFullSrc && (req.descriptionSlimmed === true || req.acceptanceSlimmed === true);
   let bodyFullLoaded = !needsFullFetch; // 正文全文就绪旗标（保存提交守卫；正常路径恒 true）
   const rawTitle = src.title ?? req.title ?? '';
-  const rawDesc = needsFullFetch ? '' : (src.description ?? (req.desc === '（暂无描述）' ? '' : (req.desc || '')));
+  const rawDesc = needsFullFetch ? '' : (src.description ?? (req.desc === uiText('（暂无描述）') ? '' : (req.desc || '')));
   const rawAccept = needsFullFetch ? '' : (src.acceptance ?? (req.accept || ''));
   const rawOwner = src.owner || (req.owner === '—' ? '' : (req.owner || ''));
-  const titleIn = input({ placeholder: '例如：客服 Agent 支持语音质检', value: rawTitle });
+  const titleIn = input({ placeholder: uiText('例如：客服 Agent 支持语音质检'), value: rawTitle });
   // REQ-2026-1721（B，设计 §2.B.5）：desc/accept 两域粘贴图走正文图片上传通道（与创建弹窗同口径）
-  const descIn = richText({ placeholder: '补充需求背景与目标…（可直接粘贴图片）', uploadImage: reqBodyImageUploader(req.projectId) });
+  const descIn = richText({ placeholder: uiText('补充需求背景与目标…（可直接粘贴图片）'), uploadImage: reqBodyImageUploader(req.projectId) });
   const acceptIn = richText({ placeholder: '', uploadImage: reqBodyImageUploader(req.projectId) });
   // 富文本预填充与详情页 html 渲染同源同口径（外部纯文本换行显示与详情页一致，不做额外转换）
   descIn.innerHTML = rawDesc || '';
@@ -46,16 +46,16 @@ function openEditReqModal(req, local) {
   // 正文参考图水合（Bearer blob；历史内联 data: 图原样）；needsFullFetch 时预填为空，全文到达后再水合
   hydrateBodyImages(descIn);
   hydrateBodyImages(acceptIn);
-  const ownerIn = input({ placeholder: '负责人', value: rawOwner });
+  const ownerIn = input({ placeholder: uiText('负责人'), value: rawOwner });
   const priSel = select({ options: [
-    { value: 'P0', label: 'P0 · 紧急' }, { value: 'P1', label: 'P1 · 高' }, { value: 'P2', label: 'P2 · 中' }],
+    { value: 'P0', label: uiText('P0 · 紧急') }, { value: 'P1', label: uiText('P1 · 高') }, { value: 'P2', label: uiText('P2 · 中') }],
     value: src.priority || req.priority || 'P2' });
 
   /* REQ-2026-1721（A 守卫）：正文加载/失败提示宿主——置于 field(label) 之外（label 隐式控件会关联
      首个可标记后代，重试按钮若入 label 会被空白点击误触发，创建弹窗 AI 帮写同款先例）；
      仅 needsFullFetch 时显示，正常行零额外 DOM 展示 */
-  const descField = field({ label: '需求描述', control: descIn });
-  const acceptField = field({ label: '开发环境描述与验收标准', control: acceptIn });
+  const descField = field({ label: uiText('需求描述'), control: descIn });
+  const acceptField = field({ label: uiText('开发环境描述与验收标准'), control: acceptIn });
   const descBodyHint = h('div', { class: 'hint', role: 'status', 'aria-live': 'polite', style: 'display:none;margin:-10px 0 15px' });
   const acceptBodyHint = h('div', { class: 'hint', role: 'status', 'aria-live': 'polite', style: 'display:none;margin:-10px 0 15px' });
   const descWrap = h('div', null, descField, descBodyHint);
@@ -103,24 +103,24 @@ function openEditReqModal(req, local) {
      就绪后启用；正常行（needsFullFetch=false）初始即可用，行为与现状逐字一致 */
   const saveBtn = h('button', { class: 'btn primary', disabled: needsFullFetch ? true : null, onclick: async ev => {
     const title = titleIn.value.trim();
-    if (!title) { toast('请填写需求标题', 'red'); return; }
+    if (!title) { toast(uiText('请填写需求标题'), 'red'); return; }
     // REQ-2026-1721（A 守卫）：正文全文未就绪（加载中/失败）→ 拦截提交，杜绝瘦身/空正文覆盖全文
-    if (!bodyFullLoaded) { toast('需求正文尚未加载完成，请稍候再试', 'red'); return; }
+    if (!bodyFullLoaded) { toast(uiText('需求正文尚未加载完成，请稍候再试'), 'red'); return; }
     // REQ-2026-1512 保存守卫：与创建守卫同口径（设计 §6.1.5 复用于编辑弹窗）
-    if (assetZone.hasPending()) { toast('设计资料仍有未完成或失败的上传，请重试或删除后再保存', 'red'); return; }
+    if (assetZone.hasPending()) { toast(uiText('设计资料仍有未完成或失败的上传，请重试或删除后再保存'), 'red'); return; }
     // REQ-2026-1513 保存守卫（设计 §8.2.4）：规范版本加载中 → 拦截提交
-    if (dsZone.isLoading()) { toast('设计规范加载中，请稍候再试', 'red'); return; }
+    if (dsZone.isLoading()) { toast(uiText('设计规范加载中，请稍候再试'), 'red'); return; }
     // REQ-2026-1515 场景预检（设计 §8.2 镜像后端 zod 口径）：违反 → 中文 toast 拦截，不发保存请求
     const visualErr = visualZone.validate();
     if (visualErr) { toast(visualErr, 'red'); return; }
     const btn = ev.currentTarget;
     btn.disabled = true;
-    btn.textContent = '保存中…';
+    btn.textContent = uiText('保存中…');
     // REQ-2026-1513 默认漂移守卫（设计 §8.3，创建/编辑共用）：漂移 → 确认框（保留/切换/取消）
     const dsDrift = await dsZone.guardDrift();
     if (dsDrift.cancel) {
       btn.disabled = false;
-      btn.textContent = '保存';
+      btn.textContent = uiText('保存');
       return;
     }
     try {
@@ -145,38 +145,38 @@ function openEditReqModal(req, local) {
           const d = await API.getRequirement(req.id);
           const assets = d && d.assets;
           if (assets && assets.manifest) {
-            assetNote = { text: '设计资料清单已固定为 v' + assets.manifest.version, tone: 'cyan' };
+            assetNote = { text: uiText("设计资料清单已固定为 v{0}", assets.manifest.version), tone: 'cyan' };
           }
         } catch (e) { /* DTO 拉取失败不阻塞保存成功提示，整页重绘会再拉新数据 */ }
       }
       m.close();
-      toast('需求已更新', 'green');
+      toast(uiText('需求已更新'), 'green');
       if (assetNote) toast(assetNote.text, assetNote.tone);
       // REQ-2026-1513（设计 §8.4）：锁定较打开时变化 → 追加提示（锁定为 vN / 停止使用）
       if (dsDrift.versionId !== undefined && dsDrift.versionId !== dsZone.initialLockId()) {
-        toast(dsDrift.versionId == null ? '已停止使用设计规范' : '设计规范已锁定为 ' + dsZone.versionLabelOf(dsDrift.versionId), 'cyan');
+        toast(dsDrift.versionId == null ? uiText('已停止使用设计规范') : uiText("设计规范已锁定为 {0}", dsZone.versionLabelOf(dsDrift.versionId)), 'cyan');
       }
       render(); // 整页重绘重新拉列表/详情 → queueStatus/字段/时间线编辑事件同步（REQ-2026-1501）
     } catch (e) {
       // 在队 422 时后端中文 detail 原样透传（「需求在队列中，退出队列后才能修改」）
-      toast('保存失败：' + e.message, 'red');
+      toast(uiText("保存失败：{0}", e.message), 'red');
       // REQ-2026-1721（B）：rtValForSave 已撤销预览 objectURL——保存失败重新水合恢复参考图显示
       hydrateBodyImages(descIn);
       hydrateBodyImages(acceptIn);
       btn.disabled = false;
-      btn.textContent = '保存';
+      btn.textContent = uiText('保存');
     }
-  } }, '保存');
+  } }, uiText('保存'));
 
   const m = modal({
-    title: '编辑需求', width: 560,
+    title: uiText('编辑需求'), width: 560,
     body: [
-      field({ label: '需求标题', required: true, control: titleIn }),
+      field({ label: uiText('需求标题'), required: true, control: titleIn }),
       descWrap,
       acceptWrap,
       h('div', { class: 'f-row' },
-        field({ label: '负责人', control: ownerIn }),
-        field({ label: '优先级', control: priSel })),
+        field({ label: uiText('负责人'), control: ownerIn }),
+        field({ label: uiText('优先级'), control: priSel })),
       assetZone.el,
       // REQ-2026-1513：「使用设计规范」区位于 DTC-01 资料区之后（设计 §8.4 复用 §8.2 组件）
       dsZone.el,
@@ -188,7 +188,7 @@ function openEditReqModal(req, local) {
     // REQ-2026-1721（B）：关闭同时撤销正文参考图 objectURL（防内存泄漏）
     onClose: () => { assetZone.destroy(); dsZone.destroy(); visualZone.destroy(); revokeBodyImages(descIn); revokeBodyImages(acceptIn); },
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       saveBtn,
     ],
   });
@@ -205,11 +205,11 @@ function openEditReqModal(req, local) {
     });
     saveBtn.disabled = !ready;
   }
-  const bodyRetryBtn = h('button', { class: 'btn sm', type: 'button', onclick: () => { void loadFullBody(); } }, '重试');
+  const bodyRetryBtn = h('button', { class: 'btn sm', type: 'button', onclick: () => { void loadFullBody(); } }, uiText('重试'));
   async function loadFullBody() {
     setBodyReady(false);
-    descBodyHint.replaceChildren(spinner(), ' 正文加载中…');
-    acceptBodyHint.replaceChildren(spinner(), ' 正文加载中…');
+    descBodyHint.replaceChildren(spinner(), uiText(' 正文加载中…'));
+    acceptBodyHint.replaceChildren(spinner(), uiText(' 正文加载中…'));
     descBodyHint.style.display = '';
     acceptBodyHint.style.display = '';
     try {
@@ -228,9 +228,9 @@ function openEditReqModal(req, local) {
       if (!m.overlay.isConnected) return;
       bodyFullLoaded = false;
       setBodyReady(false);
-      descBodyHint.replaceChildren(h('span', { style: 'color:var(--red)' }, '正文加载失败，请重试后再编辑，以免覆盖完整内容。'), bodyRetryBtn);
-      acceptBodyHint.replaceChildren(h('span', { style: 'color:var(--red)' }, '正文加载失败，请重试后再编辑，以免覆盖完整内容'));
-      toast('需求正文加载失败，请重试后再编辑，以免覆盖完整内容', 'red');
+      descBodyHint.replaceChildren(h('span', { style: 'color:var(--red)' }, uiText('正文加载失败，请重试后再编辑，以免覆盖完整内容。')), bodyRetryBtn);
+      acceptBodyHint.replaceChildren(h('span', { style: 'color:var(--red)' }, uiText('正文加载失败，请重试后再编辑，以免覆盖完整内容')));
+      toast(uiText('需求正文加载失败，请重试后再编辑，以免覆盖完整内容'), 'red');
     }
   }
   if (needsFullFetch) void loadFullBody();

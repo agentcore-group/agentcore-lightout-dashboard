@@ -46,7 +46,7 @@ function chartLinePanel({ title, sub, buckets, unit, color, emptyHint, lastValue
 
   const svg = svgEl('svg', {
     viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img',
-    'aria-label': title + '趋势图', style: 'display:block',
+    'aria-label': uiText("{0}趋势图", title), style: 'display:block',
   });
 
   // Y 轴：5 条水平网格线（0, ¼, ½, ¾, yMax）+ 左侧整数刻度
@@ -71,7 +71,7 @@ function chartLinePanel({ title, sub, buckets, unit, color, emptyHint, lastValue
   }));
   rows.forEach((b, i) => {
     svg.append(svgEl('circle', { cx: px(i).toFixed(1), cy: py(b.count).toFixed(1), r: 3.5, fill: color },
-      svgEl('title', null, b.weekStart + ' 周 · ' + unit.verb + ' ' + (Number(b.count) || 0) + ' ' + unit.suffix)));
+      svgEl('title', null, uiText("{0} 周 · {1} {2} {3}", b.weekStart, unit.verb, (Number(b.count) || 0), unit.suffix))));
   });
 
   // REQ-2026-1505：末数据点显式数值标注（值=本周桶；末点位于绘图区右缘，end 锚定防溢出；1505 设计 §2.4）
@@ -104,10 +104,10 @@ function chartLinePanel({ title, sub, buckets, unit, color, emptyHint, lastValue
 function chartDonutPanel({ title, sub, counts, total, emptyHint }) {
   // REQ-2026-1505：图例四分类各自补口径 title（文案逐字照 1505 设计 §3.5）
   const cats = [
-    { key: 'success',   label: '成功',   color: 'var(--green)', hint: '最近通道任务执行成功，且需求未取消' },
-    { key: 'failed',    label: '失败',   color: 'var(--red)', hint: '最近通道任务执行失败（含重启中断/超龄收敛），且需求未取消' },
-    { key: 'cancelled', label: '已取消', color: 'var(--ink3)', hint: '需求已取消（需求终态优先，不论任务执行结果）；或需求未取消但团队任务已取消' },
-    { key: 'running',   label: '进行中', color: 'var(--cyan)', hint: '含排队/执行中/阻塞/暂停（需求未取消）' },
+    { key: 'success',   label: uiText('成功'),   color: 'var(--green)', hint: uiText('最近通道任务执行成功，且需求未取消') },
+    { key: 'failed',    label: uiText('失败'),   color: 'var(--red)', hint: uiText('最近通道任务执行失败（含重启中断/超龄收敛），且需求未取消') },
+    { key: 'cancelled', label: uiText('已取消'), color: 'var(--ink3)', hint: uiText('需求已取消（需求终态优先，不论任务执行结果）；或需求未取消但团队任务已取消') },
+    { key: 'running',   label: uiText('进行中'), color: 'var(--cyan)', hint: uiText('含排队/执行中/阻塞/暂停（需求未取消）') },
   ];
   const sum = Number(total) || 0;
   if (sum <= 0) {
@@ -121,7 +121,7 @@ function chartDonutPanel({ title, sub, counts, total, emptyHint }) {
     return [CX + RR * Math.sin(rad), CY - RR * Math.cos(rad)];
   };
   const svg = svgEl('svg', {
-    viewBox: '0 0 240 240', role: 'img', 'aria-label': title + '构成图',
+    viewBox: '0 0 240 240', role: 'img', 'aria-label': uiText("{0}构成图", title),
     style: 'width:180px;max-width:100%;flex:none;display:block',
   });
   let acc = 0;
@@ -145,14 +145,14 @@ function chartDonutPanel({ title, sub, counts, total, emptyHint }) {
   // 中心文本：total（mono 24px）+「已下发需求」（11px）
   // REQ-2026-1505：中心文本组加口径 <title> 悬浮（文案逐字照 1505 设计 §3.5；title 置首子元素保证悬浮语义）
   svg.append(svgEl('g', null,
-    svgEl('title', null, '已下发需求 = 有 Agent 任务或团队队列记录的需求（每需求一票，重试不重复计票）。已下发 ≠ 已交付 ≠ 在途：人工完成的需求无任务记录，不计入这里；取消需求有任务记录时计入这里并归「已取消」。'),
+    svgEl('title', null, uiText('已下发需求 = 有 Agent 任务或团队队列记录的需求（每需求一票，重试不重复计票）。已下发 ≠ 已交付 ≠ 在途：人工完成的需求无任务记录，不计入这里；取消需求有任务记录时计入这里并归「已取消」。')),
     svgEl('text', {
       x: CX, y: CY - 2, 'text-anchor': 'middle', fill: 'var(--ink)',
       'font-size': 24, 'font-weight': 600, 'font-family': 'var(--mono)',
     }, String(sum)),
     svgEl('text', {
       x: CX, y: CY + 18, 'text-anchor': 'middle', fill: 'var(--ink2)', 'font-size': 11,
-    }, '已下发需求')));
+    }, uiText('已下发需求'))));
 
   // 图例：色点 + 中文标签 + 计数 + 百分比（窄列自动换行到环下方）
   const legend = h('div', { style: 'flex:1;min-width:140px;display:flex;flex-direction:column;gap:9px' },
@@ -207,57 +207,57 @@ function overviewChartsSection(data) {
     // 区头：icon('chart') +「统计图表」+ 数据截至时刻
     const head = h('header', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px' },
       h('h2', { style: 'font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center' },
-        icon('chart', 15), '统计图表',
+        icon('chart', 15), uiText('统计图表'),
         h('span', { class: 'sub', style: 'font-weight:400;font-size:12px;color:var(--ink3)' },
-          '数据截至 ' + chartGeneratedLabel(data.generatedAt))));
+          uiText("数据截至 {0}", chartGeneratedLabel(data.generatedAt)))));
 
     // 4 张统计卡（§1.4：累计交付 / 任务成功率 / 本周提交 / 本周交付）
     // REQ-2026-1505：title 口径说明按 1505 设计 §3.3 定稿逐字采用（「近 N 周」以 weeks 插值；本周提交维持现状文案）
     const kpis = h('div', { class: 'kpis' },
-      chartKpi('累计交付需求', String(Number(d.deliveredAllTime) || 0), '个',
-        { text: '本周 +' + (Number(d.thisWeek) || 0), cls: (Number(d.thisWeek) || 0) > 0 ? 'up' : 'flat' },
-        '已交付 = 需求首次进入「已完成/已上线」的时刻（completed_at），每需求计一次，不受近 ' + weeks + ' 周窗口限制；完成后被取消的需求保留历史交付事实。已交付 ≠ 已下发：人工完成的需求无任务记录，不进环图；取消需求有任务记录时进环图归「已取消」（从未完成的不计交付）。'),
-      chartKpi('任务成功率', rate == null ? '—' : (rate * 100).toFixed(1), rate == null ? null : '%',
-        { text: '终态任务 ' + terminal + ' 个', cls: 'flat' },
-        '终态成功率 = 成功 /（成功 + 失败 + 已取消），与环图同源同值；进行中不参与分母；无终态任务时显示「—」。需求已取消（status=cancelled）一律归「已取消」（需求终态优先），不计成功。'),
-      chartKpi('本周提交', String(Number(c.thisWeek) || 0), '次',
-        { text: '近 ' + weeks + ' 周共 ' + (Number(c.total) || 0), cls: 'flat' },
-        '默认分支提交次数（含 merge 提交），来自 GitLab/Codeup push 事件采集；历史提交不回填'),
-      chartKpi('本周交付', String(Number(d.thisWeek) || 0), '个',
-        { text: '近 ' + weeks + ' 周共 ' + (Number(d.total) || 0), cls: 'flat' },
-        '本周首次进入「已完成/已上线」的需求数（UTC 周，周一起）；全部完成均落在窗口内时，近 ' + weeks + ' 周桶合计 = 累计交付。'));
+      chartKpi(uiText('累计交付需求'), String(Number(d.deliveredAllTime) || 0), uiText('个'),
+        { text: uiText("本周 +{0}", (Number(d.thisWeek) || 0)), cls: (Number(d.thisWeek) || 0) > 0 ? 'up' : 'flat' },
+        uiText("已交付 = 需求首次进入「已完成/已上线」的时刻（completed_at），每需求计一次，不受近 {0} 周窗口限制；完成后被取消的需求保留历史交付事实。已交付 ≠ 已下发：人工完成的需求无任务记录，不进环图；取消需求有任务记录时进环图归「已取消」（从未完成的不计交付）。", weeks)),
+      chartKpi(uiText('任务成功率'), rate == null ? '—' : (rate * 100).toFixed(1), rate == null ? null : '%',
+        { text: uiText("终态任务 {0} 个", terminal), cls: 'flat' },
+        uiText('终态成功率 = 成功 /（成功 + 失败 + 已取消），与环图同源同值；进行中不参与分母；无终态任务时显示「—」。需求已取消（status=cancelled）一律归「已取消」（需求终态优先），不计成功。')),
+      chartKpi(uiText('本周提交'), String(Number(c.thisWeek) || 0), uiText('次'),
+        { text: uiText("近 {0} 周共 {1}", weeks, (Number(c.total) || 0)), cls: 'flat' },
+        uiText('默认分支提交次数（含 merge 提交），来自 GitLab/Codeup push 事件采集；历史提交不回填')),
+      chartKpi(uiText('本周交付'), String(Number(d.thisWeek) || 0), uiText('个'),
+        { text: uiText("近 {0} 周共 {1}", weeks, (Number(d.total) || 0)), cls: 'flat' },
+        uiText("本周首次进入「已完成/已上线」的需求数（UTC 周，周一起）；全部完成均落在窗口内时，近 {0} 周桶合计 = 累计交付。", weeks)));
 
     // 周交付折线（1.9fr）+ 完成度环形（1fr）
     const grid = h('div', { class: 'grid g-2-1' },
       chartLinePanel({
         // REQ-2026-1505：sub 定稿注明顶刻度非数据值（设计 §3.4）；末点显式数值标注仅本面板启用（设计 §2.4）
-        title: '需求周交付', sub: 'UTC 周（周一起）· 近 ' + weeks + ' 周 · 首次完成口径 · 顶为 Y 轴刻度，末点标注为本周值',
-        buckets: d.buckets, unit: { verb: '交付', suffix: '个需求' }, color: 'var(--cyan)',
-        emptyHint: '近 ' + weeks + ' 周暂无交付需求：需求首次进入「已完成/已上线」后计入这里',
+        title: uiText('需求周交付'), sub: uiText("UTC 周（周一起）· 近 {0} 周 · 首次完成口径 · 顶为 Y 轴刻度，末点标注为本周值", weeks),
+        buckets: d.buckets, unit: { verb: uiText('交付'), suffix: uiText('个需求') }, color: 'var(--cyan)',
+        emptyHint: uiText("近 {0} 周暂无交付需求：需求首次进入「已完成/已上线」后计入这里", weeks),
         lastValueLabel: true,
       }),
       chartDonutPanel({
         // REQ-2026-1505：副文案不再宣称「与列表任务徽标一致」，显式标注需求终态优先及与列表徽标差异（设计 §2.3/§3.5）
-        title: '需求任务完成度', sub: '需求维度 · 最近通道口径 · 需求已取消一律归「已取消」（与列表任务徽标可能不同）',
+        title: uiText('需求任务完成度'), sub: uiText('需求维度 · 最近通道口径 · 需求已取消一律归「已取消」（与列表任务徽标可能不同）'),
         counts: { success: tc.success, failed: tc.failed, cancelled: tc.cancelled, running: tc.running },
         total: tc.total,
-        emptyHint: '暂无已下发的 Agent 任务：在需求管理页发送需求给 Agent 或团队后，这里会呈现完成构成',
+        emptyHint: uiText('暂无已下发的 Agent 任务：在需求管理页发送需求给 Agent 或团队后，这里会呈现完成构成'),
       }));
 
     // 周提交量折线（整宽）；空态按 refKeyCount 区分「未绑定代码库」与「有绑定但无事件」（§3.5）
     const commitsPanel = chartLinePanel({
-      title: '代码周提交量', sub: '默认分支提交次数 · 近 ' + weeks + ' 周 · GitLab/Codeup 事件采集',
-      buckets: c.buckets, unit: { verb: '提交', suffix: '次' }, color: 'var(--purple)',
+      title: uiText('代码周提交量'), sub: uiText("默认分支提交次数 · 近 {0} 周 · GitLab/Codeup 事件采集", weeks),
+      buckets: c.buckets, unit: { verb: uiText('提交'), suffix: uiText('次') }, color: 'var(--purple)',
       emptyHint: (Number(c.refKeyCount) || 0) > 0
-        ? '近 ' + weeks + ' 周暂无提交事件：提交事件来自 GitLab/Codeup 轮询采集，请确认代码源已接入；历史提交不回填'
-        : '本产线暂无仓库。请在「代码库」中选择仓库。',
+        ? uiText("近 {0} 周暂无提交事件：提交事件来自 GitLab/Codeup 轮询采集，请确认代码源已接入；历史提交不回填", weeks)
+        : uiText('本产线暂无仓库。请在「代码库」中选择仓库。'),
     });
     commitsPanel.classList.add('mt');
 
     return h('section', { style: 'margin-bottom:20px' }, head, kpis, grid, commitsPanel);
   } catch (e) {
-    console.warn('统计图表渲染异常，图表区降级', e);
-    return overviewChartsFallback('渲染异常（' + (e && e.message ? e.message : '未知错误') + '）');
+    console.warn(uiText('统计图表渲染异常，图表区降级'), e);
+    return overviewChartsFallback(uiText("渲染异常（{0}）", (e && e.message ? e.message : uiText('未知错误'))));
   }
 }
 
@@ -265,8 +265,8 @@ function overviewChartsSection(data) {
 function overviewChartsFallback(message) {
   return h('section', { style: 'margin-bottom:20px' },
     panel({
-      title: '统计图表',
+      title: uiText('统计图表'),
       body: [h('div', { class: 'hint' },
-        '图表数据加载失败：' + message + '。总览其余内容不受影响，刷新页面可重试')],
+        uiText("图表数据加载失败：{0}。总览其余内容不受影响，刷新页面可重试", message))],
     }));
 }

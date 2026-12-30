@@ -25,7 +25,7 @@ const CHECK = process.argv.includes('--check');
 
 /* ---------- 核心链（同步登记，不走加载器；design §3.1 加载序） ---------- */
 const CORE = [
-  'api.js', 'data.js', 'snapshot-hub.js', 'poll-lifecycle.js', 'ui.js',
+  'i18n-en.js', 'i18n.js', 'api.js', 'data.js', 'snapshot-hub.js', 'poll-lifecycle.js', 'ui.js',
   'icons-blacklight.js', 'components.js', 'hd-loader.js', 'auth.js', 'app.js',
 ];
 
@@ -43,7 +43,7 @@ const BUNDLES = {
   reqActions: ['views-req-editor.js', 'views-req-create.js', 'views-req-continue-modify.js', 'views-req-edit.js', 'views-req-dispatch.js', 'views-design-assets.js', 'views-tl-comm.js', 'views-requirement-forward.js'],
   queue: ['views-queue.js', 'views-code-graph.js', 'views-dep-graph.js'],
   projectHost: ['views-projects.js', 'views-cloud.js', 'views-repos.js', 'views-cicd.js', 'views-mcp-host.js'],
-  agentTeams: ['views-agent-teams.js'],
+  agentTeams: ['views-agent-teams.js', 'views-team-create.js'],
   repos: ['views-repos.js', 'views-code-graph.js'],
   cicd: ['views-cicd.js', 'views-stage-pipeline.js'],
   // REQ-2026-1772（E03）：review bundle 追加 views-req-observation.js（汇总入口亦需观测段渲染助手，

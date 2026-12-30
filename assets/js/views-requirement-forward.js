@@ -22,9 +22,9 @@ function boundYunxiaoTarget(project) {
 
 /* 转发状态徽标 */
 const FORWARD_STATUS = {
-  pending: { label: '转发中', tone: 'cyan' },
-  success: { label: '已转发', tone: 'green' },
-  failed: { label: '转发失败', tone: 'red' },
+  pending: { label: uiText('转发中'), tone: 'cyan' },
+  success: { label: uiText('已转发'), tone: 'green' },
+  failed: { label: uiText('转发失败'), tone: 'red' },
 };
 function forwardStatusBadge(f) {
   const meta = FORWARD_STATUS[f.status] || { label: f.status, tone: 'gray' };
@@ -34,7 +34,7 @@ function forwardStatusBadge(f) {
 /** 转发结果文案：已转发到云效 Projex「项目名」（编号） */
 function forwardDoneText(f) {
   const code = f.externalCode || (f.externalId ? 'ID ' + f.externalId : '');
-  return '已转发到' + (f.typeLabel || f.type) + '「' + (f.targetName || f.targetId) + '」' + (code ? '（' + code + '）' : '');
+  return uiText("已转发到{0}「{1}」{2}", (f.typeLabel || f.type), (f.targetName || f.targetId), (code ? '（' + code + '）' : ''));
 }
 
 /* 转发目标选择器：目标平台下拉 + 平台相关的目标地址子项（云效 = 实例 + 项目）。
@@ -54,13 +54,13 @@ function forwardTargetPicker(opts) {
   let targets = [];     // 当前实例下已加载的目标项目
   let seq = 0;          // 项目列表请求序号：切换平台/实例时丢弃过期响应
 
-  const kindSel = select({ options: [{ value: '', label: '不转发' }], value: '' });
+  const kindSel = select({ options: [{ value: '', label: uiText('不转发') }], value: '' });
   const kindHint = h('span', { class: 'hint' }, '');
   const instSel = select({ options: [] });
-  const projectPick = searchSelect({ placeholder: '搜索项目…', noneLabel: '请选择要转发到的云效项目' });
-  const instField = field({ label: '云效实例', control: instSel });
-  const projField = field({ label: '目标项目', required: true, control: projectPick.el,
-    hint: '转发后在该云效项目的需求列表中生成一条需求工作项（标题 / 描述 / 验收标准同步，指派人为云效凭证所属账号）' });
+  const projectPick = searchSelect({ placeholder: uiText('搜索项目…'), noneLabel: uiText('请选择要转发到的云效项目') });
+  const instField = field({ label: uiText('云效实例'), control: instSel });
+  const projField = field({ label: uiText('目标项目'), required: true, control: projectPick.el,
+    hint: uiText('转发后在该云效项目的需求列表中生成一条需求工作项（标题 / 描述 / 验收标准同步，指派人为云效凭证所属账号）') });
   // 卡片内字段不再保留底部外边距，避免卡片下方留白过大
   instField.style.marginBottom = '0';
   projField.style.marginBottom = '0';
@@ -69,7 +69,7 @@ function forwardTargetPicker(opts) {
     instField, projField, loadErr);
   // 目标子项不放进「转发到」的 label 内：label 的隐式控件会落到首个可标记后代（平台下拉），
   // 点击子项空白处会被浏览器合成为平台下拉的点击
-  const el = h('div', null, field({ label: [icon('hd-forward', 16), '转发到外部需求平台'], control: kindSel, hint: kindHint }), targetBox);
+  const el = h('div', null, field({ label: [icon('hd-forward', 16), uiText('转发到外部需求平台')], control: kindSel, hint: kindHint }), targetBox);
 
   const selectedKind = () => kinds.find(k => k.type === kindSel.value) || null;
 
@@ -90,10 +90,10 @@ function forwardTargetPicker(opts) {
       })
       .catch(e => {
         if (my !== seq) return;
-        projectPick.setError(e.message || '加载失败');
+        projectPick.setError(e.message || uiText('加载失败'));
         if (preferId) projectPick.setValue(preferId);
-        loadErr.replaceChildren('目标项目列表加载失败：' + e.message + ' ',
-          h('a', { onclick: () => loadTargets(kind, instance, preferId) }, '重试'));
+        loadErr.replaceChildren(uiText("目标项目列表加载失败：{0} ", e.message),
+          h('a', { onclick: () => loadTargets(kind, instance, preferId) }, uiText('重试')));
         loadErr.style.display = '';
       });
   }
@@ -132,26 +132,26 @@ function forwardTargetPicker(opts) {
     } catch (e) {
       kindSel.disabled = true;
       kindHint.style.color = 'var(--amber)';
-      kindHint.textContent = '转发选项加载失败：' + e.message;
+      kindHint.textContent = uiText("转发选项加载失败：{0}", e.message);
       return;
     }
     if (!kinds.length) {
       kindSel.disabled = true;
-      kindHint.textContent = '暂无转发目标。请先在「系统配置 → 数据源接入 → 云效」配置凭证。';
+      kindHint.textContent = uiText('暂无转发目标。请先在「系统配置 → 数据源接入 → 云效」配置凭证。');
       return;
     }
     const initial = opts.allowNone === false
       ? ((preset && kinds.some(k => k.type === preset.type)) ? preset.type : kinds[0].type)
       : '';
     const options = [
-      ...(opts.allowNone === false ? [] : [{ value: '', label: '不转发' }]),
+      ...(opts.allowNone === false ? [] : [{ value: '', label: uiText('不转发') }]),
       ...kinds.map(k => ({ value: k.type, label: k.label })),
     ];
     kindSel.replaceChildren(...options.map(o =>
       h('option', { value: o.value, selected: o.value === initial ? '' : null }, o.label)));
     kindHint.textContent = opts.allowNone === false
-      ? '需求将同步到所选外部需求平台的目标项目；本地需求保持不变，可在「转发记录」中查看结果。'
-      : '可选：选择后，需求创建成功时会同步转发到所选外部需求平台的目标项目；不转发则只保存到本地需求库。';
+      ? uiText('需求将同步到所选外部需求平台的目标项目；本地需求保持不变，可在「转发记录」中查看结果。')
+      : uiText('可选：选择后，需求创建成功时会同步转发到所选外部需求平台的目标项目；不转发则只保存到本地需求库。');
     applyKind();
   })();
 
@@ -176,21 +176,21 @@ function forwardTargetPicker(opts) {
 function openForwardReqModal(req, preset) {
   const picker = forwardTargetPicker({ project: projectOfReq(req), allowNone: false, preset });
   const m = modal({
-    title: '转发到外部需求平台 · ' + req.id, width: 560,
+    title: uiText("转发到外部需求平台 · {0}", req.id), width: 560,
     body: [
       h('div', { style: 'font-size:13px;color:var(--ink2);line-height:1.7;margin-bottom:12px' },
-        h('span', { class: 'dim' }, '需求：'), req.title),
+        h('span', { class: 'dim' }, uiText('需求：')), req.title),
       picker.el,
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: async ev => {
         const target = picker.value();
-        if (!target) { toast('请先选择要转发到的目标项目', 'red'); return; }
+        if (!target) { toast(uiText('请先选择要转发到的目标项目'), 'red'); return; }
         const btn = ev.currentTarget;
         btn.disabled = true;
         btn.innerHTML = '';
-        btn.append(spinner(), ' 转发中…');
+        btn.append(spinner(), uiText(' 转发中…'));
         try {
           const r = await API.forwardRequirement(req.localId, target);
           m.close();
@@ -202,7 +202,7 @@ function openForwardReqModal(req, preset) {
           toast(e.message, 'red');
           render();
         }
-      } }, icon('hd-forward', 16), '确认转发'),
+      } }, icon('hd-forward', 16), uiText('确认转发')),
     ],
   });
 }
@@ -212,7 +212,7 @@ function openForwardReqModal(req, preset) {
 function forwardPanel(req) {
   const canDevelop = canDevelopProject(projectOfReq(req));
   return panel({
-    title: '转发记录', class: 'mt', sub: '外部需求平台',
+    title: uiText('转发记录'), class: 'mt', sub: uiText('外部需求平台'),
     body: (req.forwards || []).map(f => h('div', { style: 'padding:9px 0;border-bottom:1px dashed var(--line)' },
       h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
         badge(f.typeLabel, 'cyan'),
@@ -221,8 +221,8 @@ function forwardPanel(req) {
         h('span', { class: 'spacer' }),
         forwardStatusBadge(f),
         canDevelop && f.status !== 'success'
-          ? h('button', { class: 'btn sm ghost', onclick: () => openForwardReqModal(req, f) }, icon('refresh', 13), '重试')
+          ? h('button', { class: 'btn sm ghost', onclick: () => openForwardReqModal(req, f) }, icon('refresh', 13), uiText('重试'))
           : null),
-      f.error && h('div', { class: 'hint', style: 'color:var(--amber);margin-top:4px;word-break:break-word' }, '原因：' + f.error))),
+      f.error && h('div', { class: 'hint', style: 'color:var(--amber);margin-top:4px;word-break:break-word' }, uiText("原因：{0}", f.error)))),
   });
 }

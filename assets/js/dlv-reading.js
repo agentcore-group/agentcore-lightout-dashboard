@@ -126,20 +126,19 @@ function dlvPickFinalReport(dto, roundSel) {
 function dlvFinalMissingTexts(pick, fmtTime) {
   const fmt = typeof fmtTime === 'function' ? fmtTime : (x => (x == null ? '—' : String(x)));
   const b = (pick && pick.basis) || {};
-  const roundLabel = b.legacy ? '历史执行（无轮次记录）' : '第 ' + b.roundNo + ' 轮';
+  const roundLabel = b.legacy ? uiText('历史执行（无轮次记录）') : uiText("第 {0} 轮", b.roundNo);
   let basisLine;
   if (pick && pick.reason === 'final-not-previewable' && b.finalResult) {
     const fr = b.finalResult;
-    basisLine = '判定依据：' + roundLabel + '主任务最新顶层 Result v' + fr.version +
-      '（' + (fr.status || '未知') + '，提交于 ' + fmt(fr.submittedAt) + '）引用的文件均不可在线预览（未登记/超上限/无权限）。';
+    basisLine = uiText("判定依据：{0}主任务最新顶层 Result v{1}（{2}，提交于 {3}）引用的文件均不可在线预览（未登记/超上限/无权限）。", roundLabel, fr.version, (fr.status || uiText('未知')), fmt(fr.submittedAt));
   } else {
-    basisLine = '判定依据：' + roundLabel + '主任务尚未提交顶层 Result，无最终报告标记。';
+    basisLine = uiText("判定依据：{0}主任务尚未提交顶层 Result，无最终报告标记。", roundLabel);
   }
   return {
-    title: '未找到本轮最终报告',
+    title: uiText('未找到本轮最终报告'),
     basisLine,
-    ruleLine: '判定规则：仅本轮主任务最新顶层 Result 引用的文件（isFinal 标记）作为最终报告；多份时 Markdown 优先、修改时间最新优先。未标记文件不会被推测为最终报告。',
-    emptyLine: '本轮暂无可在线阅读的文件（可调整轮次/阶段筛选，或从目录选择历史文件）',
+    ruleLine: uiText('判定规则：仅本轮主任务最新顶层 Result 引用的文件（isFinal 标记）作为最终报告；多份时 Markdown 优先、修改时间最新优先。未标记文件不会被推测为最终报告。'),
+    emptyLine: uiText('本轮暂无可在线阅读的文件（可调整轮次/阶段筛选，或从目录选择历史文件）'),
   };
 }
 
@@ -352,7 +351,7 @@ function dlvCreateReadCache(opts) {
   function finishErr(entry, e, protectedKeys) {
     if (!opts.fresh()) { map.delete(entry.key); resolveWaiters(entry, null); return null; }
     entry.state = 'error';
-    entry.error = { message: (e && e.message) || '文件读取失败', status: (e && e.status) || 0 };
+    entry.error = { message: (e && e.message) || uiText('文件读取失败'), status: (e && e.status) || 0 };
     evict(protectedKeys);
     resolveWaiters(entry, entry);
     return entry;
@@ -460,27 +459,27 @@ function dlvReadingBuildArea(D) {
 
   /* ---------- 阅读顶栏 ---------- */
   const backBtn = h('button', {
-    type: 'button', class: 'dlv4-topbtn', title: '返回文件列表（保留最后阅读文件与滚动位置）',
+    type: 'button', class: 'dlv4-topbtn', title: uiText('返回文件列表（保留最后阅读文件与滚动位置）'),
     onclick: () => D.exitReading(),
-  }, D.icon('hd-back', 15), '返回列表');
+  }, D.icon('hd-back', 15), uiText('返回列表'));
   const compareBtn = h('button', {
     type: 'button', class: 'dlv4-topbtn dlv4-compare-btn', 'aria-pressed': String(rs.compare),
-    title: rs.compare ? '关闭并排核对' : '开启并排核对（任选两报告左右对照）',
+    title: rs.compare ? uiText('关闭并排核对') : uiText('开启并排核对（任选两报告左右对照）'),
     onclick: () => { rs.compare = !rs.compare; if (rs.compare && !rs.panes.B.itemKey) rs.activePane = rs.activePane || 'A'; D.draw(); },
-  }, D.icon('hd-compare', 15), rs.compare ? '退出并排' : '并排核对');
+  }, D.icon('hd-compare', 15), rs.compare ? uiText('退出并排') : uiText('并排核对'));
   const focusBtn = h('button', {
     type: 'button', class: 'dlv4-topbtn dlv4-focus-btn', 'aria-pressed': String(rs.focus),
-    title: rs.focus ? '退出专注模式' : '专注阅读（弱化周边，仅留正文）',
+    title: rs.focus ? uiText('退出专注模式') : uiText('专注阅读（弱化周边，仅留正文）'),
     onclick: () => D.setFocus(!rs.focus),
-  }, D.icon('hd-eye', 15), rs.focus ? '退出专注' : '专注');
+  }, D.icon('hd-eye', 15), rs.focus ? uiText('退出专注') : uiText('专注'));
   const exitFocusBtn = h('button', {
-    type: 'button', class: 'dlv4-topbtn dlv4-exitfocus-btn', title: '退出专注模式（恢复布局与滚动位置）',
+    type: 'button', class: 'dlv4-topbtn dlv4-exitfocus-btn', title: uiText('退出专注模式（恢复布局与滚动位置）'),
     onclick: () => D.setFocus(false),
-  }, D.icon('hd-eye-off', 15), '退出专注');
+  }, D.icon('hd-eye-off', 15), uiText('退出专注'));
   const drawerBtn = h('button', {
     type: 'button', class: 'dlv4-topbtn dlv4-drawer-btn', 'aria-expanded': String(rs.drawerOpen),
-    title: '开合目录抽屉', onclick: () => { rs.drawerOpen = !rs.drawerOpen; D.draw(); },
-  }, D.icon('hd-menu', 15), '目录');
+    title: uiText('开合目录抽屉'), onclick: () => { rs.drawerOpen = !rs.drawerOpen; D.draw(); },
+  }, D.icon('hd-menu', 15), uiText('目录'));
   const topbar = h('div', { class: 'dlv4-topbar' }, backBtn, compareBtn, focusBtn, exitFocusBtn, drawerBtn);
 
   /* ---------- 左紧凑分组目录 ---------- */
@@ -492,10 +491,10 @@ function dlvReadingBuildArea(D) {
   const finalInView = finalItem && allFlat.some(it => it.itemKey === finalItem.itemKey);
 
   const searchInput = h('input', {
-    type: 'text', class: 'dlv4-search', placeholder: '搜索文件名 / 文内标题',
-    value: rs.catalogQuery, 'aria-label': '目录内搜索',
+    type: 'text', class: 'dlv4-search', placeholder: uiText('搜索文件名 / 文内标题'),
+    value: rs.catalogQuery, 'aria-label': uiText('目录内搜索'),
   });
-  const searchHint = h('div', { class: 'dlv4-search-hint' }, '文内标题命中仅覆盖已打开过的文件');
+  const searchHint = h('div', { class: 'dlv4-search-hint' }, uiText('文内标题命中仅覆盖已打开过的文件'));
   const catalogList = h('div', { class: 'dlv4-cat-list' });
 
   function catRow(it, opts) {
@@ -505,13 +504,13 @@ function dlvReadingBuildArea(D) {
     kids.push(h('span', { class: 'dlv4-cat-ico', 'aria-hidden': 'true' }, D.icon(D.kindIcon(it.kind), 14)));
     if (it.categoryLabel) kids.push(h('span', { class: 'dlv4-cat-cat' }, it.categoryLabel));
     kids.push(dlvReadingNameNode(D, it.name || '—', 'dlv4-name dlv4-cat-name'));
-    if (o.finalBadge) kids.push(D.badge('本轮最终报告', 'green'));
+    if (o.finalBadge) kids.push(D.badge(uiText('本轮最终报告'), 'green'));
     if (it.availability !== 'ok') {
       const meta = D.availMeta(it.availability);
       kids.push(D.badge(meta.label, meta.tone));
     }
     kids.push(D.badge(D.sourceLabel(it.sourceType), it.sourceType === 'repo-commit' ? 'green' : it.sourceType === 'task-attachment' ? 'cyan' : 'blue'));
-    if (D.isAllMode) kids.push(D.badge(it.roundNo == null ? '历史执行' : '第 ' + it.roundNo + ' 轮', 'gray'));
+    if (D.isAllMode) kids.push(D.badge(it.roundNo == null ? uiText('历史执行') : uiText("第 {0} 轮", it.roundNo), 'gray'));
     const title = (it.name || '') + '\n' + D.rowTitle(it) + (it.availability !== 'ok' && it.availabilityReason ? '\n' + it.availabilityReason : '');
     return h('button', {
       type: 'button', class: 'dlv4-cat-item', 'data-dlv-cat-item': it.itemKey,
@@ -525,10 +524,10 @@ function dlvReadingBuildArea(D) {
     const nodes = [];
     if (finalItem && !finalInView && !res.active) nodes.push(catRow(finalItem, { finalBadge: true }));
     if (res.active) {
-      nodes.push(h('div', { class: 'dlv4-cat-group' }, '文件（' + res.files.length + '）'));
+      nodes.push(h('div', { class: 'dlv4-cat-group' }, uiText("文件（{0}）", res.files.length)));
       if (res.files.length) for (const it of res.files) nodes.push(catRow(it, { finalBadge: finalItem && it.itemKey === finalItem.itemKey }));
-      else nodes.push(h('div', { class: 'dlv4-cat-empty' }, '没有匹配的文件'));
-      nodes.push(h('div', { class: 'dlv4-cat-group' }, '文内标题（' + res.headings.length + '）'));
+      else nodes.push(h('div', { class: 'dlv4-cat-empty' }, uiText('没有匹配的文件')));
+      nodes.push(h('div', { class: 'dlv4-cat-group' }, uiText("文内标题（{0}）", res.headings.length)));
       if (res.headings.length) {
         for (const hd of res.headings) {
           nodes.push(h('button', {
@@ -545,11 +544,11 @@ function dlvReadingBuildArea(D) {
             },
           }, D.icon('hd-report', 13), h('span', { class: 'dlv4-cat-hname' }, hd.name), h('span', { class: 'dlv4-cat-htext' }, hd.text)));
         }
-      } else nodes.push(h('div', { class: 'dlv4-cat-empty' }, '没有匹配的标题（仅已打开文件）'));
-      if (!res.files.length && !res.headings.length) nodes.push(h('div', { class: 'dlv4-cat-empty' }, '没有匹配的文件或标题'));
+      } else nodes.push(h('div', { class: 'dlv4-cat-empty' }, uiText('没有匹配的标题（仅已打开文件）')));
+      if (!res.files.length && !res.headings.length) nodes.push(h('div', { class: 'dlv4-cat-empty' }, uiText('没有匹配的文件或标题')));
     } else {
       for (const sec of catalogData) {
-        const roundTitle = sec.td.roundNo == null ? '历史执行（无轮次记录）' : '第 ' + sec.td.roundNo + ' 轮';
+        const roundTitle = sec.td.roundNo == null ? uiText('历史执行（无轮次记录）') : uiText("第 {0} 轮", sec.td.roundNo);
         if (D.isAllMode) nodes.push(h('div', { class: 'dlv4-cat-round' }, roundTitle));
         const g = sec.groups;
         const emitGroup = (label, list) => {
@@ -558,12 +557,12 @@ function dlvReadingBuildArea(D) {
           nodes.push(h('div', { class: 'dlv4-cat-group' }, label + '（' + cur.length + '）'));
           for (const it of D.sortGroupRows(cur)) nodes.push(catRow(it, { finalBadge: finalItem && it.itemKey === finalItem.itemKey }));
         };
-        emitGroup('主任务交付', g.main);
+        emitGroup(uiText('主任务交付'), g.main);
         for (const s of g.subs) emitGroup(s.sub.title || s.sub.subTaskId, s.items);
-        emitGroup('仓库交付文件', g.repo);
-        emitGroup('待核实', g.unattributed);
+        emitGroup(uiText('仓库交付文件'), g.repo);
+        emitGroup(uiText('待核实'), g.unattributed);
       }
-      if (!nodes.length) nodes.push(h('div', { class: 'dlv4-cat-empty' }, '当前筛选视图暂无文件'));
+      if (!nodes.length) nodes.push(h('div', { class: 'dlv4-cat-empty' }, uiText('当前筛选视图暂无文件')));
     }
     catalogList.replaceChildren(...nodes);
   }
@@ -582,28 +581,28 @@ function dlvReadingBuildArea(D) {
       kids.push(h('span', { class: 'dlv4-cat-ico', 'aria-hidden': 'true' }, D.icon(D.kindIcon(it.kind), 15)));
       kids.push(dlvReadingNameNode(D, it.name || '—', 'dlv4-name dlv4-pane-name'));
       kids.push(D.badge(D.sourceLabel(it.sourceType), 'gray'));
-      if (D.isAllMode || it.roundNo != null) kids.push(D.badge(it.roundNo == null ? '历史执行' : '第 ' + it.roundNo + ' 轮', 'gray'));
-      if (it.isFinal) kids.push(D.badge('本轮最终报告' + (it.version != null ? ' · v' + it.version : ''), 'green'));
+      if (D.isAllMode || it.roundNo != null) kids.push(D.badge(it.roundNo == null ? uiText('历史执行') : uiText("第 {0} 轮", it.roundNo), 'gray'));
+      if (it.isFinal) kids.push(D.badge(uiText("本轮最终报告{0}", (it.version != null ? ' · v' + it.version : '')), 'green'));
     } else {
-      kids.push(h('span', { class: 'dlv4-pane-empty-name' }, key === 'B' ? '选择对照文件' : '未选择文件'));
+      kids.push(h('span', { class: 'dlv4-pane-empty-name' }, key === 'B' ? uiText('选择对照文件') : uiText('未选择文件')));
     }
     const push = h('span', { class: 'dlv4-push' });
     kids.push(push);
     // 标题定位下拉（toc 非空时）
     const entry = it ? D.cache.get(it.itemKey) : null;
     if (entry && entry.state === 'ok' && Array.isArray(entry.toc) && entry.toc.length) {
-      const opts = [{ value: '', label: '标题定位…' }].concat(entry.toc.map(t => ({ value: t.id, label: '　'.repeat(t.level - 1) + t.text })));
+      const opts = [{ value: '', label: uiText('标题定位…') }].concat(entry.toc.map(t => ({ value: t.id, label: '　'.repeat(t.level - 1) + t.text })));
       const sel = D.select({ id: 'dlv4-toc-' + key, value: '', options: opts, onChange: v => { if (v) D.anchorTo(key, v); } });
-      sel.setAttribute('aria-label', '标题定位');
+      sel.setAttribute('aria-label', uiText('标题定位'));
       sel.className = 'dlv4-toc-select';
       kids.push(sel);
-      if (entry.tocTruncated) kids.push(h('span', { class: 'dlv4-toc-trunc', title: '目录过长，仅显示前 ' + D.tocMax + ' 项' }, '目录过长，仅显示前 ' + D.tocMax + ' 项'));
+      if (entry.tocTruncated) kids.push(h('span', { class: 'dlv4-toc-trunc', title: uiText("目录过长，仅显示前 {0} 项", D.tocMax) }, uiText("目录过长，仅显示前 {0} 项", D.tocMax)));
     }
     if (it && it.downloadable) {
-      kids.push(h('button', { type: 'button', class: 'dlv4-iconbtn', title: '下载完整文件（attachment）', 'aria-label': '下载 ' + (it.name || ''), onclick: () => D.downloadOne(it) }, D.icon('hd-download', 15)));
+      kids.push(h('button', { type: 'button', class: 'dlv4-iconbtn', title: uiText('下载完整文件（attachment）'), 'aria-label': uiText("下载 {0}", (it.name || '')), onclick: () => D.downloadOne(it) }, D.icon('hd-download', 15)));
     }
     if (key === 'B' && rs.compare) {
-      kids.push(h('button', { type: 'button', class: 'dlv4-iconbtn', title: '关闭对照 pane', 'aria-label': '关闭对照 pane', onclick: () => { dlvPaneOpenFile(rs.panes.B, null); D.draw(); } }, D.icon('hd-close', 15)));
+      kids.push(h('button', { type: 'button', class: 'dlv4-iconbtn', title: uiText('关闭对照 pane'), 'aria-label': uiText('关闭对照 pane'), onclick: () => { dlvPaneOpenFile(rs.panes.B, null); D.draw(); } }, D.icon('hd-close', 15)));
     }
     return h('div', { class: 'dlv4-pane-head' }, ...kids);
   }
@@ -614,9 +613,9 @@ function dlvReadingBuildArea(D) {
     const busy = D.retryBusy.has(it.itemKey);
     return h('button', {
       type: 'button', class: 'dlv4-retry', disabled: busy ? true : null,
-      title: '重新读取该文件（不影响另一 pane）',
+      title: uiText('重新读取该文件（不影响另一 pane）'),
       onclick: () => { D.cache.delete(it.itemKey); D.loadPane(rs.activePane === 'B' && rs.panes.B.itemKey === it.itemKey ? 'B' : 'A', it); },
-    }, busy ? D.spinner() : D.icon('hd-refresh', 14), busy ? '重试中…' : '重试');
+    }, busy ? D.spinner() : D.icon('hd-refresh', 14), busy ? uiText('重试中…') : uiText('重试'));
   }
 
   function renderContent(key, it) {
@@ -647,7 +646,7 @@ function dlvReadingBuildArea(D) {
             h('span', { class: 'dlv4-cat-ico', 'aria-hidden': 'true' }, D.icon(D.kindIcon(x.kind), 14)),
             dlvReadingNameNode(D, x.name || '—', 'dlv4-name'),
             D.badge(D.sourceLabel(x.sourceType), 'gray'),
-            D.badge(x.roundNo == null ? '历史执行' : '第 ' + x.roundNo + ' 轮', 'gray'),
+            D.badge(x.roundNo == null ? uiText('历史执行') : uiText("第 {0} 轮", x.roundNo), 'gray'),
             h('span', { class: 'dlv4-cat-htext' }, D.fmtTime(x.lastModified))))
           : [h('div', { class: 'dlv4-state-sub' }, texts.emptyLine)];
         content.append(h('div', { class: 'dlv4-missing' },
@@ -660,15 +659,15 @@ function dlvReadingBuildArea(D) {
       if (key === 'B' && rs.compare) {
         const list = allFlat.filter(x => x.availability === 'ok' && x.previewable && x.itemKey !== rs.panes.A.itemKey);
         content.append(stateBox('dlv4-choose', [
-          h('div', { class: 'dlv4-state-title' }, '选择对照文件'),
-          h('div', { class: 'dlv4-state-sub' }, '从下方任选一份与左侧并排核对（各自独立滚动）'),
+          h('div', { class: 'dlv4-state-title' }, uiText('选择对照文件')),
+          h('div', { class: 'dlv4-state-sub' }, uiText('从下方任选一份与左侧并排核对（各自独立滚动）')),
           h('div', { class: 'dlv4-choose-list' }, ...list.map(x => h('button', {
             type: 'button', class: 'dlv4-cat-item', title: x.name,
             onclick: () => { D.openItem('B', x); D.draw(); },
           }, D.icon(D.kindIcon(x.kind), 14), dlvReadingNameNode(D, x.name || '—', 'dlv4-name')))),
         ]));
       } else {
-        content.append(stateBox('', [h('div', { class: 'dlv4-state-sub' }, '从左侧目录选择文件开始阅读')]));
+        content.append(stateBox('', [h('div', { class: 'dlv4-state-sub' }, uiText('从左侧目录选择文件开始阅读'))]));
       }
       return content;
     }
@@ -682,13 +681,13 @@ function dlvReadingBuildArea(D) {
       const meta = D.availMeta(it.availability);
       const kids = [
         h('div', { class: 'dlv4-state-title' }, D.badge(meta.label, meta.tone), ' ' + (it.name || '—')),
-        h('div', { class: 'dlv4-state-sub' }, it.availabilityReason || '来源状态异常'),
+        h('div', { class: 'dlv4-state-sub' }, it.availabilityReason || uiText('来源状态异常')),
       ];
       if (it.retryable) {
         const busy = D.retryBusy.has(it.itemKey);
-        kids.push(h('button', { type: 'button', class: 'dlv4-retry', disabled: busy ? true : null, onclick: () => D.retryItem(it) }, busy ? D.spinner() : D.icon('hd-refresh', 14), busy ? '重试中…' : '重试'));
+        kids.push(h('button', { type: 'button', class: 'dlv4-retry', disabled: busy ? true : null, onclick: () => D.retryItem(it) }, busy ? D.spinner() : D.icon('hd-refresh', 14), busy ? uiText('重试中…') : uiText('重试')));
       } else {
-        kids.push(h('div', { class: 'dlv4-state-sub' }, '不可重试'));
+        kids.push(h('div', { class: 'dlv4-state-sub' }, uiText('不可重试')));
       }
       content.append(stateBox('dlv4-err', kids));
       return content;
@@ -699,33 +698,33 @@ function dlvReadingBuildArea(D) {
     // 超限/不可预览提示态（零请求；TL 裁定①图片>8MiB / >20MiB / svg-other）
     if (!it.previewable && !(entry && entry.state === 'ok' && entry.truncated)) {
       const overText = it.kind === 'image'
-        ? '图片超过 8MiB 在线预览上限，无法语义截断，请下载查看'
-        : (dlvIsTextKind(it.kind) ? '文件超过在线预览上限（文本 2MiB）' : '该类型不支持在线预览，请下载查看');
+        ? uiText('图片超过 8MiB 在线预览上限，无法语义截断，请下载查看')
+        : (dlvIsTextKind(it.kind) ? uiText('文件超过在线预览上限（文本 2MiB）') : uiText('该类型不支持在线预览，请下载查看'));
       const kids = [
-        h('div', { class: 'dlv4-state-title' }, D.icon('hd-file', 16), ' 大文件 · ' + (it.name || '—')),
+        h('div', { class: 'dlv4-state-title' }, D.icon('hd-file', 16), uiText(" 大文件 · {0}", (it.name || '—'))),
         h('div', { class: 'dlv4-state-sub' }, overText),
-        h('div', { class: 'dlv4-state-sub' }, '大小：' + D.fmtBytes(it.size) + (it.size == null ? '（列表期未知，读取期实测）' : '')),
+        h('div', { class: 'dlv4-state-sub' }, uiText("大小：{0}{1}", D.fmtBytes(it.size), (it.size == null ? uiText('（列表期未知，读取期实测）') : ''))),
       ];
       if (it.downloadable) {
-        kids.push(h('button', { type: 'button', class: 'dlv4-retry', onclick: () => D.downloadOne(it) }, D.icon('hd-download', 14), '下载完整文件'));
+        kids.push(h('button', { type: 'button', class: 'dlv4-retry', onclick: () => D.downloadOne(it) }, D.icon('hd-download', 14), uiText('下载完整文件')));
       } else {
-        kids.push(h('div', { class: 'dlv4-state-sub' }, '超过 20MiB 下载上限，请从任务文件空间/仓库提交源查看'));
+        kids.push(h('div', { class: 'dlv4-state-sub' }, uiText('超过 20MiB 下载上限，请从任务文件空间/仓库提交源查看')));
       }
       content.append(stateBox('dlv4-big', kids));
       return content;
     }
 
     if (!entry || entry.state === 'loading') {
-      content.append(stateBox('', [D.spinner(), h('span', null, ' 正文加载中…')]));
+      content.append(stateBox('', [D.spinner(), h('span', null, uiText(' 正文加载中…'))]));
       return content;
     }
     if (entry.state === 'error') {
       const st = entry.error.status || 0;
-      let text = entry.error.message || '文件读取失败';
+      let text = entry.error.message || uiText('文件读取失败');
       let canRetry = true;
-      if (st === 403) { text = '无权限读取该文件（请联系管理员开通项目权限）'; canRetry = false; }
+      if (st === 403) { text = uiText('无权限读取该文件（请联系管理员开通项目权限）'); canRetry = false; }
       const kids = [
-        h('div', { class: 'dlv4-state-title' }, D.badge('读取失败' + (st ? ' · ' + st : ''), 'red')),
+        h('div', { class: 'dlv4-state-title' }, D.badge(uiText("读取失败{0}", (st ? ' · ' + st : '')), 'red')),
         h('div', { class: 'dlv4-state-sub' }, text),
       ];
       if (canRetry) kids.push(retryBtn(it, entry));
@@ -736,28 +735,28 @@ function dlvReadingBuildArea(D) {
     // ok
     if (entry.empty) {
       content.append(stateBox('dlv4-empty', [
-        h('div', { class: 'dlv4-state-title' }, '空文件（0B），无正文内容'),
+        h('div', { class: 'dlv4-state-title' }, uiText('空文件（0B），无正文内容')),
         h('div', { class: 'dlv4-state-sub' }, (it.name || '—') + ' · ' + D.sourceLabel(it.sourceType) + ' · ' + D.fmtTime(it.lastModified)),
       ]));
       return content;
     }
     if (entry.over === 'image') {
       content.append(stateBox('dlv4-big', [
-        h('div', { class: 'dlv4-state-title' }, '图片超过 8MiB 上限，请下载'),
-        h('div', { class: 'dlv4-state-sub' }, '大小：' + D.fmtBytes(entry.size)),
-        it.downloadable ? h('button', { type: 'button', class: 'dlv4-retry', onclick: () => D.downloadOne(it) }, D.icon('hd-download', 14), '下载完整文件') : null,
+        h('div', { class: 'dlv4-state-title' }, uiText('图片超过 8MiB 上限，请下载')),
+        h('div', { class: 'dlv4-state-sub' }, uiText("大小：{0}", D.fmtBytes(entry.size))),
+        it.downloadable ? h('button', { type: 'button', class: 'dlv4-retry', onclick: () => D.downloadOne(it) }, D.icon('hd-download', 14), uiText('下载完整文件')) : null,
       ]));
       return content;
     }
     if (entry.unsupported) {
       content.append(stateBox('dlv4-big', [
-        h('div', { class: 'dlv4-state-title' }, '该类型不支持在线预览，请下载查看'),
-        it.downloadable ? h('button', { type: 'button', class: 'dlv4-retry', onclick: () => D.downloadOne(it) }, D.icon('hd-download', 14), '下载完整文件') : null,
+        h('div', { class: 'dlv4-state-title' }, uiText('该类型不支持在线预览，请下载查看')),
+        it.downloadable ? h('button', { type: 'button', class: 'dlv4-retry', onclick: () => D.downloadOne(it) }, D.icon('hd-download', 14), uiText('下载完整文件')) : null,
       ]));
       return content;
     }
     if (it.kind === 'image' && entry.url) {
-      content.append(h('img', { class: 'dlv4-img', src: entry.url, alt: it.name || '图片' }));
+      content.append(h('img', { class: 'dlv4-img', src: entry.url, alt: it.name || uiText('图片') }));
       return content;
     }
 
@@ -766,8 +765,8 @@ function dlvReadingBuildArea(D) {
     if (entry.truncated) {
       content.append(h('div', { class: 'dlv4-truncnote' },
         D.icon('hd-warning', 14),
-        h('span', null, '已按在线阅读上限截断（显示 ' + entry.truncated.shown + ' 字节 / 全文 ' + entry.truncated.total + ' 字节）'),
-        it.downloadable ? h('button', { type: 'button', class: 'dlv4-trunc-dl', onclick: () => D.downloadOne(it) }, D.icon('hd-download', 13), '下载完整文件') : null));
+        h('span', null, uiText("已按在线阅读上限截断（显示 {0} 字节 / 全文 {1} 字节）", entry.truncated.shown, entry.truncated.total)),
+        it.downloadable ? h('button', { type: 'button', class: 'dlv4-trunc-dl', onclick: () => D.downloadOne(it) }, D.icon('hd-download', 13), uiText('下载完整文件')) : null));
     }
     if (it.kind === 'markdown') {
       let rendered = null;
@@ -798,7 +797,7 @@ function dlvReadingBuildArea(D) {
         const sources = dlvReadFenceSources(entry.text == null ? '' : entry.text);
         const src = sources[idx] == null ? '' : sources[idx];
         Promise.resolve(D.copyText(src)).then(ok => {
-          D.toast(ok ? '已复制代码（' + src.length + ' 字符）' : '复制失败，请手动复制', ok ? 'green' : 'red');
+          D.toast(ok ? uiText("已复制代码（{0} 字符）", src.length) : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
         });
         return;
       }
@@ -809,7 +808,7 @@ function dlvReadingBuildArea(D) {
         if (!pre) return;
         const expanded = pre.style.maxHeight === 'none';
         pre.style.maxHeight = expanded ? '360px' : 'none';
-        toggle.textContent = expanded ? '展开全部' : '收起';
+        toggle.textContent = expanded ? uiText('展开全部') : uiText('收起');
       }
     });
     return content;
@@ -821,7 +820,7 @@ function dlvReadingBuildArea(D) {
     let i = 0;
     for (const block of blocks) {
       const headRow = block.children && block.children[0];
-      const btn = h('button', { type: 'button', class: 'dlv-md-code-copy', 'data-dlv-code-idx': String(i), title: '复制代码原文（含缩进/引号/中文，逐字节）' }, '复制');
+      const btn = h('button', { type: 'button', class: 'dlv-md-code-copy', 'data-dlv-code-idx': String(i), title: uiText('复制代码原文（含缩进/引号/中文，逐字节）') }, uiText('复制'));
       if (headRow && headRow.append) headRow.append(btn);
       else block.append(btn);
       i++;
@@ -841,8 +840,8 @@ function dlvReadingBuildArea(D) {
   const paneA = buildPane('A');
   const paneB = rs.compare ? buildPane('B') : null;
   const abTabs = rs.compare ? h('div', { class: 'dlv4-abtabs' },
-    h('button', { type: 'button', class: 'dlv4-abtab' + (rs.narrowTab === 'A' ? ' active' : ''), 'aria-pressed': String(rs.narrowTab === 'A'), onclick: () => D.setNarrowTab('A') }, 'A · ' + ((rs.panes.A.itemKey && D.itemByKey(rs.panes.A.itemKey) || {}).name || '未选择')),
-    h('button', { type: 'button', class: 'dlv4-abtab' + (rs.narrowTab === 'B' ? ' active' : ''), 'aria-pressed': String(rs.narrowTab === 'B'), onclick: () => D.setNarrowTab('B') }, 'B · ' + ((rs.panes.B.itemKey && D.itemByKey(rs.panes.B.itemKey) || {}).name || '未选择')),
+    h('button', { type: 'button', class: 'dlv4-abtab' + (rs.narrowTab === 'A' ? ' active' : ''), 'aria-pressed': String(rs.narrowTab === 'A'), onclick: () => D.setNarrowTab('A') }, 'A · ' + ((rs.panes.A.itemKey && D.itemByKey(rs.panes.A.itemKey) || {}).name || uiText('未选择'))),
+    h('button', { type: 'button', class: 'dlv4-abtab' + (rs.narrowTab === 'B' ? ' active' : ''), 'aria-pressed': String(rs.narrowTab === 'B'), onclick: () => D.setNarrowTab('B') }, 'B · ' + ((rs.panes.B.itemKey && D.itemByKey(rs.panes.B.itemKey) || {}).name || uiText('未选择'))),
   ) : null;
   const panes = h('div', {
     class: 'dlv4-panes', 'data-compare': rs.compare ? '1' : '0', 'data-narrow-tab': rs.narrowTab,
@@ -960,9 +959,9 @@ function dlvReadingInjectListEntries(bodyHost, D) {
     if (!actions) continue;
     if (dlvReadingWalk(actions, el => dlvClassOf(el).split(/\s+/).includes('dlv3-read')).length) continue;
     const btn = D.h('button', {
-      type: 'button', class: 'dlv3-read', 'data-dlv-read': key, title: '进入阅读区阅读该文件',
+      type: 'button', class: 'dlv3-read', 'data-dlv-read': key, title: uiText('进入阅读区阅读该文件'),
       onclick: () => D.enterReading(it),
-    }, '阅读');
+    }, uiText('阅读'));
     if (actions.insertBefore) actions.insertBefore(btn, actions.firstChild || null);
     else actions.append(btn);
   }
@@ -970,9 +969,9 @@ function dlvReadingInjectListEntries(bodyHost, D) {
   const toolbar = dlvReadingWalk(bodyHost, el => dlvClassOf(el).split(/\s+/).includes('dlv3-toolbar'))[0];
   if (toolbar && !dlvReadingWalk(toolbar, el => dlvClassOf(el).split(/\s+/).includes('dlv4-enter')).length) {
     const enter = D.h('button', {
-      type: 'button', class: 'dlv4-enter', title: '进入双栏阅读区（默认本轮最终报告）',
+      type: 'button', class: 'dlv4-enter', title: uiText('进入双栏阅读区（默认本轮最终报告）'),
       onclick: () => D.enterReading(null),
-    }, D.icon('hd-eye', 15), '阅读区');
+    }, D.icon('hd-eye', 15), uiText('阅读区'));
     const filters = dlvReadingWalk(toolbar, el => dlvClassOf(el).split(/\s+/).includes('dlv3-filters'))[0];
     const parent = filters && (filters.parentNode || filters.parent);
     if (filters && parent && typeof parent.insertBefore === 'function') {

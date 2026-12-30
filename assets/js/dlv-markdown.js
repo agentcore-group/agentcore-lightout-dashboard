@@ -132,8 +132,8 @@ function dlvMarkdownV2(src) {
       i++;
       out.push('<div class="dlv-md-code" style="margin:8px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden">'
         + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;background:var(--subtle);border-bottom:1px solid var(--border)">'
-        + '<span class="mono" style="font-size:11px;color:var(--ink-2)">' + (lang ? dlvMdEscape(lang) : '代码') + '</span>'
-        + '<button type="button" class="dlv-md-code-toggle btn sm ghost" style="height:22px;font-size:11px">展开全部</button>'
+        + '<span class="mono" style="font-size:11px;color:var(--ink-2)">' + (lang ? dlvMdEscape(lang) : uiText('代码')) + '</span>'
+        + '<button type="button" class="dlv-md-code-toggle btn sm ghost" style="height:22px;font-size:11px">' + uiText('展开全部') + '</button>'
         + '</div>'
         + '<pre style="margin:0;max-height:360px;overflow:auto;padding:10px 12px;white-space:pre;font:12px/1.6 var(--font-mono)"><code>'
         + dlvMdEscape(buf.join('\n')) + '</code></pre></div>');

@@ -32,7 +32,7 @@ function mapAgentcoreAgent(a, epMap) {
     workspaceId: a.workspaceId || '',
     wsRegion: a.region || '',
     // 名称副文本收敛为仅端点状态（归属移交独立工作空间列）；无端点时为空串，不渲染副文本行
-    region: ep ? '端点 ' + ep.status : '',
+    region: ep ? uiText("端点 {0}", ep.status) : '',
     createdAt: '—', endpoint: ep ? ep.internetUrl : (a.description || '—'),
     series: [],
     realAgent: a,
@@ -93,7 +93,7 @@ async function loadAgentcoreSnapshot(force) {
 
 /** 任务状态徽标 */
 function taskStatusBadge(status) {
-  const map = { running: ['运行中', 'amber'], success: ['成功', 'green'], error: ['失败', 'red'] };
+  const map = { running: [uiText('运行中'), 'amber'], success: [uiText('成功'), 'green'], error: [uiText('失败'), 'red'] };
   const [label, tone] = map[status] || [status, 'gray'];
   return badge(label, tone);
 }
@@ -115,9 +115,9 @@ function taskResultBlock(t) {
       // REQ-2026-1781：「交互回放」入口（请求全文 + AG-UI 执行过程 + 回复）；typeof 守卫，脚本未加载时不渲染
       t.id && typeof openAgentTaskTranscriptModal === 'function'
         ? h('button', {
-            class: 'btn sm ghost', title: '查看该任务的请求、执行过程与回复',
+            class: 'btn sm ghost', title: uiText('查看该任务的请求、执行过程与回复'),
             onclick: () => openAgentTaskTranscriptModal(t.id, { task: t }),
-          }, icon('hd-history', 13), '交互回放')
+          }, icon('hd-history', 13), uiText('交互回放'))
         : null),
     // REQ-2026-1546：单兵用量拆分——既有 tokens 总量行（usage[0].totalTokens）逐字不变；
     // 此处按 sumExecUsage 跨模型求和补输入/输出/缓存命中拆分，结构与 views-overview.js 详情团队块逐字同构；
@@ -126,31 +126,31 @@ function taskResultBlock(t) {
     // details 展开态不跨 2.5s 轮询重绘保持（与既有块重绘语义一致）
     usageSum && h('div', { style: 'margin-bottom:8px' },
       h('details', { style: 'display:inline-flex;flex-direction:column;align-items:flex-start' },
-        h('summary', { class: 'dim', style: 'cursor:pointer;font-size:12px' }, '拆分'),
+        h('summary', { class: 'dim', style: 'cursor:pointer;font-size:12px' }, uiText('拆分')),
         h('div', { style: 'display:flex;flex-direction:column;gap:4px;margin-top:6px' },
           h('div', { style: 'display:flex;gap:6px;align-items:baseline' },
-            h('span', { class: 'dim', style: 'font-size:11.5px' }, '输入 tokens'),
+            h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('输入 tokens')),
             h('span', { class: 'mono' }, String(usageSum.input))),
           h('div', { style: 'display:flex;gap:6px;align-items:baseline' },
-            h('span', { class: 'dim', style: 'font-size:11.5px' }, '输出 tokens'),
+            h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('输出 tokens')),
             h('span', { class: 'mono' }, String(usageSum.output))),
           h('div', { style: 'display:flex;gap:6px;align-items:baseline' },
-            h('span', { class: 'dim', style: 'font-size:11.5px' }, '缓存命中 tokens'),
+            h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('缓存命中 tokens')),
             h('span', { class: 'mono' }, String(usageSum.cached))),
           // 多模型逐模型明细行：model（provider）：输入/输出/缓存/total（缺失项「—」防御）
           Array.isArray(t.usage) && t.usage.length > 1 && t.usage.map(u => (u && typeof u === 'object')
             ? h('div', { style: 'display:flex;gap:6px;align-items:baseline;flex-wrap:wrap' },
                 h('span', { class: 'dim', style: 'font-size:11.5px' },
-                  (u.model || '未知模型') + (u.provider ? '（' + u.provider + '）' : '')),
+                  (u.model || uiText('未知模型')) + (u.provider ? '（' + u.provider + '）' : '')),
                 h('span', { class: 'mono', style: 'font-size:12px' },
                   [u.inputTokens, u.outputTokens, u.cachedInputTokens, u.totalTokens]
                     .map(v => (typeof v === 'number' && Number.isFinite(v)) ? String(v) : '—').join(' / ')))
             : null)))),
     t.status === 'running'
-      ? h('div', { class: 'dim', style: 'font-size:13px' }, spinner(), ' AG-UI 运行中，等待智能体回复…')
+      ? h('div', { class: 'dim', style: 'font-size:13px' }, spinner(), uiText(' AG-UI 运行中，等待智能体回复…'))
       : t.error
         ? h('div', { style: 'color:var(--red);font-size:13px;line-height:1.7;white-space:pre-wrap' }, t.error)
-        : h('div', { class: 'log sm', style: 'max-height:220px;white-space:pre-wrap' }, t.resultText || '（无文本回复）'),
+        : h('div', { class: 'log sm', style: 'max-height:220px;white-space:pre-wrap' }, t.resultText || uiText('（无文本回复）')),
     // REQ-2026-1047：终态（success/error）在任务块最下方追加改前/改后对比；
     // running 期间不渲染任何对比内容（含占位），2.5s 轮询零影响；
     // 数据来自既有任务 DTO 的 comparison 字段（无额外请求）；无对比数据（含历史存量）→ 中文占位

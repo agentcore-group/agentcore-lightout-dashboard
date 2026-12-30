@@ -52,20 +52,20 @@ const PO_TEAM_EFFICIENCY_CAP = false;
 
 /* 页签定义（顺序冻结；full=全宽独立于执行选择；cap=能力位门控） */
 const PO_TABS = [
-  { key: 'task',   label: '任务观测' },
-  { key: 'replay', label: '子任务回放' },
-  { key: 'review', label: '复盘报告' },
-  { key: 'team',   label: '团队效能', cap: 'teamEfficiency' },
-  { key: 'batch',  label: '执行批次对比', full: true },
-  { key: 'duty',   label: 'TL 职责差异' },
+  { key: 'task',   label: uiText('任务观测') },
+  { key: 'replay', label: uiText('子任务回放') },
+  { key: 'review', label: uiText('复盘报告') },
+  { key: 'team',   label: uiText('团队效能'), cap: 'teamEfficiency' },
+  { key: 'batch',  label: uiText('执行批次对比'), full: true },
+  { key: 'duty',   label: uiText('TL 职责差异') },
   // REQ-2026-1771（E02）additive：执行统计全宽页签（追加末位，既有页签顺序与行为逐字不变）
-  { key: 'stats',  label: '执行统计', full: true },
+  { key: 'stats',  label: uiText('执行统计'), full: true },
   // REQ-2026-1777（E08）additive：评审修复证据全宽页签（追加末位，既有页签顺序与行为逐字不变）
-  { key: 'evidence', label: '评审修复证据', full: true },
+  { key: 'evidence', label: uiText('评审修复证据'), full: true },
   // REQ-2026-1776（E07）additive：协作归因全宽页签（追加末位，既有页签顺序与行为逐字不变）
-  { key: 'attribution', label: '协作归因', full: true },
+  { key: 'attribution', label: uiText('协作归因'), full: true },
   // REQ-2026-1778（E09）additive：优化建议全宽页签（追加末位，既有页签顺序与行为逐字不变）
-  { key: 'suggest', label: '优化建议', full: true },
+  { key: 'suggest', label: uiText('优化建议'), full: true },
 ];
 const PO_TAB_KEYS = PO_TABS.map(t => t.key);
 
@@ -101,7 +101,7 @@ function poSubtaskTone(status) {
 
 /* 时长格式化（复用 spFmtDur；null/非数值 → 「未知」，绝不显 0） */
 function poDur(ms) {
-  if (typeof ms !== 'number' || !Number.isFinite(ms)) return '未知';
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return uiText('未知');
   return (typeof spFmtDur === 'function') ? spFmtDur(ms) : String(Math.floor(ms / 1000)) + 's';
 }
 
@@ -136,8 +136,8 @@ Views.productionObservation = async function (pid) {
     try { DB.projects = (await API.listProjects()).projects || []; } catch (e) { /* 落入项目不存在空态 */ }
   }
   const proj = DB.projects.find(p => String(p.id) === String(pid));
-  if (!proj) return emptyState('项目不存在',
-    h('button', { class: 'btn', onclick: () => navigate('/projects') }, '返回产线管理'));
+  if (!proj) return emptyState(uiText('项目不存在'),
+    h('button', { class: 'btn', onclick: () => navigate('/projects') }, uiText('返回产线管理')));
   if (state.projectId !== proj.id) {
     state.projectId = proj.id;
     localStorage.setItem('hd-project', String(proj.id));
@@ -275,9 +275,9 @@ Views.productionObservation = async function (pid) {
     if (ws) ws.removeEventListener('scroll', onWsScroll);
     if (scrollTimer) clearTimeout(scrollTimer);
   });
-  const tabBar = h('div', { class: 'tabs observation-tabs', role: 'tablist', 'aria-label': '产线观测页签',
+  const tabBar = h('div', { class: 'tabs observation-tabs', role: 'tablist', 'aria-label': uiText('产线观测页签'),
     onkeydown: e => navigateTabStrip(e) });
-  const contentHost = h('div', { class: 'stack', id: 'observation-content', role: 'tabpanel', 'aria-label': '观测结果' });
+  const contentHost = h('div', { class: 'stack', id: 'observation-content', role: 'tabpanel', 'aria-label': uiText('观测结果') });
 
   function poTabVisible(t) { return !t.cap || (t.cap === 'teamEfficiency' && teamCap); }
 
@@ -301,18 +301,18 @@ Views.productionObservation = async function (pid) {
   }
 
   wrap.append(pageHead({
-    crumb: [{ label: '产线管理', path: '/projects' }, { label: proj.name, path: '/projects/' + projectId }, { label: '产线观测' }],
+    crumb: [{ label: uiText('产线管理'), path: '/projects' }, { label: proj.name, path: '/projects/' + projectId }, { label: uiText('产线观测') }],
     actions: [
       h('button', { class: 'btn ghost', type: 'button', onclick: () => navigate('/projects/' + projectId + '/requirements') },
-        icon('back', 16), '返回需求管理'),
+        icon('back', 16), uiText('返回需求管理')),
     ],
   }));
   wrap.append(tabBar);
   wrap.append(contentHost);
 
   /* ---------- 执行列表 + 轮次/尝试选择（任务观测左列） ---------- */
-  const execSearch = h('input', { class: 'ti', type: 'text', placeholder: '搜索需求编号 / 标题',
-    'aria-label': '搜索需求', style: 'width:100%',
+  const execSearch = h('input', { class: 'ti', type: 'text', placeholder: uiText('搜索需求编号 / 标题'),
+    'aria-label': uiText('搜索需求'), style: 'width:100%',
     oninput: () => paintExecList() });
   const execListHost = h('div', { class: 'stack observation-entries' });
   const roundSelHost = h('div', { class: 'stack', style: 'gap:6px' });
@@ -324,10 +324,10 @@ Views.productionObservation = async function (pid) {
     if (kw) rows = rows.filter(r => (r.id || '').toLowerCase().includes(kw) || (r.title || '').toLowerCase().includes(kw));
     rows.sort((a, b) => (poExecPriority(a.taskStatus) - poExecPriority(b.taskStatus))
       || (Date.parse(b.sentAt || b.createdAt || 0) - Date.parse(a.sentAt || a.createdAt || 0)));
-    if (!rows.length) { execListHost.append(emptyState(kw ? '未找到匹配的需求' : '暂无需求')); return; }
+    if (!rows.length) { execListHost.append(emptyState(kw ? uiText('未找到匹配的需求') : uiText('暂无需求'))); return; }
     rows.slice(0, 100).forEach(r => {
       const on = sel.reqCode === r.id;
-      const meta = TASK_BADGE_META[r.taskStatus] || { label: r.taskStatus || '未下发', tone: 'gray' };
+      const meta = TASK_BADGE_META[r.taskStatus] || { label: r.taskStatus || uiText('未下发'), tone: 'gray' };
       execListHost.append(h('button', {
         class: 'hd-detail-row', type: 'button', 'data-po-req': r.id,
         'aria-pressed': String(on),
@@ -347,19 +347,19 @@ Views.productionObservation = async function (pid) {
     if (!sel.reqCode) return;
     if (!curStats || !curStats.roundCount) {
       roundSelHost.append(h('div', { class: 'hint', style: 'font-size:12px;line-height:1.6' },
-        '该需求无轮次记录，数据来源为需求级（最近一次执行）。'));
+        uiText('该需求无轮次记录，数据来源为需求级（最近一次执行）。')));
       return;
     }
     // REQ-2026-1772（E03，AC4）：失配提示选择（不静默跳最新轮次）
     if (roundMismatch) {
       roundSelHost.append(h('div', { class: 'hint', 'data-po-round-mismatch': '1',
         style: 'font-size:12px;line-height:1.6;color:var(--amber)' },
-        '指定的轮次/尝试未匹配，请重新选择执行（不会自动跳转到最新轮次）。'));
+        uiText('指定的轮次/尝试未匹配，请重新选择执行（不会自动跳转到最新轮次）。')));
     }
     const rounds = curStats.rounds || [];
     const roundSel = select({
-      options: (roundMismatch ? [{ value: '', label: '请选择轮次' }] : [])
-        .concat(rounds.map(r => ({ value: r.roundNo, label: '第 ' + r.roundNo + ' 轮' }))),
+      options: (roundMismatch ? [{ value: '', label: uiText('请选择轮次') }] : [])
+        .concat(rounds.map(r => ({ value: r.roundNo, label: uiText("第 {0} 轮", r.roundNo) }))),
       value: sel.roundNo,
       onChange: v => {
         const r = rounds.find(x => String(x.roundNo) === String(v));
@@ -374,12 +374,12 @@ Views.productionObservation = async function (pid) {
         if (currentTab === 'task') loadTaskTab();
       },
     });
-    roundSel.setAttribute('aria-label', '选择轮次');
+    roundSel.setAttribute('aria-label', uiText('选择轮次'));
     const curRound = rounds.find(x => x.roundNo === sel.roundNo);
     const ats = (curRound && curRound.attempts) || [];
     const attemptSel = select({
-      options: ats.length ? ats.map(a => ({ value: a.attempt, label: '第 ' + a.attempt + ' 次尝试' }))
-        : [{ value: '', label: '尚未派发' }],
+      options: ats.length ? ats.map(a => ({ value: a.attempt, label: uiText("第 {0} 次尝试", a.attempt) }))
+        : [{ value: '', label: uiText('尚未派发') }],
       value: sel.attempt,
       disabled: !ats.length,
       onChange: v => {
@@ -391,10 +391,10 @@ Views.productionObservation = async function (pid) {
         if (currentTab === 'task') loadTaskTab();
       },
     });
-    attemptSel.setAttribute('aria-label', '选择尝试');
+    attemptSel.setAttribute('aria-label', uiText('选择尝试'));
     roundSelHost.append(
-      h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('span', { class: 'hint', style: 'flex:none' }, '轮次'), roundSel),
-      h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('span', { class: 'hint', style: 'flex:none' }, '尝试'), attemptSel));
+      h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('span', { class: 'hint', style: 'flex:none' }, uiText('轮次')), roundSel),
+      h('div', { class: 'row', style: 'gap:6px;align-items:center' }, h('span', { class: 'hint', style: 'flex:none' }, uiText('尝试')), attemptSel));
   }
 
   /* ---------- 选定需求 → 拉 round-stats → 锁定轮次/尝试/taskId ---------- */
@@ -440,7 +440,7 @@ Views.productionObservation = async function (pid) {
       if (!silent && currentTab === 'task') loadTaskTab();
     } catch (e) {
       if ((e && e.aborted) || seq !== statsSeq || !viewAlive()) return;
-      toast('轮次数据加载失败：' + (e && e.message || e), 'red');
+      toast(uiText("轮次数据加载失败：{0}", (e && e.message || e)), 'red');
       buildRoundAttemptSelectors();
     }
   }
@@ -456,7 +456,7 @@ Views.productionObservation = async function (pid) {
   function buildTaskLeft() {
     taskLeft.innerHTML = '';
     taskLeft.append(panel({
-      title: '执行列表', sub: '运行中 / 阻塞优先',
+      title: uiText('执行列表'), sub: uiText('运行中 / 阻塞优先'),
       body: [execSearch, execListHost,
         h('div', { class: 'observation-rounds' }, roundSelHost)],
     }));
@@ -467,19 +467,19 @@ Views.productionObservation = async function (pid) {
     taskRoleSelHost.innerHTML = '';
     const roles = Array.from(new Set(events.map(poEventRole).filter(Boolean))).sort();
     const selEl = select({
-      options: [{ value: '', label: '全部角色' }].concat(roles.map(r => ({ value: r, label: r }))),
+      options: [{ value: '', label: uiText('全部角色') }].concat(roles.map(r => ({ value: r, label: r }))),
       value: roleFilter,
       onChange: v => { roleFilter = v; paintEvents(events); },
     });
-    selEl.setAttribute('aria-label', '按角色筛选事件');
-    taskRoleSelHost.append(h('span', { class: 'hint', style: 'flex:none' }, '按角色筛选'), selEl,
-      h('span', { class: 'dim', style: 'font-size:11.5px' }, '（事件为需求级时间线）'));
+    selEl.setAttribute('aria-label', uiText('按角色筛选事件'));
+    taskRoleSelHost.append(h('span', { class: 'hint', style: 'flex:none' }, uiText('按角色筛选')), selEl,
+      h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('（事件为需求级时间线）')));
   }
 
   function paintEvents(events) {
     taskEventsHost.innerHTML = '';
     const rows = roleFilter ? events.filter(ev => poEventRole(ev) === roleFilter) : events;
-    if (!rows.length) { taskEventsHost.append(emptyState(roleFilter ? '该角色暂无事件' : '暂无事件记录')); return; }
+    if (!rows.length) { taskEventsHost.append(emptyState(roleFilter ? uiText('该角色暂无事件') : uiText('暂无事件记录'))); return; }
     const list = h('div', { class: 'stack', style: 'gap:2px;max-height:360px;overflow-y:auto' });
     rows.slice(0, 200).forEach(ev => {
       const role = poEventRole(ev);
@@ -496,13 +496,13 @@ Views.productionObservation = async function (pid) {
     stopTaskPoll();
     if (!sel.reqCode) {
       taskHeaderHost.innerHTML = ''; taskObsHost.innerHTML = ''; taskEventsHost.innerHTML = ''; taskRoleSelHost.innerHTML = '';
-      taskRight.replaceChildren(emptyState('请在执行列表选择需求，查看执行详情'));
+      taskRight.replaceChildren(emptyState(uiText('请在执行列表选择需求，查看执行详情')));
       return;
     }
     // REQ-2026-1772（E03，AC4）：指定轮次/尝试失配且未显式选定 → 提示选择，不静默按最新轮次加载
     if (roundMismatch && !sel.taskId) {
       taskHeaderHost.innerHTML = ''; taskObsHost.innerHTML = ''; taskEventsHost.innerHTML = ''; taskRoleSelHost.innerHTML = '';
-      taskRight.replaceChildren(emptyState('未找到指定的轮次或尝试，请在执行列表重新选择'));
+      taskRight.replaceChildren(emptyState(uiText('未找到指定的轮次或尝试，请在执行列表重新选择')));
       return;
     }
     const seq = ++taskSeq;
@@ -510,7 +510,7 @@ Views.productionObservation = async function (pid) {
     taskAbort = new AbortController();
     const signal = taskAbort.signal;
     const taskId = sel.taskId;
-    taskRight.replaceChildren(Loading('观测数据加载中…'));
+    taskRight.replaceChildren(Loading(uiText('观测数据加载中…')));
     try {
       const dP = API.getRequirement(sel.reqCode, { signal }).catch(e => ({ __err: e }));
       const obsP = taskId
@@ -522,7 +522,7 @@ Views.productionObservation = async function (pid) {
       const [d, obs, tt] = await Promise.all([dP, obsP, ttP]);
       if (seq !== taskSeq || !viewAlive()) return; // 迟到响应丢弃（AC7）
       if (d && d.__err) throw d.__err;
-      if (!d || !d.requirement) throw new Error('需求详情获取失败');
+      if (!d || !d.requirement) throw new Error(uiText('需求详情获取失败'));
       const reqObj = mapLocalReq(d.requirement);
       reqObj.events = (d.events || []).map(e => ({
         time: fmtEvtTime(e.createdAt), text: e.message, type: e.eventType,
@@ -536,42 +536,42 @@ Views.productionObservation = async function (pid) {
       const ttOk = tt && !tt.__err;
       const teamTask = ttOk && tt.teamTask ? tt.teamTask : null;
       const soloTask = ttOk && tt.task ? tt.task : null;
-      const statusLabel = teamTask ? (teamTask.statusLabel || teamTask.status)
-        : soloTask ? (soloTask.status === 'success' ? '成功' : soloTask.status === 'running' ? '执行中' : '失败')
-        : (taskId ? '未知' : '未派发');
+      const statusLabel = teamTask ? (HDLocale.label(teamTask.statusLabel) || teamTask.status)
+        : soloTask ? (soloTask.status === 'success' ? uiText('成功') : soloTask.status === 'running' ? uiText('执行中') : uiText('失败'))
+        : (taskId ? uiText('未知') : uiText('未派发'));
       const statusTone = teamTask ? (PO_TASK_TONE[teamTask.status] || 'gray')
         : soloTask ? (soloTask.status === 'success' ? 'green' : soloTask.status === 'running' ? 'cyan' : 'red') : 'gray';
       const scopeNote = curStats && curStats.roundCount
-        ? '执行级 · 第 ' + sel.roundNo + ' 轮第 ' + sel.attempt + ' 次尝试'
-        : '数据来源为需求级（无轮次记录，展示最近一次执行）';
+        ? uiText("执行级 · 第 {0} 轮第 {1} 次尝试", sel.roundNo, sel.attempt)
+        : uiText('数据来源为需求级（无轮次记录，展示最近一次执行）');
       const procAgent = teamTask ? (teamTask.processingAgent || teamTask.currentProcessingAgent || '') : '';
       const statusBadge = badge(statusLabel, statusTone);
       statusBadge.setAttribute('data-po-status', '1');
       taskHeaderHost.append(panel({
-        title: '执行状态',
+        title: uiText('执行状态'),
         body: [h('div', { class: 'stack', style: 'gap:6px' },
           h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:center' },
             h('b', null, reqObj.title || reqObj.id),
             h('a', { class: 'mono hint', style: 'font-size:12px', onclick: () => navigate(reqDetailPath(reqObj)) }, reqObj.id),
-            badge(sel.channel === 'team' ? '团队' : sel.channel === 'solo' ? '单兵' : '—', 'purple'),
+            badge(sel.channel === 'team' ? uiText('团队') : sel.channel === 'solo' ? uiText('单兵') : '—', 'purple'),
             statusBadge,
             (teamTask && teamTask.processing !== false) || (soloTask && soloTask.status === 'running') ? spinner() : null),
           h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px' },
-            h('span', { class: 'dim' }, '任务 ID'), taskId ? copyChip(taskId) : h('span', { class: 'dim' }, '—（尚未派发）')),
-          procAgent ? h('div', { style: 'font-size:12.5px' }, h('span', { class: 'dim' }, '当前处理：'), String(procAgent)) : null,
+            h('span', { class: 'dim' }, uiText('任务 ID')), taskId ? copyChip(taskId) : h('span', { class: 'dim' }, uiText('—（尚未派发）'))),
+          procAgent ? h('div', { style: 'font-size:12.5px' }, h('span', { class: 'dim' }, uiText('当前处理：')), String(procAgent)) : null,
           h('div', { class: 'hint', style: 'font-size:12px' }, scopeNote))],
       }));
 
       /* 观测体（用量/日志/Trace；Trace 经 obsTraceSectionBlock→obsTraceTable 复用） */
       taskObsHost.innerHTML = '';
       if (!taskId) {
-        taskObsHost.append(emptyState('该执行尚未派发任务，暂无观测数据'));
+        taskObsHost.append(emptyState(uiText('该执行尚未派发任务，暂无观测数据')));
       } else if (obs && obs.__err) {
-        taskObsHost.append(panel({ title: '观测', body: [h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
-          '观测查询失败：' + (obs.__err.message || obs.__err) + ' ',
-          h('button', { class: 'btn sm', type: 'button', onclick: () => loadTaskTab() }, '重试'))] }));
+        taskObsHost.append(panel({ title: uiText('观测'), body: [h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
+          uiText("观测查询失败：{0} ", (obs.__err.message || obs.__err)),
+          h('button', { class: 'btn sm', type: 'button', onclick: () => loadTaskTab() }, uiText('重试')))] }));
       } else if (obs) {
-        taskObsHost.append(panel({ title: '观测', sub: '按任务绑定查询原环境 · 用量 / 日志 / Trace',
+        taskObsHost.append(panel({ title: uiText('观测'), sub: uiText('按任务绑定查询原环境 · 用量 / 日志 / Trace'),
           body: renderExecObservation(obs, reqObj, taskId) }));
       }
 
@@ -580,14 +580,14 @@ Views.productionObservation = async function (pid) {
       paintEvents(reqObj.events);
 
       taskRight.replaceChildren(taskHeaderHost, taskObsHost,
-        panel({ title: '事件时间线', body: [taskRoleSelHost, taskEventsHost] }));
+        panel({ title: uiText('事件时间线'), body: [taskRoleSelHost, taskEventsHost] }));
 
       /* 运行中 → 启动实时轮询（离开页签/终态即停，AC7） */
       const running = (teamTask && teamTask.processing !== false) || (soloTask && soloTask.status === 'running');
       if (running) startTaskPoll();
     } catch (e) {
       if ((e && e.aborted) || seq !== taskSeq || !viewAlive()) return;
-      taskRight.replaceChildren(ErrorState({ title: '观测加载失败', detail: (e && e.message) || '未知错误',
+      taskRight.replaceChildren(ErrorState({ title: uiText('观测加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => loadTaskTab() }));
     }
   }
@@ -608,7 +608,7 @@ Views.productionObservation = async function (pid) {
           if (!running) { stopTaskPoll(); loadTaskTab(); return; } // 终态 → 停轮询并整段刷新
           // 运行中：仅刷新状态头徽标（轻量，不重拉观测/事件，避免版面抖动）
           const statusEl = taskHeaderHost.querySelector('[data-po-status]');
-          if (statusEl && tt.statusLabel) statusEl.textContent = tt.statusLabel;
+          if (statusEl && tt.statusLabel) statusEl.textContent = HDLocale.label(tt.statusLabel);
         } catch (e) {
           if (e && e.aborted) return;
           throw e; // PollHub 退避治理
@@ -634,11 +634,11 @@ Views.productionObservation = async function (pid) {
     const cell = (label, node) => h('div', { style: 'flex:1;min-width:120px' },
       h('div', { class: 'dim', style: 'font-size:11.5px;margin-bottom:2px' }, label), node);
     return h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;padding:6px 0' },
-      cell('等待', h('span', { class: 'mono', style: 'font-size:12.5px' }, poDur(seg.waitingMs))),
-      cell('执行', h('span', { class: 'mono', style: 'font-size:12.5px' }, poDur(seg.executionMs))),
-      cell('验收', acc
+      cell(uiText('等待'), h('span', { class: 'mono', style: 'font-size:12.5px' }, poDur(seg.waitingMs))),
+      cell(uiText('执行'), h('span', { class: 'mono', style: 'font-size:12.5px' }, poDur(seg.executionMs))),
+      cell(uiText('验收'), acc
         ? h('span', { class: 'mono', style: 'font-size:12.5px', title: replayTimeTitle(acc.at) }, replayTimeText(acc.at))
-        : badge('数据缺失', 'gray')));
+        : badge(uiText('数据缺失'), 'gray')));
   }
 
   function poReplayNode(st) {
@@ -646,18 +646,18 @@ Views.productionObservation = async function (pid) {
     const hasEvents = poNodeHasEvents(st);
     const role = (st.segments && st.segments[0] && st.segments[0].roleLabel) || '';
     const head = h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px' },
-      h('span', { style: 'font-weight:600;font-size:13px;word-break:break-all' }, st.currentTitle || st.subTaskId || '（未命名）'),
-      badge(st.currentStatusLabel || st.currentStatus || '未知', poSubtaskTone(st.currentStatus)),
+      h('span', { style: 'font-weight:600;font-size:13px;word-break:break-all' }, st.currentTitle || st.subTaskId || uiText('（未命名）')),
+      badge(st.currentStatusLabel || st.currentStatus || uiText('未知'), poSubtaskTone(st.currentStatus)),
       role ? badge(role, 'gray') : null,
       copyChip(st.subTaskId),
-      !hasEvents ? badge('数据缺失', 'amber') : null,
+      !hasEvents ? badge(uiText('数据缺失'), 'amber') : null,
       h('span', { class: 'spacer' }),
-      abnormal ? h('button', { class: 'btn sm', type: 'button', title: '返回该执行的任务观测视图',
-        onclick: () => activateTab('task') }, icon('hd-inspect', 14), '返回任务观测') : null);
+      abnormal ? h('button', { class: 'btn sm', type: 'button', title: uiText('返回该执行的任务观测视图'),
+        onclick: () => activateTab('task') }, icon('hd-inspect', 14), uiText('返回任务观测')) : null);
     const segs = h('div', { style: 'padding:0 10px 8px' },
       (st.segments || []).map(seg => h('div', { style: 'border-top:1px dashed var(--line)' },
         h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;font-size:12px' },
-          h('b', null, '指派 #' + seg.index),
+          h('b', null, uiText("指派 #{0}", seg.index)),
           badge(subtaskReplayBoundaryLabel(seg.boundaryKind), SUBTASK_REPLAY_BOUNDARY_TONE[seg.boundaryKind] || 'gray'),
           h('span', { class: 'mono dim', title: replayTimeTitle(seg.assignmentAt) }, replayTimeText(seg.assignmentAt)),
           seg.roleLabel ? h('span', { class: 'dim' }, seg.roleLabel) : null),
@@ -668,21 +668,21 @@ Views.productionObservation = async function (pid) {
                 h('span', { class: 'mono dim', style: 'flex:none', title: replayTimeTitle(ev.at) }, replayTimeText(ev.at)),
                 h('span', { style: 'flex:none;font-weight:600' }, ev.label || ev.type),
                 replayEventContentNote(ev.content))))
-          : h('div', { class: 'dim', style: 'font-size:11.5px' }, '暂无事件记录'))));
+          : h('div', { class: 'dim', style: 'font-size:11.5px' }, uiText('暂无事件记录')))));
     return h('div', { class: 'replay-entry',
       'data-sub-id': st.subTaskId || '' }, head, segs);
   }
 
   async function renderReplayTab(host) {
-    if (!sel.reqCode || !sel.taskId) { host.replaceChildren(emptyState('请先在「任务观测」选择一次已派发的执行')); return; }
-    if (sel.channel !== 'team') { host.replaceChildren(emptyState('子任务回放仅适用于团队执行（当前为单兵或未知通道）')); return; }
-    host.replaceChildren(Loading('子任务回放加载中…'));
+    if (!sel.reqCode || !sel.taskId) { host.replaceChildren(emptyState(uiText('请先在「任务观测」选择一次已派发的执行'))); return; }
+    if (sel.channel !== 'team') { host.replaceChildren(emptyState(uiText('子任务回放仅适用于团队执行（当前为单兵或未知通道）'))); return; }
+    host.replaceChildren(Loading(uiText('子任务回放加载中…')));
     const seq = ++replaySeq;
     try {
       const r = await API.getSubtaskReplay(sel.reqCode, sel.taskId, null, 1, 50, { signal: viewAbort.signal });
       if (seq !== replaySeq || !viewAlive()) return;
       const subtasks = (r && r.subtasks) || [];
-      if (!subtasks.length) { host.replaceChildren(emptyState('暂无子任务回放记录')); return; }
+      if (!subtasks.length) { host.replaceChildren(emptyState(uiText('暂无子任务回放记录'))); return; }
       const nodes = h('div', { class: 'stack', style: 'gap:10px' }, subtasks.map(poReplayNode));
       /* REQ-2026-1772（E03，AC3）：?sub=<subTaskId> 深链定位（角色定位链接只读直达）——
          命中节点描边提亮 + 滚入视野；未命中不报错不造节点（诚实降级） */
@@ -697,16 +697,16 @@ Views.productionObservation = async function (pid) {
         }
       }
       host.replaceChildren(panel({
-        title: '子任务回放', sub: '节点时间线 · 等待 / 执行 / 验收三段明细（只读）',
+        title: uiText('子任务回放'), sub: uiText('节点时间线 · 等待 / 执行 / 验收三段明细（只读）'),
         body: [
           r.degradedNote ? h('div', { role: 'status', style: 'color:var(--amber);font-size:12.5px;line-height:1.6;margin-bottom:8px' }, r.degradedNote) : null,
           h('div', { class: 'hint', style: 'font-size:12px;margin-bottom:8px' },
-            '执行级 · 第 ' + sel.roundNo + ' 轮第 ' + sel.attempt + ' 次尝试 · 任务 ' + sel.taskId),
+            uiText("执行级 · 第 {0} 轮第 {1} 次尝试 · 任务 {2}", sel.roundNo, sel.attempt, sel.taskId)),
           nodes],
       }));
     } catch (e) {
       if ((e && e.aborted) || seq !== replaySeq || !viewAlive()) return;
-      host.replaceChildren(ErrorState({ title: '回放加载失败', detail: (e && e.message) || '未知错误',
+      host.replaceChildren(ErrorState({ title: uiText('回放加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => renderReplayTab(host) }));
     }
   }
@@ -716,11 +716,11 @@ Views.productionObservation = async function (pid) {
     // reviews 最新在前；默认最新匹配版本；切换历史版本回看对应报告与证据（AC6）
     if (!reviewSelId || !reviews.some(rv => rv.id === reviewSelId)) reviewSelId = reviews[0].id;
     const verSel = select({
-      options: reviews.map(rv => ({ value: rv.id, label: '#' + rv.id + ' · ' + fmtEvtTime(rv.createdAt) + ' · ' + (rv.status === 'success' ? '成功' : rv.status === 'running' ? '进行中' : '失败') })),
+      options: reviews.map(rv => ({ value: rv.id, label: '#' + rv.id + ' · ' + fmtEvtTime(rv.createdAt) + ' · ' + (rv.status === 'success' ? uiText('成功') : rv.status === 'running' ? uiText('进行中') : uiText('失败')) })),
       value: reviewSelId,
       onChange: v => { reviewSelId = Number(v); paintReviewBody(); },
     });
-    verSel.setAttribute('aria-label', '选择复盘版本');
+    verSel.setAttribute('aria-label', uiText('选择复盘版本'));
     const bodyHost = h('div');
     function paintReviewBody() {
       const rv = reviews.find(x => x.id === reviewSelId);
@@ -728,31 +728,31 @@ Views.productionObservation = async function (pid) {
       if (rv) bodyHost.append(reviewReportBlock(rv, sel.reqObj, { hideTrigger: true }));
     }
     host.replaceChildren(panel({
-      title: '复盘报告', sub: '最新匹配报告 + 历史版本 · 打开/刷新不触发生成',
+      title: uiText('复盘报告'), sub: uiText('最新匹配报告 + 历史版本 · 打开/刷新不触发生成'),
       actions: [
-        h('button', { class: 'btn sm ghost', type: 'button', title: '只读刷新（不触发生成）',
+        h('button', { class: 'btn sm ghost', type: 'button', title: uiText('只读刷新（不触发生成）'),
           onclick: () => {
             // REQ-2026-1772（E03）：显式刷新失效执行级分析缓存（一次拉取缓存的显式刷新出口）；复盘列表恒重拉
             if (typeof aaInvalidateExecution === 'function' && sel.reqCode) {
               aaInvalidateExecution(sel.reqCode, sel.taskId, reviewSelId);
             }
             renderReviewTab(host);
-          } }, icon('hd-refresh', 14), '刷新'),
-        h('button', { class: 'btn sm', type: 'button', title: '显式发起复盘（沿用既有确认漏斗）',
-          onclick: () => triggerRequirementReview(sel.reqObj) }, icon('chart', 14), '生成复盘'),
+          } }, icon('hd-refresh', 14), uiText('刷新')),
+        h('button', { class: 'btn sm', type: 'button', title: uiText('显式发起复盘（沿用既有确认漏斗）'),
+          onclick: () => triggerRequirementReview(sel.reqObj) }, icon('chart', 14), uiText('生成复盘')),
       ],
       body: [
         h('div', { class: 'row', style: 'gap:6px;align-items:center;margin-bottom:10px' },
-          h('span', { class: 'hint', style: 'flex:none' }, '版本'), verSel,
-          h('span', { class: 'dim', style: 'font-size:11.5px' }, '（共 ' + reviews.length + ' 个匹配版本）')),
+          h('span', { class: 'hint', style: 'flex:none' }, uiText('版本')), verSel,
+          h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText("（共 {0} 个匹配版本）", reviews.length))),
         bodyHost],
     }));
     paintReviewBody();
   }
 
   async function renderReviewTab(host) {
-    if (!sel.reqCode || !sel.reqObj) { host.replaceChildren(emptyState('请先在「任务观测」选择一条需求')); return; }
-    host.replaceChildren(Loading('复盘报告加载中…'));
+    if (!sel.reqCode || !sel.reqObj) { host.replaceChildren(emptyState(uiText('请先在「任务观测」选择一条需求'))); return; }
+    host.replaceChildren(Loading(uiText('复盘报告加载中…')));
     const seq = ++reviewSeq;
     try {
       // 返修缺陷#2（AC6）：GET /requirements/:id/reviews 后端 idParam=z.coerce.number() 仅接受数字 ID，
@@ -764,13 +764,13 @@ Views.productionObservation = async function (pid) {
       // 执行级锁定：仅匹配当前执行 teamTaskId 的报告（AC4 不漂移）；需求级（无 taskId）展示全部并标注范围
       const matching = sel.taskId ? all.filter(rv => rv.teamTaskId === sel.taskId) : all;
       const scopeNote = sel.taskId
-        ? '执行级 · 第 ' + sel.roundNo + ' 轮第 ' + sel.attempt + ' 次尝试（仅匹配该执行的复盘）'
-        : '数据来源为需求级（无轮次记录，展示该需求全部复盘）';
+        ? uiText("执行级 · 第 {0} 轮第 {1} 次尝试（仅匹配该执行的复盘）", sel.roundNo, sel.attempt)
+        : uiText('数据来源为需求级（无轮次记录，展示该需求全部复盘）');
       if (!matching.length) {
-        host.replaceChildren(panel({ title: '复盘报告', body: [
+        host.replaceChildren(panel({ title: uiText('复盘报告'), body: [
           h('div', { class: 'hint', style: 'font-size:12px;margin-bottom:8px' }, scopeNote),
-          emptyState('该执行暂无复盘报告',
-            h('button', { class: 'btn sm', type: 'button', onclick: () => triggerRequirementReview(sel.reqObj) }, icon('chart', 14), '生成复盘')),
+          emptyState(uiText('该执行暂无复盘报告'),
+            h('button', { class: 'btn sm', type: 'button', onclick: () => triggerRequirementReview(sel.reqObj) }, icon('chart', 14), uiText('生成复盘'))),
         ] }));
         return;
       }
@@ -778,15 +778,15 @@ Views.productionObservation = async function (pid) {
       renderReviewVersions(host, matching);
     } catch (e) {
       if ((e && e.aborted) || seq !== reviewSeq || !viewAlive()) return;
-      host.replaceChildren(ErrorState({ title: '复盘报告加载失败', detail: (e && e.message) || '未知错误',
+      host.replaceChildren(ErrorState({ title: uiText('复盘报告加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => renderReviewTab(host) }));
     }
   }
 
   /* 兼容未开放团队效能的产线和失效的历史链接。 */
   function renderTeamFallback(host) {
-    host.replaceChildren(emptyState('当前产线暂时无法查看团队效能，可前往任务观测查看单次执行。',
-      h('button', { class: 'btn', type: 'button', onclick: () => activateTab('task') }, '前往任务观测')));
+    host.replaceChildren(emptyState(uiText('当前产线暂时无法查看团队效能，可前往任务观测查看单次执行。'),
+      h('button', { class: 'btn', type: 'button', onclick: () => activateTab('task') }, uiText('前往任务观测'))));
   }
 
   /* ==================== 团队效能页签（REQ-2026-1773 E04 全宽复用 Views.teamEfficiency） ====================
@@ -794,7 +794,7 @@ Views.productionObservation = async function (pid) {
      切页签/原位刷新（activateTab(currentTab)）重渲染时把 teamQs 作为 query 传入还原；
      样本行「打开指定轮次」委托 selectRequirement+activateTab('task')，返回 team 页签不丢状态（AC4）。 */
   async function renderTeamTab(host) {
-    host.replaceChildren(Loading('团队效能加载中…'));
+    host.replaceChildren(Loading(uiText('团队效能加载中…')));
     const embedOpts = {
       skipHead: true,
       query: new URLSearchParams(teamQs),
@@ -812,7 +812,7 @@ Views.productionObservation = async function (pid) {
       host.replaceChildren(view);
     } catch (e) {
       if (!viewAlive()) return;
-      host.replaceChildren(ErrorState({ title: '团队效能加载失败', detail: (e && e.message) || '未知错误',
+      host.replaceChildren(ErrorState({ title: uiText('团队效能加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => renderTeamTab(host) }));
     }
   }
@@ -837,7 +837,7 @@ Views.productionObservation = async function (pid) {
 
   /* ==================== 执行批次对比页签（全宽复用 Views.batchCompare） ==================== */
   async function renderBatchTab(host) {
-    host.replaceChildren(Loading('批次对比加载中…'));
+    host.replaceChildren(Loading(uiText('批次对比加载中…')));
     const batchQuery = new URLSearchParams();
     BATCH_KEYS.forEach(k => { const v = currentQuery().get(k); if (v) batchQuery.set(k, v); });
     const embedOpts = {
@@ -856,7 +856,7 @@ Views.productionObservation = async function (pid) {
       host.replaceChildren(view);
     } catch (e) {
       if (!viewAlive()) return;
-      host.replaceChildren(ErrorState({ title: '批次对比加载失败', detail: (e && e.message) || '未知错误',
+      host.replaceChildren(ErrorState({ title: uiText('批次对比加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => renderBatchTab(host) }));
     }
   }
@@ -868,7 +868,7 @@ Views.productionObservation = async function (pid) {
     if (statsCleanup) { try { statsCleanup(); } catch (e) { /* 单个 disposer 异常不阻断页签切换 */ } statsCleanup = null; }
   }
   async function renderStatsTab(host) {
-    host.replaceChildren(Loading('执行统计加载中…'));
+    host.replaceChildren(Loading(uiText('执行统计加载中…')));
     const statsQuery = new URLSearchParams();
     STATS_KEYS.forEach(k => { const v = currentQuery().get(k); if (v) statsQuery.set(k, v); });
     const embedOpts = {
@@ -887,7 +887,7 @@ Views.productionObservation = async function (pid) {
       host.replaceChildren(view);
     } catch (e) {
       if (!viewAlive()) return;
-      host.replaceChildren(ErrorState({ title: '执行统计加载失败', detail: (e && e.message) || '未知错误',
+      host.replaceChildren(ErrorState({ title: uiText('执行统计加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => renderStatsTab(host) }));
     }
   }
@@ -899,7 +899,7 @@ Views.productionObservation = async function (pid) {
     if (evidenceCleanup) { try { evidenceCleanup(); } catch (e) { /* 单个 disposer 异常不阻断页签切换 */ } evidenceCleanup = null; }
   }
   async function renderEvidenceTab(host) {
-    host.replaceChildren(Loading('评审修复证据加载中…'));
+    host.replaceChildren(Loading(uiText('评审修复证据加载中…')));
     const evidenceQuery = new URLSearchParams();
     EVIDENCE_KEYS.forEach(k => { const v = currentQuery().get(k); if (v) evidenceQuery.set(k, v); });
     const embedOpts = {
@@ -914,7 +914,7 @@ Views.productionObservation = async function (pid) {
       host.replaceChildren(view);
     } catch (e) {
       if (!viewAlive()) return;
-      host.replaceChildren(ErrorState({ title: '评审修复证据加载失败', detail: (e && e.message) || '未知错误',
+      host.replaceChildren(ErrorState({ title: uiText('评审修复证据加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => renderEvidenceTab(host) }));
     }
   }
@@ -926,7 +926,7 @@ Views.productionObservation = async function (pid) {
     if (attrCleanup) { try { attrCleanup(); } catch (e) { /* 单个 disposer 异常不阻断页签切换 */ } attrCleanup = null; }
   }
   async function renderAttributionTab(host) {
-    host.replaceChildren(Loading('协作归因加载中…'));
+    host.replaceChildren(Loading(uiText('协作归因加载中…')));
     const attrQuery = new URLSearchParams();
     ATTR_KEYS.forEach(k => { const v = currentQuery().get(k); if (v) attrQuery.set(k, v); });
     const embedOpts = {
@@ -946,7 +946,7 @@ Views.productionObservation = async function (pid) {
       host.replaceChildren(view);
     } catch (e) {
       if (!viewAlive()) return;
-      host.replaceChildren(ErrorState({ title: '协作归因加载失败', detail: (e && e.message) || '未知错误',
+      host.replaceChildren(ErrorState({ title: uiText('协作归因加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => renderAttributionTab(host) }));
     }
   }
@@ -958,7 +958,7 @@ Views.productionObservation = async function (pid) {
     if (suggestCleanup) { try { suggestCleanup(); } catch (e) { /* 单个 disposer 异常不阻断页签切换 */ } suggestCleanup = null; }
   }
   async function renderSuggestTab(host) {
-    host.replaceChildren(Loading('优化建议加载中…'));
+    host.replaceChildren(Loading(uiText('优化建议加载中…')));
     const suggestQuery = new URLSearchParams();
     SUGGEST_KEYS.forEach(k => { const v = currentQuery().get(k); if (v) suggestQuery.set(k, v); });
     const embedOpts = {
@@ -978,7 +978,7 @@ Views.productionObservation = async function (pid) {
       host.replaceChildren(view);
     } catch (e) {
       if (!viewAlive()) return;
-      host.replaceChildren(ErrorState({ title: '优化建议加载失败', detail: (e && e.message) || '未知错误',
+      host.replaceChildren(ErrorState({ title: uiText('优化建议加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => renderSuggestTab(host) }));
     }
   }
@@ -987,8 +987,8 @@ Views.productionObservation = async function (pid) {
      共享执行选择上下文（sel.reqCode，按需求口径分析）；基线维护按团队（dutyTeam 经 URL 还原/分享）。
      取数/竞态/归集/语义分类/标注写均在 Views.tlDuty 内收口；宿主传 reqCode/proj/signal（viewAbort 联动）。 */
   async function renderDutyTab(host) {
-    if (!sel.reqCode) { host.replaceChildren(emptyState('请先在「任务观测」选择一条需求，再查看 TL 职责基线与行为差异。')); return; }
-    host.replaceChildren(Loading('TL 职责差异加载中…'));
+    if (!sel.reqCode) { host.replaceChildren(emptyState(uiText('请先在「任务观测」选择一条需求，再查看 TL 职责基线与行为差异。'))); return; }
+    host.replaceChildren(Loading(uiText('TL 职责差异加载中…')));
     const embedOpts = {
       reqCode: sel.reqCode,
       taskId: sel.taskId,
@@ -1003,7 +1003,7 @@ Views.productionObservation = async function (pid) {
       host.replaceChildren(view);
     } catch (e) {
       if (!viewAlive()) return;
-      host.replaceChildren(ErrorState({ title: 'TL 职责差异加载失败', detail: (e && e.message) || '未知错误',
+      host.replaceChildren(ErrorState({ title: uiText('TL 职责差异加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => renderDutyTab(host) }));
     }
   }
@@ -1056,7 +1056,7 @@ Views.productionObservation = async function (pid) {
       execItems = ((r.value && r.value.items) || []).map(mapLocalReq);
       paintExecList();
     } catch (e) {
-      if (viewAlive()) toast('执行列表加载失败：' + (e && e.message || e), 'red');
+      if (viewAlive()) toast(uiText("执行列表加载失败：{0}", (e && e.message || e)), 'red');
     }
   }
 
@@ -1082,7 +1082,7 @@ Views.productionObservation = async function (pid) {
     }
   }
   paintTabBar();
-  contentHost.replaceChildren(Loading('页面加载中…'));
+  contentHost.replaceChildren(Loading(uiText('页面加载中…')));
   void loadTeamCap(); // 能力位 chrome 级只读请求：不阻塞首屏页签数据（AC7），到达后重绘页签栏
   (async () => {
     // 懒加载：仅前三页签（共享执行选择）需要执行列表；batch/team 全宽独立，不预拉执行列表（AC7）

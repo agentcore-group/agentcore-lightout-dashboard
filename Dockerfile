@@ -40,6 +40,7 @@ RUN cd backend && npm ci --registry="${NPM_REGISTRY}" --replace-registry-host=al
 RUN mkdir -p /app/backend/data/codegraph && chown -R node:node /app/backend/data
 COPY --from=build /build/backend/dist ./backend/dist
 COPY backend/postgres ./backend/postgres
+COPY backend/presets/dev-team-1.0.0.zip ./backend/presets/
 COPY index.html ./index.html
 COPY assets ./assets
 # REQ-2026-1515 / DEF-1515-01：隔离测试页显式打包——运行阶段为选择性 COPY，

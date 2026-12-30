@@ -26,8 +26,8 @@ const reqViewPrefsPending = new Map();
 const REQ_COL_KEYS = ['id', 'owner', 'title', 'status', 'source', 'exec', 'time'];
 /** 列键中文标签（管理弹窗可见列勾选用） */
 const REQ_COL_LABELS = {
-  id: '需求 / Agent任务', owner: '负责人', title: '标题', status: '状态',
-  source: '来源', exec: '执行', time: '始 / 终 / 耗时间',
+  id: uiText('需求 / Agent任务'), owner: uiText('负责人'), title: uiText('标题'), status: uiText('状态'),
+  source: uiText('来源'), exec: uiText('执行'), time: uiText('始 / 终 / 耗时间'),
 };
 /** 可排序列 → API sort 参数列名映射（白名单 6 列；time 列主字段=始 sentAt，§3.1.3） */
 const REQ_SORT_COL_OF = { id: 'id', owner: 'owner', title: 'title', status: 'status', source: 'source', time: 'sentAt' };
@@ -123,7 +123,7 @@ async function ensureReqViewPrefs(pid) {
       return doc;
     })
     .catch(e => {
-      console.warn('[REQ-2026-1682] 个人视图偏好读取失败，降级默认视图：' + (e && e.message || e));
+      console.warn(uiText("[REQ-2026-1682] 个人视图偏好读取失败，降级默认视图：{0}", (e && e.message || e)));
       return def; // 失败不缓存：下次 ensure 可重试
     })
     .finally(() => { reqViewPrefsPending.delete(ck); });
@@ -200,19 +200,19 @@ function activatePersonalView(pid, key, doc, live) {
 
 /* ---------- 排序表头（§2.3：三态循环 无→升→降→无；文本 ▲/▼ 不新增图标） ---------- */
 
-const REQ_SORT_LABELS = { id: '编号', owner: '负责人', title: '标题', status: '状态', source: '来源', sentAt: '开始时间' };
+const REQ_SORT_LABELS = { id: uiText('编号'), owner: uiText('负责人'), title: uiText('标题'), status: uiText('状态'), source: uiText('来源'), sentAt: uiText('开始时间') };
 
 /** 构建可点击排序表头元素（table() 的 c.label 支持元素，表头全选 checkbox 先例）。
     currentSort = 当前会话 sort（'col:dir'|null）；onSort = 点击回调（调用方负责循环切换+重拉）。 */
 function buildSortHeader(labelText, sortKey, currentSort, onSort) {
   const parts = typeof currentSort === 'string' ? currentSort.split(':') : [];
   const dir = parts[0] === sortKey ? parts[1] : null;
-  const stateText = dir === 'asc' ? '升序' : dir === 'desc' ? '降序' : '未排序';
+  const stateText = dir === 'asc' ? uiText('升序') : dir === 'desc' ? uiText('降序') : uiText('未排序');
   const label = REQ_SORT_LABELS[sortKey] || sortKey;
   return h('span', {
     role: 'button', tabindex: '0',
-    title: '按' + label + '排序（当前：' + stateText + '）',
-    'aria-label': '按' + label + '排序（当前：' + stateText + '）',
+    title: uiText("按{0}排序（当前：{1}）", label, stateText),
+    'aria-label': uiText("按{0}排序（当前：{1}）", label, stateText),
     style: 'cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:3px',
     onclick: e => { e.stopPropagation(); onSort(); },
     onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onSort(); } },
@@ -294,16 +294,16 @@ function restoreWorkspaceScroll(S, wrap) {
     ctx = { pid, prefs(), prefsNow(), currentKey(), snapshot(), columnsNow(), setColumns(cols),
             setStalledDays(n), switchView(key) }；ctx.refreshGroup 由本函数挂载（PUT 后原位刷新选项）。 */
 function buildReqPersonalGroup(ctx) {
-  const sel = h('select', { class: 'ti', 'aria-label': '个人工作视图', style: 'width:170px' });
+  const sel = h('select', { class: 'ti', 'aria-label': uiText('个人工作视图'), style: 'width:170px' });
   const saveBtn = h('button', {
     class: 'btn ghost',
-    title: '保存当前筛选/排序/可见列/每页条数为命名视图',
+    title: uiText('保存当前筛选/排序/可见列/每页条数为命名视图'),
     onclick: () => openSaveViewModal(ctx),
-  }, '保存当前为视图');
+  }, uiText('保存当前为视图'));
   // REQ-2026-1712：旧 gear 路径为歪斜非对称齿轮（底齿右移约 1.8 单位），改用标准对称齿轮
   // hd-preferences（icons-blacklight.js，侧栏「系统配置」同款）
   const manageBtn = h('button', {
-    class: 'btn ghost', title: '管理自定义视图与偏好设置', 'aria-label': '管理自定义视图与偏好设置',
+    class: 'btn ghost', title: uiText('管理自定义视图与偏好设置'), 'aria-label': uiText('管理自定义视图与偏好设置'),
     onclick: () => openManageViewsModal(ctx),
   }, icon('hd-preferences', 16));
 
@@ -311,11 +311,11 @@ function buildReqPersonalGroup(ctx) {
     const doc = ctx.prefsNow();
     const cur = ctx.currentKey();
     sel.innerHTML = '';
-    sel.append(h('option', { value: 'none' }, '默认视图'));
-    sel.append(h('option', { value: 'mine' }, '待我处理'));
-    sel.append(h('option', { value: 'stalled' }, '长期未推进'));
+    sel.append(h('option', { value: 'none' }, uiText('默认视图')));
+    sel.append(h('option', { value: 'mine' }, uiText('待我处理')));
+    sel.append(h('option', { value: 'stalled' }, uiText('长期未推进')));
     if (doc.views.length) {
-      const grp = h('optgroup', { label: '自定义视图' });
+      const grp = h('optgroup', { label: uiText('自定义视图') });
       doc.views.forEach(v => grp.append(h('option', { value: 'c:' + v.id }, v.name)));
       sel.append(grp);
     }
@@ -323,8 +323,8 @@ function buildReqPersonalGroup(ctx) {
     if (sel.value !== cur) sel.value = 'none'; // 选中视图已被删除等防御回落
     const full = doc.views.length >= REQ_VIEW_MAX;
     saveBtn.disabled = full;
-    saveBtn.title = full ? '自定义视图已达上限（20 个），请先删除不用的视图'
-      : '保存当前筛选/排序/可见列/每页条数为命名视图';
+    saveBtn.title = full ? uiText('自定义视图已达上限（20 个），请先删除不用的视图')
+      : uiText('保存当前筛选/排序/可见列/每页条数为命名视图');
   }
   sel.addEventListener('change', () => ctx.switchView(sel.value));
   refresh();
@@ -333,7 +333,7 @@ function buildReqPersonalGroup(ctx) {
   ctx.refreshGroup = () => { if (sel.isConnected) refresh(); };
 
   return h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:nowrap' },
-    h('span', { class: 'dim', style: 'font-size:12.5px;flex:none' }, '个人视图'),
+    h('span', { class: 'dim', style: 'font-size:12.5px;flex:none' }, uiText('个人视图')),
     sel, saveBtn, manageBtn);
 }
 
@@ -342,28 +342,28 @@ function buildReqPersonalGroup(ctx) {
 function openSaveViewModal(ctx) {
   const doc = ctx.prefsNow();
   if (doc.views.length >= REQ_VIEW_MAX) {
-    toast('自定义视图已达上限（20 个），请先删除不用的视图', 'amber');
+    toast(uiText('自定义视图已达上限（20 个），请先删除不用的视图'), 'amber');
     return;
   }
-  const nameIn = input({ placeholder: '视图名称（1..30 字）', id: 'req-view-name' });
+  const nameIn = input({ placeholder: uiText('视图名称（1..30 字）'), id: 'req-view-name' });
   modal({
-    title: '保存当前为视图', width: 440,
+    title: uiText('保存当前为视图'), width: 440,
     body: [
       h('div', { class: 'hint', style: 'margin-bottom:10px;line-height:1.7' },
-        '将当前状态段、搜索词、执行团队、排序、可见列与每页条数保存为命名视图；仅本账号在本项目可见。'),
-      field({ label: '视图名称', required: true, control: nameIn }),
+        uiText('将当前状态段、搜索词、执行团队、排序、可见列与每页条数保存为命名视图；仅本账号在本项目可见。')),
+      field({ label: uiText('视图名称'), required: true, control: nameIn }),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => closeAllModals() }, '取消'),
-      h('button', { class: 'btn primary', onclick: () => doSave() }, '保存'),
+      h('button', { class: 'btn', onclick: () => closeAllModals() }, uiText('取消')),
+      h('button', { class: 'btn primary', onclick: () => doSave() }, uiText('保存')),
     ],
   });
   setTimeout(() => nameIn.focus(), 0);
 
   async function doSave() {
     const name = (nameIn.value || '').trim();
-    if (!name || name.length > 30) { toast('视图名称须为 1..30 字', 'amber'); return; }
-    if (doc.views.some(v => v.name === name)) { toast('视图名称已存在', 'amber'); return; }
+    if (!name || name.length > 30) { toast(uiText('视图名称须为 1..30 字'), 'amber'); return; }
+    if (doc.views.some(v => v.name === name)) { toast(uiText('视图名称已存在'), 'amber'); return; }
     const snap = ctx.snapshot();
     let id = genViewId();
     while (doc.views.some(v => v.id === id)) id = genViewId();
@@ -382,10 +382,10 @@ function openSaveViewModal(ctx) {
     try {
       await putReqViewPrefs(ctx.pid, next);
       closeAllModals();
-      toast('视图「' + name + '」已保存', 'green');
+      toast(uiText("视图「{0}」已保存", name), 'green');
       ctx.switchView('c:' + v.id); // 保存成功自动切换到新视图
     } catch (e) {
-      toast('视图保存失败：' + (e && e.message || e), 'red'); // 会话态保留，本次会话内视图仍可用
+      toast(uiText("视图保存失败：{0}", (e && e.message || e)), 'red'); // 会话态保留，本次会话内视图仍可用
     }
   }
 }
@@ -395,9 +395,9 @@ function openSaveViewModal(ctx) {
 function openManageViewsModal(ctx) {
   const bodyHost = h('div', null);
   modal({
-    title: '个人视图管理', width: 560,
+    title: uiText('个人视图管理'), width: 560,
     body: [bodyHost],
-    footer: [h('button', { class: 'btn', onclick: () => closeAllModals() }, '关闭')],
+    footer: [h('button', { class: 'btn', onclick: () => closeAllModals() }, uiText('关闭'))],
   });
 
   function renderBody() {
@@ -408,38 +408,38 @@ function openManageViewsModal(ctx) {
     const daysIn = input({ type: 'number', value: String(doc.stalledDays) });
     daysIn.min = '1'; daysIn.max = '365'; daysIn.step = '1';
     daysIn.style.width = '110px';
-    daysIn.setAttribute('aria-label', '长期未推进阈值（天）');
-    const daysBtn = h('button', { class: 'btn sm', onclick: () => saveDays() }, '保存阈值');
+    daysIn.setAttribute('aria-label', uiText('长期未推进阈值（天）'));
+    const daysBtn = h('button', { class: 'btn sm', onclick: () => saveDays() }, uiText('保存阈值'));
     async function saveDays() {
       const n = Number(daysIn.value);
-      if (!reqViewIntInRange(n, 1, 365)) { toast('停滞天数须为 1..365 的整数', 'amber'); return; }
+      if (!reqViewIntInRange(n, 1, 365)) { toast(uiText('停滞天数须为 1..365 的整数'), 'amber'); return; }
       try {
         await putReqViewPrefs(ctx.pid, Object.assign({}, doc, { stalledDays: n }));
-        toast('阈值已保存（' + n + ' 天）', 'green');
+        toast(uiText("阈值已保存（{0} 天）", n), 'green');
         ctx.setStalledDays(n); // 激活中的 stalled 视图会话态同步
         renderBody();
-      } catch (e) { toast('阈值保存失败：' + (e && e.message || e), 'red'); }
+      } catch (e) { toast(uiText("阈值保存失败：{0}", (e && e.message || e)), 'red'); }
     }
     bodyHost.append(
-      h('div', { style: 'font-size:13px;font-weight:600;margin-bottom:6px' }, '长期未推进阈值'),
-      h('div', { style: 'display:flex;align-items:center;gap:8px' }, daysIn, h('span', { class: 'dim', style: 'font-size:12.5px' }, '天'), daysBtn),
+      h('div', { style: 'font-size:13px;font-weight:600;margin-bottom:6px' }, uiText('长期未推进阈值')),
+      h('div', { style: 'display:flex;align-items:center;gap:8px' }, daysIn, h('span', { class: 'dim', style: 'font-size:12.5px' }, uiText('天')), daysBtn),
       h('div', { class: 'hint', style: 'margin:6px 0 14px;line-height:1.7' },
-        '未终结且最近 N 天无任何更新的需求（编辑、状态流转、下发等都会刷新更新时间）'));
+        uiText('未终结且最近 N 天无任何更新的需求（编辑、状态流转、下发等都会刷新更新时间）')));
 
     /* ② 自定义视图列表（重命名/删除；删除需二次确认，confirmDlg 先例） */
     bodyHost.append(h('div', { style: 'font-size:13px;font-weight:600;margin-bottom:6px' },
-      '自定义视图（' + doc.views.length + '/' + REQ_VIEW_MAX + '）'));
+      uiText("自定义视图（{0}/{1}）", doc.views.length, REQ_VIEW_MAX)));
     if (!doc.views.length) {
-      bodyHost.append(h('div', { class: 'hint', style: 'margin-bottom:14px' }, '暂无自定义视图——在列表工具栏点「保存当前为视图」创建。'));
+      bodyHost.append(h('div', { class: 'hint', style: 'margin-bottom:14px' }, uiText('暂无自定义视图——在列表工具栏点「保存当前为视图」创建。')));
     } else {
       const listHost = h('div', { style: 'display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-height:220px;overflow:auto' });
       doc.views.forEach(v => {
         const nameSpan = h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: v.name }, v.name);
         const row = h('div', { style: 'display:flex;align-items:center;gap:8px' },
           nameSpan,
-          ctx.currentKey() === 'c:' + v.id ? badge('当前', 'cyan') : null,
-          h('button', { class: 'btn sm ghost', onclick: () => startRename(row, nameSpan, v) }, '重命名'),
-          h('button', { class: 'btn sm ghost danger', onclick: () => confirmDelete(v) }, '删除'));
+          ctx.currentKey() === 'c:' + v.id ? badge(uiText('当前'), 'cyan') : null,
+          h('button', { class: 'btn sm ghost', onclick: () => startRename(row, nameSpan, v) }, uiText('重命名')),
+          h('button', { class: 'btn sm ghost danger', onclick: () => confirmDelete(v) }, uiText('删除')));
         listHost.append(row);
       });
       bodyHost.append(listHost);
@@ -448,9 +448,9 @@ function openManageViewsModal(ctx) {
     function startRename(row, nameSpan, v) {
       const editIn = input({ value: v.name });
       editIn.style.flex = '1';
-      editIn.setAttribute('aria-label', '重命名视图 ' + v.name);
-      const okBtn = h('button', { class: 'btn sm primary', onclick: () => doRename() }, '确定');
-      const cancelBtn = h('button', { class: 'btn sm ghost', onclick: () => renderBody() }, '取消');
+      editIn.setAttribute('aria-label', uiText("重命名视图 {0}", v.name));
+      const okBtn = h('button', { class: 'btn sm primary', onclick: () => doRename() }, uiText('确定'));
+      const cancelBtn = h('button', { class: 'btn sm ghost', onclick: () => renderBody() }, uiText('取消'));
       nameSpan.replaceWith(editIn);
       row.querySelectorAll('button').forEach(b => { b.disabled = true; });
       row.append(okBtn, cancelBtn);
@@ -458,27 +458,27 @@ function openManageViewsModal(ctx) {
       editIn.select();
       async function doRename() {
         const name = (editIn.value || '').trim();
-        if (!name || name.length > 30) { toast('视图名称须为 1..30 字', 'amber'); return; }
-        if (doc.views.some(x => x.id !== v.id && x.name === name)) { toast('视图名称已存在', 'amber'); return; }
+        if (!name || name.length > 30) { toast(uiText('视图名称须为 1..30 字'), 'amber'); return; }
+        if (doc.views.some(x => x.id !== v.id && x.name === name)) { toast(uiText('视图名称已存在'), 'amber'); return; }
         const views = doc.views.map(x => x.id === v.id ? Object.assign({}, x, { name }) : x);
         try {
           await putReqViewPrefs(ctx.pid, Object.assign({}, doc, { views }));
-          toast('视图已重命名为「' + name + '」', 'green');
+          toast(uiText("视图已重命名为「{0}」", name), 'green');
           if (ctx.refreshGroup) ctx.refreshGroup();
           renderBody();
-        } catch (e) { toast('重命名失败：' + (e && e.message || e), 'red'); }
+        } catch (e) { toast(uiText("重命名失败：{0}", (e && e.message || e)), 'red'); }
       }
     }
 
     function confirmDelete(v) {
       confirmDlg({
-        title: '删除视图', danger: true, okText: '删除',
-        text: '确定删除视图「' + v.name + '」？删除后不可恢复（不影响需求数据）。',
+        title: uiText('删除视图'), danger: true, okText: uiText('删除'),
+        text: uiText("确定删除视图「{0}」？删除后不可恢复（不影响需求数据）。", v.name),
         onOk: async () => {
           const views = doc.views.filter(x => x.id !== v.id);
           try {
             await putReqViewPrefs(ctx.pid, Object.assign({}, doc, { views }));
-            toast('视图「' + v.name + '」已删除', 'green');
+            toast(uiText("视图「{0}」已删除", v.name), 'green');
             if (ctx.currentKey() === 'c:' + v.id) {
               ctx.switchView('none'); // 删除激活中的视图 → 退出个人视图（原位重建）
             } else {
@@ -486,7 +486,7 @@ function openManageViewsModal(ctx) {
               openManageViewsModal(ctx); // confirmDlg 已关闭全部弹窗，重开管理弹窗继续操作
             }
           } catch (e) {
-            toast('删除失败：' + (e && e.message || e), 'red');
+            toast(uiText("删除失败：{0}", (e && e.message || e)), 'red');
             openManageViewsModal(ctx);
           }
         },
@@ -494,11 +494,11 @@ function openManageViewsModal(ctx) {
     }
 
     /* ③ 可见列勾选（即时生效于当前会话；随自定义视图快照持久化，§2.4） */
-    bodyHost.append(h('div', { style: 'font-size:13px;font-weight:600;margin-bottom:6px' }, '可见列'));
+    bodyHost.append(h('div', { style: 'font-size:13px;font-weight:600;margin-bottom:6px' }, uiText('可见列')));
     const curCols = ctx.columnsNow() || REQ_COL_KEYS.slice();
     const colHost = h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:6px' });
     REQ_COL_KEYS.forEach(k => {
-      const cb = h('input', { type: 'checkbox', 'aria-label': '显示列：' + REQ_COL_LABELS[k] });
+      const cb = h('input', { type: 'checkbox', 'aria-label': uiText("显示列：{0}", REQ_COL_LABELS[k]) });
       cb.checked = curCols.includes(k);
       if (k === 'id') { cb.checked = true; cb.disabled = true; } // 锚列恒可见
       cb.addEventListener('change', () => {
@@ -510,11 +510,11 @@ function openManageViewsModal(ctx) {
       });
       cb.dataset.col = k;
       colHost.append(h('label', { style: 'display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer' },
-        cb, REQ_COL_LABELS[k] + (k === 'id' ? '（恒可见）' : '')));
+        cb, REQ_COL_LABELS[k] + (k === 'id' ? uiText('（恒可见）') : '')));
     });
     bodyHost.append(colHost,
       h('div', { class: 'hint', style: 'line-height:1.7' },
-        '列显隐即时生效于当前会话；「保存当前为视图」后随视图持久化，未保存刷新即回默认全量列。'));
+        uiText('列显隐即时生效于当前会话；「保存当前为视图」后随视图持久化，未保存刷新即回默认全量列。')));
   }
   renderBody();
 }

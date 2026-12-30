@@ -22,22 +22,22 @@ Views.profile = async function () {
     if (me) loadWarning = e.message;
   }
   // 缓存也为空（理论不可达：未登录时 boot 守卫已拦）
-  if (!me) return emptyState('请先登录');
+  if (!me) return emptyState(uiText('请先登录'));
 
   /* 只读项：用户名 disabled input（与用户管理编辑态同范式）；角色徽标与用户管理页同口径。
      本页对任何角色（含管理员）都不渲染 role/status 编辑控件，payload 恒不含 role/status */
   const usernameIn = input({ value: me.username, disabled: true });
   const roleMeta = USER_ROLES[me.role];
-  const nameIn = input({ value: me.displayName || '', placeholder: '如：陈曦' });
+  const nameIn = input({ value: me.displayName || '', placeholder: uiText('如：陈曦') });
   nameIn.maxLength = 64;
-  const emailIn = input({ value: me.email || '', placeholder: '如：chenxi@lightout.tech' });
+  const emailIn = input({ value: me.email || '', placeholder: uiText('如：chenxi@lightout.tech') });
   emailIn.maxLength = 128;
-  const passIn = input({ type: 'password', placeholder: '留空则保持原密码' });
+  const passIn = input({ type: 'password', placeholder: uiText('留空则保持原密码') });
   passIn.setAttribute('autocomplete', 'new-password');
-  const confirmIn = input({ type: 'password', placeholder: '再次输入新密码' });
+  const confirmIn = input({ type: 'password', placeholder: uiText('再次输入新密码') });
   confirmIn.setAttribute('autocomplete', 'new-password');
 
-  const saveBtn = h('button', { class: 'btn primary', onclick: () => save() }, icon('hd-save', 16), '保存');
+  const saveBtn = h('button', { class: 'btn primary', onclick: () => save() }, icon('hd-save', 16), uiText('保存'));
 
   /* 保存（单按钮单请求）：前端校验先行，失败 red toast 不发请求；
      成功按契约固定序列 applyUser → buildSidebar → render → toast（页头/用户菜单即时刷新）；
@@ -46,11 +46,11 @@ Views.profile = async function () {
     const displayName = nameIn.value.trim();
     const email = emailIn.value.trim();
     const pass = passIn.value;
-    if (displayName.length > 64) { toast('显示名不能超过 64 个字符', 'red'); nameIn.focus(); return; }
-    if (email.length > 128) { toast('邮箱不能超过 128 个字符', 'red'); emailIn.focus(); return; }
+    if (displayName.length > 64) { toast(uiText('显示名不能超过 64 个字符'), 'red'); nameIn.focus(); return; }
+    if (email.length > 128) { toast(uiText('邮箱不能超过 128 个字符'), 'red'); emailIn.focus(); return; }
     if (pass) {
-      if (pass.length < 6) { toast('密码至少 6 位', 'red'); passIn.focus(); return; }
-      if (pass !== confirmIn.value) { toast('两次输入的密码不一致', 'red'); confirmIn.focus(); return; }
+      if (pass.length < 6) { toast(uiText('密码至少 6 位'), 'red'); passIn.focus(); return; }
+      if (pass !== confirmIn.value) { toast(uiText('两次输入的密码不一致'), 'red'); confirmIn.focus(); return; }
     }
     const payload = { displayName, email };
     if (pass) payload.password = pass; // 空串 = 不修改密码（后端同口径）
@@ -59,27 +59,27 @@ Views.profile = async function () {
       Auth.applyUser(user);        // ① 同步 state.currentUser + localStorage hd-user
       buildSidebar();              // ② 重建侧栏：用户 chip 姓名即时刷新
       render();                    // ③ 重渲染本页：重新拉 me，输入框落最新值
-      toast('个人资料已保存');      // ④ 成功提示
+      toast(uiText('个人资料已保存'));      // ④ 成功提示
     }).catch(e => {
       saveBtn.disabled = false;    // 失败：输入值逐字保留可重试（后端中文 detail 透传）
-      toast('保存失败：' + e.message, 'red');
+      toast(uiText("保存失败：{0}", e.message), 'red');
     });
   }
 
   const wrap = h('div', null);
   if (loadWarning) wrap.append(h('div', { class: 'hint', style: 'margin-bottom:12px' },
-    '⚠ 最新资料加载失败（' + loadWarning + '），当前展示本地缓存数据。'));
+    uiText("⚠ 最新资料加载失败（{0}），当前展示本地缓存数据。", loadWarning)));
   wrap.append(panel({
-    class: 'profile-info', title: '账户信息',
+    class: 'profile-info', title: uiText('账户信息'),
     body: [
       h('div', { class: 'f-row' },
-        field({ label: '用户名', control: usernameIn, hint: '只读，如需变更请联系管理员' }),
-        field({ label: '角色', control: badge(roleMeta.label, roleMeta.tone), hint: '只读，由管理员在「用户管理」调整' })),
+        field({ label: uiText('用户名'), control: usernameIn, hint: uiText('只读，如需变更请联系管理员') }),
+        field({ label: uiText('角色'), control: badge(roleMeta.label, roleMeta.tone), hint: uiText('只读，由管理员在「用户管理」调整') })),
       h('div', { class: 'f-row' },
-        field({ label: '显示名', control: nameIn, hint: '不超过 64 个字符' }),
-        field({ label: '邮箱', control: emailIn, hint: '不超过 128 个字符' })),
-      field({ label: '新密码', control: passIn, hint: '留空则保持原密码；修改时至少 6 位' }),
-      field({ label: '确认新密码', control: confirmIn }),
+        field({ label: uiText('显示名'), control: nameIn, hint: uiText('不超过 64 个字符') }),
+        field({ label: uiText('邮箱'), control: emailIn, hint: uiText('不超过 128 个字符') })),
+      field({ label: uiText('新密码'), control: passIn, hint: uiText('留空则保持原密码；修改时至少 6 位') }),
+      field({ label: uiText('确认新密码'), control: confirmIn }),
       h('div', { style: 'display:flex;justify-content:flex-end;margin-top:16px' }, saveBtn),
     ],
   }));

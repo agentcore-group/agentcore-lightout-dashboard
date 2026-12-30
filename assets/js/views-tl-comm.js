@@ -56,38 +56,38 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
   const typeGroupName = 'tl-comm-type-' + Math.random().toString(36).slice(2, 10);
 
   /* ---------- 宿主与常驻控件（只创建一次；原位重绘不清空用户已输入内容，1567 口径） ---------- */
-  const loadingHost = h('div', { class: 'dim', style: 'font-size:12.5px;padding:14px 0' }, spinner(), ' 加载候选任务…');
+  const loadingHost = h('div', { class: 'dim', style: 'font-size:12.5px;padding:14px 0' }, spinner(), uiText(' 加载候选任务…'));
   const errorHost = h('div', { style: 'display:none' });
   const contentHost = h('div', { style: 'display:none' });
   const noteHost = h('div', { role: 'status', style: 'display:none;color:var(--amber);font-size:12.5px;line-height:1.6;word-break:break-all;margin:0 0 8px' });
   const selectorHost = h('div');
   const contextHost = h('div');
   const feedbackHost = h('div', { role: 'status' });
-  const refreshBtn = h('button', { class: 'btn sm ghost', onclick: () => load(false) }, icon('hd-refresh', 16), '刷新');
+  const refreshBtn = h('button', { class: 'btn sm ghost', onclick: () => load(false) }, icon('hd-refresh', 16), uiText('刷新'));
 
   // 两态输入控件（developer+）
   const typeQ = h('input', { type: 'radio', name: typeGroupName, value: 'question', checked: '' });
   const typeI = h('input', { type: 'radio', name: typeGroupName, value: 'instruction' });
   typeQ.addEventListener('change', () => { if (typeQ.checked) msgType = 'question'; });
   typeI.addEventListener('change', () => { if (typeI.checked) msgType = 'instruction'; });
-  const ta = textarea({ rows: 3, placeholder: '输入消息（≤2000 字），将发送到选定任务的任务室并 @TL 唤醒' });
+  const ta = textarea({ rows: 3, placeholder: uiText('输入消息（≤2000 字），将发送到选定任务的任务室并 @TL 唤醒') });
   const countEl = h('span', { class: 'dim', style: 'font-size:12px' }, '0/2000');
   const gateHintEl = h('span', { class: 'hint', style: 'font-size:12px' });
-  const sendBtn = h('button', { class: 'btn primary' }, icon('hd-chat', 14), '发送');
+  const sendBtn = h('button', { class: 'btn primary' }, icon('hd-chat', 14), uiText('发送'));
 
   // 恢复操作控件（manager+，独立操作）
-  const reasonTa = textarea({ rows: 2, placeholder: '输入恢复原因（必填，≤2000 字），如：阻塞条件已解除，依赖服务已恢复' });
+  const reasonTa = textarea({ rows: 2, placeholder: uiText('输入恢复原因（必填，≤2000 字），如：阻塞条件已解除，依赖服务已恢复') });
   const reasonCountEl = h('span', { class: 'dim', style: 'font-size:12px' }, '0/2000');
-  const resumeBtn = h('button', { class: 'btn primary' }, icon('play', 14), '恢复任务');
+  const resumeBtn = h('button', { class: 'btn primary' }, icon('play', 14), uiText('恢复任务'));
   const resumeSection = h('div', { style: 'display:none;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)' },
-    field({ label: '恢复任务（仅已阻塞的活跃主任务，需项目负责人及以上权限）', required: true, control: reasonTa,
-      hint: '恢复为独立操作：经 AC 恢复后回读任务状态，离开 blocked 才提示成功；受理/送达不等于已恢复' }),
+    field({ label: uiText('恢复任务（仅已阻塞的活跃主任务，需项目负责人及以上权限）'), required: true, control: reasonTa,
+      hint: uiText('恢复为独立操作：经 AC 恢复后回读任务状态，离开 blocked 才提示成功；受理/送达不等于已恢复') }),
     h('div', { style: 'display:flex;align-items:center;gap:8px;margin-top:6px' },
       reasonCountEl, h('span', { class: 'spacer' }), resumeBtn));
 
   // 浏览者只读提示（1489：无发送/恢复控件）
   const viewerHint = h('div', { class: 'hint', style: 'margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)' },
-    '你是该项目的浏览者，仅可只读查看任务上下文与最近对话，不能发送消息或恢复任务');
+    uiText('你是该项目的浏览者，仅可只读查看任务上下文与最近对话，不能发送消息或恢复任务'));
 
   // 脏守卫光标快照焦点跟踪（两个输入框取最近聚焦者，1567 快照恢复口径）
   let activeTa = canSend ? ta : (canResume ? reasonTa : null);
@@ -113,12 +113,12 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
 
   /** 发送门禁（D5 + 状态门禁，与服务端 §1.3 步骤 4/6 同口径）：null=可发送，否则中文禁用原因 */
   function sendGate(c) {
-    if (!c) return '请先显式选定一个候选任务（未选定禁止发送）';
-    if (c.readOnly) return '历史轮次/旧尝试任务只读，不能发送消息';
+    if (!c) return uiText('请先显式选定一个候选任务（未选定禁止发送）');
+    if (c.readOnly) return uiText('历史轮次/旧尝试任务只读，不能发送消息');
     if (c.status !== 'running' && c.status !== 'blocked') {
       return c.status
-        ? '该任务当前状态为「' + (c.statusLabel || c.status) + '」，仅执行中/已阻塞可发送消息'
-        : '该任务状态未实时加载，暂不能发送消息（请刷新重试）';
+        ? uiText("该任务当前状态为「{0}」，仅执行中/已阻塞可发送消息", (HDLocale.label(c.statusLabel) || c.status))
+        : uiText('该任务状态未实时加载，暂不能发送消息（请刷新重试）');
     }
     return null;
   }
@@ -135,18 +135,18 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
   }
   function makeRow(c) {
     const radio = h('input', { type: 'radio', name: groupName, checked: c.taskId === selectedTaskId ? '' : null,
-      'aria-label': '选择任务 ' + c.taskId });
+      'aria-label': uiText("选择任务 {0}", c.taskId) });
     const el = h('label', { class: 'pick-item', style: 'padding:6px 8px;border-radius:6px;align-items:flex-start' },
       radio,
       h('span', { style: 'flex:1;min-width:0;display:flex;flex-direction:column;gap:3px' },
         h('span', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
           // 完整 taskId（ULID，mono + 点击复制）：同名任务按完整编号区分，不按标题猜测（AC3）
           copyChip(c.taskId),
-          badge(c.status ? (c.statusLabel || c.status) : '未实时加载', statusTone(c.status)),
-          c.readOnly ? badge('只读', 'gray') : badge('活跃', 'cyan')),
-        h('span', { style: 'font-size:12.5px;color:var(--ink2);word-break:break-all' }, c.title || '（无标题）'),
+          badge(c.status ? (HDLocale.label(c.statusLabel) || c.status) : uiText('未实时加载'), statusTone(c.status)),
+          c.readOnly ? badge(uiText('只读'), 'gray') : badge(uiText('活跃'), 'cyan')),
+        h('span', { style: 'font-size:12.5px;color:var(--ink2);word-break:break-all' }, c.title || uiText('（无标题）')),
         h('span', { class: 'dim', style: 'font-size:11.5px' },
-          (c.roundNo != null ? '轮次 ' + c.roundNo : '轮次 —') + ' · attempt ' + (c.attempt != null ? c.attempt : '—')
+          (c.roundNo != null ? uiText("轮次 {0}", c.roundNo) : uiText('轮次 —')) + ' · attempt ' + (c.attempt != null ? c.attempt : '—')
           + ' · ' + (c.teamName || c.teamId || '—'))));
     radio.addEventListener('change', () => {
       if (!radio.checked) return;
@@ -174,15 +174,15 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
     if (!cands.length) {
       // 无可靠关联：note 中文说明原因，无动作；不允许任意输入房间 ID（D11）
       selectorHost.append(h('div', { class: 'hint' },
-        (data && data.note) || '该需求暂无可靠关联的团队任务，没有可沟通的对象'));
+        (data && data.note) || uiText('该需求暂无可靠关联的团队任务，没有可沟通的对象')));
       return;
     }
     const primary = cands.filter(c => c.group === 'primary');
     const related = cands.filter(c => c.group !== 'primary');
-    const list = h('div', { class: 'pick-list', role: 'radiogroup', 'aria-label': '候选团队任务', style: 'max-height:260px;gap:5px' });
-    if (primary.length) list.append(sectionHead('主任务（当前活跃）', true));
+    const list = h('div', { class: 'pick-list', role: 'radiogroup', 'aria-label': uiText('候选团队任务'), style: 'max-height:260px;gap:5px' });
+    if (primary.length) list.append(sectionHead(uiText('主任务（当前活跃）'), true));
     primary.forEach(c => list.append(makeRow(c)));
-    if (related.length) list.append(sectionHead('关联任务（历史 · 只读）', !primary.length));
+    if (related.length) list.append(sectionHead(uiText('关联任务（历史 · 只读）'), !primary.length));
     related.forEach(c => list.append(makeRow(c)));
     selectorHost.append(list);
     syncRows();
@@ -203,7 +203,7 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
     contextHost.innerHTML = '';
     const c = selectedCandidate();
     if (!c) {
-      contextHost.append(h('div', { class: 'hint' }, '请先在上方显式选定一个候选任务查看上下文；未选定任务时禁止发送/恢复'));
+      contextHost.append(h('div', { class: 'hint' }, uiText('请先在上方显式选定一个候选任务查看上下文；未选定任务时禁止发送/恢复')));
       return;
     }
     const projName = (DB.projects.find(p => p.id === (data && data.projectId)) || {}).name;
@@ -211,43 +211,43 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
     // 原生 append 会把 false/null 字符串化成 "falsenull" 文本节点混入上下文区
     appendChildren(contextHost, [
       h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px' },
-        badge(c.status ? (c.statusLabel || c.status) : '未实时加载', statusTone(c.status)),
+        badge(c.status ? (HDLocale.label(c.statusLabel) || c.status) : uiText('未实时加载'), statusTone(c.status)),
         c.processing === true && spinner(),
-        c.readOnly ? badge('历史 · 只读', 'gray') : null),
+        c.readOnly ? badge(uiText('历史 · 只读'), 'gray') : null),
       kvGrid([
-        ['项目', projName || ((data && data.projectId) != null ? '项目 ' + data.projectId : '—')],
-        ['需求', (data && data.requirementCode) || idOrCode],
-        ['轮次', c.roundNo != null ? '第 ' + c.roundNo + ' 轮' : '—'],
+        [uiText('项目'), projName || ((data && data.projectId) != null ? uiText("项目 {0}", data.projectId) : '—')],
+        [uiText('需求'), (data && data.requirementCode) || idOrCode],
+        [uiText('轮次'), c.roundNo != null ? uiText("第 {0} 轮", c.roundNo) : '—'],
         ['attempt', c.attempt != null ? String(c.attempt) : '—'],
-        ['团队', c.teamName || c.teamId || '—'],
-        ['任务室', h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, c.roomId || '—')],
-        ['任务 ID', copyChip(c.taskId)],
-        ['发送时间', h('span', { class: 'mono' }, c.sentAt ? fmtQueueTime(c.sentAt) : '—')],
+        [uiText('团队'), c.teamName || c.teamId || '—'],
+        [uiText('任务室'), h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, c.roomId || '—')],
+        [uiText('任务 ID'), copyChip(c.taskId)],
+        [uiText('发送时间'), h('span', { class: 'mono' }, c.sentAt ? fmtQueueTime(c.sentAt) : '—')],
       ]),
       // 任务目标（goalSummary，后端摘要 ≤200 字，回落 title）
       h('div', { style: 'margin-top:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg1);padding:8px 10px' },
-        h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:4px' }, '任务目标'),
+        h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:4px' }, uiText('任务目标')),
         h('div', { style: 'font-size:13px;line-height:1.6;word-break:break-all;white-space:pre-wrap;max-height:120px;overflow:auto' },
           c.goalSummary || c.title || '—')),
       // 阻塞原因（仅 blocked 非 null；blockedAt 并入）
       c.status === 'blocked' && h('div', { style: 'margin-top:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg1);padding:8px 10px' },
         h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:4px' },
-          '阻塞原因' + (c.blockedAt ? '（' + fmtQueueTime(c.blockedAt) + '）' : '')),
+          uiText("阻塞原因{0}", (c.blockedAt ? '（' + fmtQueueTime(c.blockedAt) + '）' : ''))),
         h('div', { style: 'font-size:13px;line-height:1.6;color:var(--amber);word-break:break-all;white-space:pre-wrap;max-height:140px;overflow:auto' },
-          c.blockedReason || '团队任务等待人工介入')),
+          c.blockedReason || uiText('团队任务等待人工介入'))),
       // 历史任务实时增强失败降级（liveError 中文，不阻塞上下文展示）
       c.liveError && h('div', { role: 'status', style: 'margin-top:8px;color:var(--amber);font-size:12.5px;line-height:1.6;word-break:break-all' },
-        '实时状态加载失败：' + c.liveError + '（历史任务降级展示，不影响列表）')]);
+        uiText("实时状态加载失败：{0}（历史任务降级展示，不影响列表）", c.liveError))]);
     // 最近对话（只读，含时间；newest-first 反转为时间正序，blocked-detail 同款）
     const msgs = c.messages || {};
     const events = (Array.isArray(msgs.events) ? msgs.events : []).slice().reverse();
     const list = h('div', { style: 'display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto' });
     if (msgs.error) {
       list.append(h('div', { role: 'status', style: 'color:var(--amber);font-size:12.5px;line-height:1.6;word-break:break-all' },
-        '任务室消息读取失败：' + msgs.error + '（不影响上下文展示）'));
+        uiText("任务室消息读取失败：{0}（不影响上下文展示）", msgs.error)));
     }
     if (!events.length && !msgs.error) {
-      list.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, '暂无任务室消息'));
+      list.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('暂无任务室消息')));
     }
     events.forEach(ev => {
       list.append(h('div', { style: 'padding:6px 8px;background:var(--bg2);border:1px solid var(--line);border-radius:6px' },
@@ -258,7 +258,7 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
     });
     contextHost.append(
       h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 6px' },
-        h('span', { class: 'dim', style: 'font-size:12px' }, '最近对话（只读，无编辑/删除）'),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText('最近对话（只读，无编辑/删除）')),
         h('span', { class: 'spacer' })),
       list);
   }
@@ -288,12 +288,12 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
     const nodes = [];
     // 第三态：任务状态真实变化（刷新回读对比；与「已送达」严格区分）
     if (statusChangeNote && statusChangeNote.taskId === c.taskId) {
-      nodes.push(feedbackRow('cyan', '任务状态已变化：' + statusChangeNote.from + ' → ' + statusChangeNote.to + '（回读结果；消息送达不代表任务已恢复）'));
+      nodes.push(feedbackRow('cyan', uiText("任务状态已变化：{0} → {1}（回读结果；消息送达不代表任务已恢复）", statusChangeNote.from, statusChangeNote.to)));
     }
     const mark = sentMark[c.taskId];
     if (mark && mark.eventId) {
       // 第一态：已送达（eventId）
-      nodes.push(feedbackRow('green', '已送达（eventId=' + mark.eventId + '）· 送达成功不等于任务已恢复'));
+      nodes.push(feedbackRow('green', uiText("已送达（eventId={0}）· 送达成功不等于任务已恢复", mark.eventId)));
       // 第二态：TL 已回复（sender===tlUserId && ts>发送时间，best-effort 关联判定）
       const tl = deriveTlUserId(c, mark);
       if (tl) mark.tlUserId = tl;
@@ -302,9 +302,9 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
       const replied = tl && !Number.isNaN(sentTs)
         && events.some(ev => ev && ev.sender === tl && ev.ts && new Date(ev.ts).getTime() > sentTs);
       if (replied) {
-        nodes.push(feedbackRow('green', 'TL 已回复（发送时间之后检测到该 TL 的消息，尽力而为关联）'));
+        nodes.push(feedbackRow('green', uiText('TL 已回复（发送时间之后检测到该 TL 的消息，尽力而为关联）')));
       } else {
-        nodes.push(feedbackRow('dim', '发送时间之后暂未检测到 TL 回复；新消息见上方最近对话（无明确关联不标记「已回复」）'));
+        nodes.push(feedbackRow('dim', uiText('发送时间之后暂未检测到 TL 回复；新消息见上方最近对话（无明确关联不标记「已回复」）')));
       }
     }
     // 恢复操作结果（成功仅 resumed:true；受理/失败/超时分别提示）
@@ -364,11 +364,11 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
     // 弹确认前快照光标与滚动（textarea 失焦后 selectionStart/End 仍保留最后光标位置）
     const snapTa = activeTa;
     const snap = snapTa ? { start: snapTa.selectionStart, end: snapTa.selectionEnd, scrollTop: snapTa.scrollTop } : null;
-    const sceneText = scene === 'leave' ? '离开页面' : scene === 'switch' ? '切换目标任务' : '关闭';
+    const sceneText = scene === 'leave' ? uiText('离开页面') : scene === 'switch' ? uiText('切换目标任务') : uiText('关闭');
     const mm = modal({
-      title: '未发送的内容', width: 420,
+      title: uiText('未发送的内容'), width: 420,
       body: h('div', { style: 'font-size:13.5px;color:var(--ink2);line-height:1.7' },
-        '需求「' + idOrCode + '」存在未发送的消息或未提交的恢复原因，' + sceneText + '后内容将丢弃且无法恢复。'),
+        uiText("需求「{0}」存在未发送的消息或未提交的恢复原因，{1}后内容将丢弃且无法恢复。", idOrCode, sceneText)),
       footer: [
         h('button', { class: 'btn', onclick: () => {
           mm.close(); confirmPending = false;
@@ -379,9 +379,9 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
             snapTa.setSelectionRange(snap.start, snap.end);
             snapTa.scrollTop = snap.scrollTop;
           }
-        } }, '继续编辑'),
+        } }, uiText('继续编辑')),
         h('button', { class: 'btn danger', onclick: () => { mm.close(); confirmPending = false; onDiscard(); } },
-          scene === 'switch' ? '放弃并切换' : '放弃并关闭'),
+          scene === 'switch' ? uiText('放弃并切换') : uiText('放弃并关闭')),
       ],
     });
   }
@@ -418,7 +418,7 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
       }
       const newSel = selectedTaskId ? candOf(data, selectedTaskId) : null;
       if (oldSel && newSel && oldSel.status && newSel.status && oldSel.status !== newSel.status) {
-        statusChangeNote = { taskId: selectedTaskId, from: oldSel.statusLabel || oldSel.status, to: newSel.statusLabel || newSel.status };
+        statusChangeNote = { taskId: selectedTaskId, from: HDLocale.label(oldSel.statusLabel) || oldSel.status, to: HDLocale.label(newSel.statusLabel) || newSel.status };
       }
       // note（无候选原因 / 更老历史未实时加载说明）
       const note = (d && typeof d.note === 'string' && d.note.trim()) ? d.note : null;
@@ -440,10 +440,10 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
         errorHost.style.display = '';
         errorHost.innerHTML = '';
         errorHost.append(
-          h('div', { style: 'color:var(--red);font-size:13px;line-height:1.7;word-break:break-all' }, '候选任务加载失败：' + e.message),
-          h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: () => load(true) }, icon('refresh', 13), '重试'));
+          h('div', { style: 'color:var(--red);font-size:13px;line-height:1.7;word-break:break-all' }, uiText("候选任务加载失败：{0}", e.message)),
+          h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: () => load(true) }, icon('refresh', 13), uiText('重试')));
       } else {
-        toast('刷新失败：' + e.message, 'red');
+        toast(uiText("刷新失败：{0}", e.message), 'red');
       }
     } finally {
       loading = false;
@@ -459,30 +459,30 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
     const gate = sendGate(c);
     if (gate) { toast(gate, 'red'); return; }
     const msg = ta.value.trim();
-    if (!msg) { toast('消息不能为空', 'red'); return; }
-    if (msg.length > 2000) { toast('消息不能超过 2000 字', 'red'); return; }
+    if (!msg) { toast(uiText('消息不能为空'), 'red'); return; }
+    if (msg.length > 2000) { toast(uiText('消息不能超过 2000 字'), 'red'); return; }
     sending = true;
-    sendBtn.replaceChildren(spinner(), '发送中…');
+    sendBtn.replaceChildren(spinner(), uiText('发送中…'));
     syncSendState();
     const sentAt = new Date().toISOString(); // 客户端发送时刻（TL 回复 best-effort 关联基准）
     try {
       const r = await API.sendTlMessage(idOrCode, c.taskId, msgType, msg);
       sentMark[c.taskId] = { at: sentAt, eventId: r.eventId || null, tlUserId: null };
-      toast('已送达（eventId=' + (r.eventId || '—') + '），已 @TL 唤醒；送达不代表任务已恢复');
+      toast(uiText("已送达（eventId={0}），已 @TL 唤醒；送达不代表任务已恢复", (r.eventId || '—')));
       ta.value = '';
       sending = false;
-      sendBtn.replaceChildren(icon('hd-chat', 14), '发送');
+      sendBtn.replaceChildren(icon('hd-chat', 14), uiText('发送'));
       syncSendState();
       renderFeedback();
       // 自动刷新：原位展示刚发送的消息（不关弹窗，草稿区已清空）
       load(false);
     } catch (e) {
       sending = false;
-      sendBtn.replaceChildren(icon('hd-chat', 14), '发送');
+      sendBtn.replaceChildren(icon('hd-chat', 14), uiText('发送'));
       syncSendState();
       // 超时类失败上游可能已发送成功：提示先刷新核查再重试，避免重复消息；草稿保留，禁盲重试
-      const hint = /超时/.test(e.message || '') ? '（可能已受理，请先刷新核查后再重试）' : '';
-      toast('发送失败：' + (e.message || '未知错误') + hint, 'red');
+      const hint = /超时/.test(e.message || '') ? uiText('（可能已受理，请先刷新核查后再重试）') : '';
+      toast(uiText("发送失败：{0}{1}", (e.message || uiText('未知错误')), hint), 'red');
     }
   });
 
@@ -492,17 +492,16 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
     if (resuming) return;
     const c = selectedCandidate();
     if (!c || c.readOnly || c.status !== 'blocked') {
-      toast('仅已阻塞的活跃主任务可恢复，请刷新确认当前状态', 'red');
+      toast(uiText('仅已阻塞的活跃主任务可恢复，请刷新确认当前状态'), 'red');
       return;
     }
     const reason = reasonTa.value.trim();
-    if (!reason) { toast('恢复原因不能为空', 'red'); return; }
-    if (reason.length > 2000) { toast('恢复原因不能超过 2000 字', 'red'); return; }
+    if (!reason) { toast(uiText('恢复原因不能为空'), 'red'); return; }
+    if (reason.length > 2000) { toast(uiText('恢复原因不能超过 2000 字'), 'red'); return; }
     // 二次确认（queueConfirmDlg 堆叠先例：仅关自身，本弹窗保持打开）
     queueConfirmDlg({
-      title: '恢复任务', okText: '确认恢复',
-      text: '确认恢复任务 ' + c.taskId + '？恢复原因：' + (reason.length > 200 ? reason.slice(0, 200) + '…' : reason)
-        + '。此操作将经 AC 恢复任务，成功以任务状态回读离开 blocked 为准（受理不等于已恢复）。',
+      title: uiText('恢复任务'), okText: uiText('确认恢复'),
+      text: uiText("确认恢复任务 {0}？恢复原因：{1}。此操作将经 AC 恢复任务，成功以任务状态回读离开 blocked 为准（受理不等于已恢复）。", c.taskId, (reason.length > 200 ? reason.slice(0, 200) + '…' : reason)),
       onOk: () => doResume(c.taskId, reason),
     });
   });
@@ -510,33 +509,33 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
   async function doResume(taskId, reason) {
     if (resuming) return;
     resuming = true;
-    resumeBtn.replaceChildren(spinner(), '恢复中…');
+    resumeBtn.replaceChildren(spinner(), uiText('恢复中…'));
     syncResumeState();
     try {
       const r = await API.resumeTlTask(idOrCode, taskId, reason);
       resuming = false;
-      resumeBtn.replaceChildren(icon('play', 14), '恢复任务');
+      resumeBtn.replaceChildren(icon('play', 14), uiText('恢复任务'));
       if (r.resumed === true) {
         // 回读确认离开 blocked 才提示成功（D8）；幂等重放附注
-        toast('任务已恢复（当前状态：' + (r.statusLabel || r.status || '—') + '）' + (r.idempotentReplay ? '（重复请求已按幂等处理）' : ''), 'green');
-        resumeFeedback = { tone: 'green', text: '恢复成功：任务状态已离开 blocked（当前：' + (r.statusLabel || r.status || '—') + '）' };
+        toast(uiText("任务已恢复（当前状态：{0}）{1}", (HDLocale.label(r.statusLabel) || r.status || '—'), (r.idempotentReplay ? uiText('（重复请求已按幂等处理）') : '')), 'green');
+        resumeFeedback = { tone: 'green', text: uiText("恢复成功：任务状态已离开 blocked（当前：{0}）", (HDLocale.label(r.statusLabel) || r.status || '—')) };
         reasonTa.value = '';
       } else {
         // resumed:false：受理成功但状态未变——不得提示恢复成功（琥珀「请刷新核查」）；原因草稿保留
-        toast('恢复请求已受理，任务状态尚未变化，请刷新核查', 'amber');
-        resumeFeedback = { tone: 'amber', text: '恢复请求已受理，任务状态尚未变化（仍为 blocked），请刷新核查；受理不等于恢复成功' };
+        toast(uiText('恢复请求已受理，任务状态尚未变化，请刷新核查'), 'amber');
+        resumeFeedback = { tone: 'amber', text: uiText('恢复请求已受理，任务状态尚未变化（仍为 blocked），请刷新核查；受理不等于恢复成功') };
       }
       syncResumeState();
       renderFeedback();
       load(false);
     } catch (e) {
       resuming = false;
-      resumeBtn.replaceChildren(icon('play', 14), '恢复任务');
+      resumeBtn.replaceChildren(icon('play', 14), uiText('恢复任务'));
       syncResumeState();
       // 失败/超时：红 toast + 先刷新核查提示；原因草稿保留，禁盲重试
-      const hint = /超时/.test(e.message || '') ? '（可能已受理，请先刷新核查后再重试）' : '';
-      toast('恢复失败：' + (e.message || '未知错误') + hint, 'red');
-      resumeFeedback = { tone: 'red', text: '恢复失败：' + (e.message || '未知错误') + hint + '（原因草稿已保留，请先刷新核查再决定是否重试）' };
+      const hint = /超时/.test(e.message || '') ? uiText('（可能已受理，请先刷新核查后再重试）') : '';
+      toast(uiText("恢复失败：{0}{1}", (e.message || uiText('未知错误')), hint), 'red');
+      resumeFeedback = { tone: 'red', text: uiText("恢复失败：{0}{1}（原因草稿已保留，请先刷新核查再决定是否重试）", (e.message || uiText('未知错误')), hint) };
       renderFeedback();
     }
   }
@@ -545,21 +544,21 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
 
   const inputSection = canSend
     ? h('div', { style: 'margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)' },
-      h('div', { style: 'display:flex;align-items:center;gap:14px;margin-bottom:8px;flex-wrap:wrap', role: 'radiogroup', 'aria-label': '消息类型' },
-        h('label', { style: 'display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer' }, typeQ, '询问进度'),
-        h('label', { style: 'display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer' }, typeI, '补充执行指令')),
-      field({ label: '向选定任务的 TL 发送消息', control: ta,
-        hint: '消息仅进入选定任务的任务室并 @TL；不改变任务授权范围，不自动触发放行' }),
+      h('div', { style: 'display:flex;align-items:center;gap:14px;margin-bottom:8px;flex-wrap:wrap', role: 'radiogroup', 'aria-label': uiText('消息类型') },
+        h('label', { style: 'display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer' }, typeQ, uiText('询问进度')),
+        h('label', { style: 'display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer' }, typeI, uiText('补充执行指令'))),
+      field({ label: uiText('向选定任务的 TL 发送消息'), control: ta,
+        hint: uiText('消息仅进入选定任务的任务室并 @TL；不改变任务授权范围，不自动触发放行') }),
       h('div', { style: 'display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap' },
         countEl, gateHintEl, h('span', { class: 'spacer' }), sendBtn))
     : viewerHint;
 
   contentHost.append(
     noteHost,
-    h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:6px' }, '选择候选任务（同名任务按完整任务 ID 区分；未显式选定禁止发送/恢复）'),
+    h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:6px' }, uiText('选择候选任务（同名任务按完整任务 ID 区分；未显式选定禁止发送/恢复）')),
     selectorHost,
     h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 8px;padding-top:12px;border-top:1px dashed var(--line)' },
-      h('span', { class: 'dim', style: 'font-size:12px' }, '任务上下文与最近对话（随选择切换，手动刷新）'),
+      h('span', { class: 'dim', style: 'font-size:12px' }, uiText('任务上下文与最近对话（随选择切换，手动刷新）')),
       h('span', { class: 'spacer' }),
       refreshBtn),
     contextHost,
@@ -568,12 +567,12 @@ function openTlCommDialog(idOrCode, preselectTaskId) {
     canResume ? resumeSection : null);
 
   const dlg = modal({
-    title: '与 TL 沟通 · 需求 ' + idOrCode,
+    title: uiText("与 TL 沟通 · 需求 {0}", idOrCode),
     width: 760,
     body: h('div', null, loadingHost, errorHost, contentHost),
     // 仅关自身（REQ-2026-1048 堆叠先例）：底层详情页/队列弹框保持打开；
     // 关闭经统一脏守卫 requestClose——dirty 堆叠确认，空/纯空白直接关（1567 C1）
-    footer: [h('button', { class: 'btn', onclick: () => requestClose() }, '关闭')],
+    footer: [h('button', { class: 'btn', onclick: () => requestClose() }, uiText('关闭'))],
   });
   // 路由切换脏守卫注册（1567 N2）：仅本弹窗注册；浏览者无输入区不注册（1567 D7）；
   // 属性随 overlay 移除自动退出 closeAllModals 扫描；放弃后先关自身再重放 render() 完成导航

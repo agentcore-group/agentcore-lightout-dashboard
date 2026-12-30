@@ -40,18 +40,18 @@ async function openContinueModifyReq(req, local) {
     ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2));
 
   /* ---------- 本轮确认区（AI 回填后可编辑 / 手工填写 / 跳过 AI 缺省，D6/AC3） ---------- */
-  const titleIn = input({ placeholder: '本轮标题（缺省沿用原标题）', value: req.title || '' });
-  titleIn.setAttribute('aria-label', '本轮标题（缺省沿用原标题）');
-  const descIn = richText({ placeholder: '本轮增量描述…（可直接粘贴图片）', uploadImage: reqBodyImageUploader(projectId) });
-  descIn.setAttribute('aria-label', '本轮增量描述（可粘贴图片）');
-  const suggestionsIn = textarea({ rows: 3, placeholder: '实施建议（可选）…' });
-  suggestionsIn.setAttribute('aria-label', '实施建议（可选）');
+  const titleIn = input({ placeholder: uiText('本轮标题（缺省沿用原标题）'), value: req.title || '' });
+  titleIn.setAttribute('aria-label', uiText('本轮标题（缺省沿用原标题）'));
+  const descIn = richText({ placeholder: uiText('本轮增量描述…（可直接粘贴图片）'), uploadImage: reqBodyImageUploader(projectId) });
+  descIn.setAttribute('aria-label', uiText('本轮增量描述（可粘贴图片）'));
+  const suggestionsIn = textarea({ rows: 3, placeholder: uiText('实施建议（可选）…') });
+  suggestionsIn.setAttribute('aria-label', uiText('实施建议（可选）'));
   // 优先级（默认继承需求优先级，developer 可调，仅对本轮生效，D5/TL 裁定①）
   const priSel = select({ options: [
-    { value: 'P0', label: 'P0 · 紧急' }, { value: 'P1', label: 'P1 · 高' }, { value: 'P2', label: 'P2 · 中' }], value: req.priority || 'P2' });
+    { value: 'P0', label: uiText('P0 · 紧急') }, { value: 'P1', label: uiText('P1 · 高') }, { value: 'P2', label: uiText('P2 · 中') }], value: req.priority || 'P2' });
   // 开发环境描述与本轮验收标准（与创建弹窗同款富文本 + 正文图通道；环境基线共享 reqEnvBaseline）
   const acceptIn = richText({ placeholder: '', uploadImage: reqBodyImageUploader(projectId) });
-  acceptIn.setAttribute('aria-label', '开发环境描述与本轮验收标准');
+  acceptIn.setAttribute('aria-label', uiText('开发环境描述与本轮验收标准'));
 
   // 环境描述基线（共享助手，与创建弹窗同一实现）；首帧基线 + AI 回填/代码图谱收窄复用，绝不二次富化
   const env = await reqEnvBaseline();
@@ -78,12 +78,12 @@ async function openContinueModifyReq(req, local) {
     mode: 'continue',
     requirementId: req.localId,
     alive: () => m.overlay.isConnected,
-    ideaPlaceholder: '一句话描述本轮修改想法，可粘贴/插入图片（最多 4 张）…',
+    ideaPlaceholder: uiText('一句话描述本轮修改想法，可粘贴/插入图片（最多 4 张）…'),
     ideaId: 'cmreq-idea',
     showOverlap: false,
-    hintText: '起草 Agent 将结合原始目标、历史轮次、上一轮交付、测试遗留与当前代码，生成本轮标题/增量描述/实施建议/验收标准草稿；回填后需人工确认发起，不会自动提交。',
-    fillText: '草稿已回填，请核对编辑后点「发起第 ' + nextNo + ' 轮修改」；也可修改想法再次帮写（验收标准块会重建，不累积）。',
-    fillToast: 'AI 草稿已回填，请核对后发起本轮',
+    hintText: uiText('起草 Agent 将结合原始目标、历史轮次、上一轮交付、测试遗留与当前代码，生成本轮标题/增量描述/实施建议/验收标准草稿；回填后需人工确认发起，不会自动提交。'),
+    fillText: uiText("草稿已回填，请核对编辑后点「发起第 {0} 轮修改」；也可修改想法再次帮写（验收标准块会重建，不累积）。", nextNo),
+    fillToast: uiText('AI 草稿已回填，请核对后发起本轮'),
     onSuccess: d => {
       // 回填整体重建确认区（textContent 覆盖）——先撤销既有正文参考图 objectURL 防泄漏
       revokeBodyImages(descIn);
@@ -94,7 +94,7 @@ async function openContinueModifyReq(req, local) {
       // 幂等回填：基于环境基线重建验收标准域，再追加【验收标准】块（逐条编号），重复起草不累积
       const items = String(d.acceptance || '').split('\n').map(s => s.trim()).filter(Boolean)
         .map((s, i) => (i + 1) + '. ' + s).join('\n');
-      acceptIn.textContent = acceptEnvBaseline + (items ? '\n\n【验收标准】\n' + items : '');
+      acceptIn.textContent = acceptEnvBaseline + (items ? uiText("\n\n【验收标准】\n{0}", items) : '');
       if (d.priority) priSel.value = d.priority;
     },
     onFootprintRefill: () => locator.run(false),
@@ -109,23 +109,23 @@ async function openContinueModifyReq(req, local) {
 
   /* ---------- 继承展示（只读 dim 行）：所属项目恒继承；执行通道与团队/执行人默认继承上一轮 ---------- */
   const inheritBlock = h('div', { class: 'f' },
-    h('span', { class: 'fl' }, '继承信息（自动带入，无需重复填写）'),
+    h('span', { class: 'fl' }, uiText('继承信息（自动带入，无需重复填写）')),
     h('div', { class: 'dim', style: 'font-size:12.5px;line-height:1.8' },
-      h('div', null, '所属项目：', req.project || '—'),
-      h('div', null, '执行通道：', channel === 'team' ? '团队' : '单兵'),
-      h('div', null, (channel === 'team' ? '执行团队：' : '执行人：')
-        + (inheritName || '名称未知（按服务端继承解析）')
-        + (inheritName ? '（默认继承上一轮）' : ''))));
+      h('div', null, uiText('所属项目：'), req.project || '—'),
+      h('div', null, uiText('执行通道：'), channel === 'team' ? uiText('团队') : uiText('单兵')),
+      h('div', null, (channel === 'team' ? uiText('执行团队：') : uiText('执行人：'))
+        + (inheritName || uiText('名称未知（按服务端继承解析）'))
+        + (inheritName ? uiText('（默认继承上一轮）') : ''))));
 
   /* ---------- 更改执行目标（可选）：异步只读拉取已导入团队构建下拉；加载中/失败降级不阻塞提交 ---------- */
   const targetHost = h('div', { class: 'f' },
-    h('span', { class: 'fl' }, '更改执行目标（可选）'),
-    h('div', { class: 'dim', style: 'font-size:12.5px' }, spinner(), ' 执行目标列表加载中…（缺省按默认继承下发）'));
+    h('span', { class: 'fl' }, uiText('更改执行目标（可选）')),
+    h('div', { class: 'dim', style: 'font-size:12.5px' }, spinner(), uiText(' 执行目标列表加载中…（缺省按默认继承下发）')));
   let targetSel = null;
   function degradeTarget() {
     targetHost.replaceChildren(
-      h('span', { class: 'fl' }, '更改执行目标（可选）'),
-      h('div', { class: 'dim', style: 'font-size:12.5px;line-height:1.7' }, '目标列表加载失败，将按默认继承下发（服务端权威解析）'));
+      h('span', { class: 'fl' }, uiText('更改执行目标（可选）')),
+      h('div', { class: 'dim', style: 'font-size:12.5px;line-height:1.7' }, uiText('目标列表加载失败，将按默认继承下发（服务端权威解析）')));
   }
 
   /* ---------- 历史轮次 / 上轮交付摘要折叠区（D4/AC4：按需拉取，绝不预拉全量日志/产物） ---------- */
@@ -152,14 +152,14 @@ async function openContinueModifyReq(req, local) {
     const cacheKey = req.id + ':' + r.roundNo;
     const cached = reqRoundDetailCache.get(cacheKey);
     if (cached) { paintRoundDetail(cached, host); return; }
-    host.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, spinner(), ' 轮次详情加载中…'));
+    host.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, spinner(), uiText(' 轮次详情加载中…')));
     API.getRequirementRound(req.id, r.roundNo).then(res => {
       if (!host.isConnected) return;
       reqRoundDetailCache.set(cacheKey, res.round);
       paintRoundDetail(res.round, host);
     }).catch(e => {
       if (!host.isConnected) return;
-      host.replaceChildren(h('div', { style: 'color:var(--amber);font-size:12.5px' }, '轮次详情加载失败：' + (e.message || '未知错误')));
+      host.replaceChildren(h('div', { style: 'color:var(--amber);font-size:12.5px' }, uiText("轮次详情加载失败：{0}", (e.message || uiText('未知错误')))));
     });
   }
   /** 单轮详情轻量渲染：统一编辑器轮（editorVersion2）= 想法 + 确认块；legacy cm 轮 = 修改意见 + 补充验收（逐字口径） */
@@ -168,18 +168,18 @@ async function openContinueModifyReq(req, local) {
     const nodes = [];
     const pre = text => h('div', { style: 'white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.7' }, text);
     if (snap.editorVersion === 2) {
-      nodes.push(h('div', { class: 'dim', style: 'font-size:12px' }, '本轮想法'));
-      nodes.push(pre(snap.idea || snap.supplement || '（无）'));
+      nodes.push(h('div', { class: 'dim', style: 'font-size:12px' }, uiText('本轮想法')));
+      nodes.push(pre(snap.idea || snap.supplement || uiText('（无）')));
       const c = snap.confirmed || {};
-      if (c.title) nodes.push(h('div', { style: 'font-size:12.5px;margin-top:4px' }, h('span', { class: 'dim' }, '本轮标题：'), c.title));
+      if (c.title) nodes.push(h('div', { style: 'font-size:12.5px;margin-top:4px' }, h('span', { class: 'dim' }, uiText('本轮标题：')), c.title));
       if (c.descriptionHtml) { const d = h('div', { class: 'req-desc', html: c.descriptionHtml }); nodes.push(d); hydrateBodyImages(d); }
-      if (c.suggestions) nodes.push(h('div', { style: 'font-size:12.5px;margin-top:4px' }, h('span', { class: 'dim' }, '实施建议：'), c.suggestions));
+      if (c.suggestions) nodes.push(h('div', { style: 'font-size:12.5px;margin-top:4px' }, h('span', { class: 'dim' }, uiText('实施建议：')), c.suggestions));
       if (c.acceptanceHtml) { const a = h('div', { class: 'req-desc', html: c.acceptanceHtml }); nodes.push(a); hydrateBodyImages(a); }
     } else {
-      nodes.push(h('div', { class: 'dim', style: 'font-size:12px' }, '本轮修改意见'));
-      nodes.push(snap.opinionHtml ? h('div', { class: 'req-desc', html: snap.opinionHtml }) : pre(snap.supplement || '（无）'));
+      nodes.push(h('div', { class: 'dim', style: 'font-size:12px' }, uiText('本轮修改意见')));
+      nodes.push(snap.opinionHtml ? h('div', { class: 'req-desc', html: snap.opinionHtml }) : pre(snap.supplement || uiText('（无）')));
       if (snap.acceptanceSupplement) {
-        nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-top:4px' }, '本轮补充验收标准'));
+        nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-top:4px' }, uiText('本轮补充验收标准')));
         nodes.push(snap.acceptanceSupplementHtml ? h('div', { class: 'req-desc', html: snap.acceptanceSupplementHtml }) : pre(snap.acceptanceSupplement));
       }
     }
@@ -187,7 +187,7 @@ async function openContinueModifyReq(req, local) {
   }
   /** 历史轮次列表（数据源 = 详情 DTO rounds 摘要，零额外请求）；每轮「详情」按钮展开才按需拉单轮全量 */
   function renderHistory(bodyHost) {
-    if (!rounds.length) { bodyHost.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, '暂无历史轮次（本次将是第 1 轮）')); return; }
+    if (!rounds.length) { bodyHost.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('暂无历史轮次（本次将是第 1 轮）'))); return; }
     rounds.forEach(r => {
       const st = ROUND_STATUS_META[r.status] || { label: r.status, tone: 'gray' };
       const detailHost = h('div', { style: 'display:none;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg2)' });
@@ -196,10 +196,10 @@ async function openContinueModifyReq(req, local) {
         const open = detailHost.style.display === 'none';
         detailHost.style.display = open ? '' : 'none';
         if (open && !detailLoaded) { detailLoaded = true; loadRoundDetail(r, detailHost); }
-      } }, '详情');
+      } }, uiText('详情'));
       bodyHost.append(h('div', { style: 'padding:6px 0;border-top:1px dashed var(--line);font-size:12.5px' },
         h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
-          h('strong', null, '第 ' + r.roundNo + ' 轮'), miniBadge(st.label, st.tone),
+          h('strong', null, uiText("第 {0} 轮", r.roundNo)), miniBadge(st.label, st.tone),
           h('span', { class: 'dim' }, roundChannelText(r, req) + ' · ' + roundTimeRange(r)), toggleBtn),
         h('div', { class: 'dim', style: 'margin-top:2px' }, roundHeaderText(r)),
         detailHost));
@@ -207,36 +207,36 @@ async function openContinueModifyReq(req, local) {
   }
   /** 上轮交付摘要（展开才 GET deliverables?roundNo=N + reviews；仅文件名/元信息/报告摘录，不读内容字节） */
   function renderPrevDelivery(bodyHost) {
-    if (!last) { bodyHost.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, '暂无上一轮交付（本次将是第 1 轮）')); return; }
-    bodyHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, spinner(), ' 上一轮交付摘要加载中…'));
+    if (!last) { bodyHost.append(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('暂无上一轮交付（本次将是第 1 轮）'))); return; }
+    bodyHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, spinner(), uiText(' 上一轮交付摘要加载中…')));
     Promise.all([
       API.getRequirementDeliverables(req.id, last.roundNo).catch(() => null),
       API.listRequirementReviews(req.id).catch(() => null),
     ]).then(([del, rev]) => {
       if (!bodyHost.isConnected) return;
       const nodes = [];
-      nodes.push(h('div', { class: 'dim', style: 'font-size:12px' }, '第 ' + last.roundNo + ' 轮结果摘要'));
-      nodes.push(h('div', { style: 'white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.7;max-height:160px;overflow:auto' }, last.resultSummary || '（无摘要）'));
+      nodes.push(h('div', { class: 'dim', style: 'font-size:12px' }, uiText("第 {0} 轮结果摘要", last.roundNo)));
+      nodes.push(h('div', { style: 'white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.7;max-height:160px;overflow:auto' }, last.resultSummary || uiText('（无摘要）')));
       if (del && Array.isArray(del.items)) {
-        nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-top:6px' }, '交付产物（' + del.items.length + ' 份，仅列文件名，不加载内容）'));
+        nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-top:6px' }, uiText("交付产物（{0} 份，仅列文件名，不加载内容）", del.items.length)));
         del.items.slice(0, 10).forEach(it => nodes.push(h('div', { class: 'mono', style: 'font-size:11.5px;word-break:break-all' }, it.name)));
-        if (del.finalResult) nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-top:4px' }, '最终 Result：v' + del.finalResult.version + ' · ' + del.finalResult.status));
+        if (del.finalResult) nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-top:4px' }, uiText("最终 Result：v{0} · {1}", del.finalResult.version, del.finalResult.status)));
       }
       const reviews = (rev && Array.isArray(rev.items)) ? rev.items : [];
       const latest = reviews.find(x => x && (x.status === 'success' || x.status === 'error')) || reviews[0];
       if (latest && latest.reportMd) {
-        nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-top:6px' }, '测试复盘摘录'));
+        nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-top:6px' }, uiText('测试复盘摘录')));
         nodes.push(h('div', { style: 'white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.7;max-height:160px;overflow:auto' }, String(latest.reportMd).slice(0, 1500)));
       }
       bodyHost.replaceChildren(...nodes);
     });
   }
-  const historySection = collapsible('历史轮次（' + rounds.length + '）', renderHistory);
-  const prevDeliverySection = collapsible('上一轮交付摘要', renderPrevDelivery);
+  const historySection = collapsible(uiText("历史轮次（{0}）", rounds.length), renderHistory);
+  const prevDeliverySection = collapsible(uiText('上一轮交付摘要'), renderPrevDelivery);
 
   /* ---------- 提交（防重复 + clientToken 幂等 + 202 三形态 toast 镜像 dispatch/continue 先例） ---------- */
   let submitting = false;
-  const submitLabel = '发起第 ' + nextNo + ' 轮修改';
+  const submitLabel = uiText("发起第 {0} 轮修改", nextNo);
   const submitBtn = h('button', { class: 'btn primary', onclick: onSubmit }, icon('hd-dispatch', 16), submitLabel);
   function resetSubmit() {
     submitBtn.disabled = false;
@@ -247,16 +247,16 @@ async function openContinueModifyReq(req, local) {
     if (submitting) return; // 防重复点击守卫
     // 预检镜像后端 E-RND-33（想法纯文本非空）与 zod ≤2000；违反 → toast 拦截，不提交
     const ideaText = assistant.idea.text().trim();
-    if (!ideaText) { toast('修改想法不能为空（请输入一句话修改想法，可附图片）', 'red'); return; }
-    if (ideaText.length > 2000) { toast('想法过长（最多 2000 字），请精简后重试', 'red'); return; }
+    if (!ideaText) { toast(uiText('修改想法不能为空（请输入一句话修改想法，可附图片）'), 'red'); return; }
+    if (ideaText.length > 2000) { toast(uiText('想法过长（最多 2000 字），请精简后重试'), 'red'); return; }
     // 设计资料创建守卫：存在待上传/上传中/失败行 → 拦截
-    if (assetZone.hasPending()) { toast('设计资料仍有未完成或失败的上传，请重试或删除后再发起', 'red'); return; }
+    if (assetZone.hasPending()) { toast(uiText('设计资料仍有未完成或失败的上传，请重试或删除后再发起'), 'red'); return; }
     submitting = true;
-    submitBtn.disabled = true; submitBtn.innerHTML = ''; submitBtn.append(spinner(), ' 发起中…');
+    submitBtn.disabled = true; submitBtn.innerHTML = ''; submitBtn.append(spinner(), uiText(' 发起中…'));
     try {
       // 代码图谱定位兜底（与创建弹窗同款）：当前文本尚无定位结果时先等一次定位（≤4s）
       if (env.hasBoundRepos && projectId) {
-        if (locator.state() === 'indexing') locator.apply({ narrowed: false, reason: '代码索引正在建立或更新，尚未完成' }, false);
+        if (locator.state() === 'indexing') locator.apply({ narrowed: false, reason: uiText('代码索引正在建立或更新，尚未完成') }, false);
         else if (locator.state() !== 'done' || locator.currentText() !== locator.lastText()) await locator.flush();
       }
       // 想法图经正文通道上传（同一 reqBodyImageUploader，无第二份上传实现）→ ideaImageIds 绑轮（D3）
@@ -296,23 +296,23 @@ async function openContinueModifyReq(req, local) {
       const no = (r.round && r.round.roundNo) || nextNo;
       if (r.replayed) {
         // clientToken 命中既有轮：幂等返回该轮，不新建（D3/AC5）
-        toast('已发起第 ' + no + ' 轮修改（重复提交已幂等合并至该轮）', 'green');
+        toast(uiText("已发起第 {0} 轮修改（重复提交已幂等合并至该轮）", no), 'green');
       } else if (r.mode === 'team') {
         const e = r.entry || {};
-        const rankClause = (e.status === 'pending' && e.pendingRank) ? '（第 ' + e.pendingRank + ' 位）' : '';
+        const rankClause = (e.status === 'pending' && e.pendingRank) ? uiText("（第 {0} 位）", e.pendingRank) : '';
         if (e.status === 'sent' || r.forwarded) {
-          toast(r.taskId ? '已发起第 ' + no + ' 轮修改：团队任务已创建（taskId=' + r.taskId + '）'
-            : '已发起第 ' + no + ' 轮修改：已发送至团队 TL', 'green');
+          toast(r.taskId ? uiText("已发起第 {0} 轮修改：团队任务已创建（taskId={1}）", no, r.taskId)
+            : uiText("已发起第 {0} 轮修改：已发送至团队 TL", no), 'green');
         } else if (e.status === 'failed') {
-          toast('第 ' + no + ' 轮修改已入队，但创建团队任务失败：' + (e.error || '未知错误'), 'red');
+          toast(uiText("第 {0} 轮修改已入队，但创建团队任务失败：{1}", no, (e.error || uiText('未知错误'))), 'red');
           render();
-          queueErrorDialog(projectId, e.error || '未知错误');
+          queueErrorDialog(projectId, e.error || uiText('未知错误'));
           return;
         } else {
-          toast('已发起第 ' + no + ' 轮修改：已加入需求队列' + rankClause + '，依赖满足后自动发送给团队', 'green');
+          toast(uiText("已发起第 {0} 轮修改：已加入需求队列{1}，依赖满足后自动发送给团队", no, rankClause), 'green');
         }
       } else {
-        toast('已发起第 ' + no + ' 轮修改：任务 #' + r.taskId + '（后台执行中）', 'cyan');
+        toast(uiText("已发起第 {0} 轮修改：任务 #{1}（后台执行中）", no, r.taskId), 'cyan');
       }
       render();
     } catch (e) {
@@ -320,7 +320,7 @@ async function openContinueModifyReq(req, local) {
       resetSubmit(); // 失败恢复按钮、保留已填内容
       // 未导入团队：弹导入引导（dispatch/sendReqToAgent 同款处理范式）
       if (/请先配置 Agent 团队/.test(e.message)) { noAgentTeamDialog(projectId); return; }
-      toast('继续修改失败：' + e.message, 'red');
+      toast(uiText("继续修改失败：{0}", e.message), 'red');
       // 422（活跃轮次/活跃队列/状态漂移/并发冲突等）：刷新详情收敛最新状态（1603 §3.5 恢复路径）
       if (e.status === 422) render();
     }
@@ -328,24 +328,24 @@ async function openContinueModifyReq(req, local) {
 
   const statusMeta = formatReqStatus(req.status);
   const m = modal({
-    title: '继续修改 · ' + req.id, width: 560,
+    title: uiText("继续修改 · {0}", req.id), width: 560,
     body: [
       // 顶部：编号 + 原始标题 + 「第 N 轮」徽章 + 原需求状态（D6）
       h('div', { style: 'font-size:13px;color:var(--ink2);line-height:1.7;margin-bottom:12px' },
         h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
           h('span', { class: 'mono', style: 'font-weight:600' }, req.id),
-          badge('第 ' + nextNo + ' 轮', 'cyan'),
+          badge(uiText("第 {0} 轮", nextNo), 'cyan'),
           statusBadge(statusMeta)),
         h('div', { style: 'margin-top:4px' }, req.title),
         h('div', { class: 'dim', style: 'font-size:12px;margin-top:2px' },
-          '发起后沿用原需求编号，轮次编号自动递增；原始目标、历史轮次与当前代码基线自动带入，历史轮次内容与附件按轮隔离不覆盖。')),
+          uiText('发起后沿用原需求编号，轮次编号自动递增；原始目标、历史轮次与当前代码基线自动带入，历史轮次内容与附件按轮隔离不覆盖。'))),
       // AI 帮写复合块（共享工厂；一句话想法 + 图片 + 进度/取消/重试）
       assistant.el,
       // 本轮确认区（可编辑 / 跳过 AI 直提）
-      field({ label: '本轮标题', control: titleIn, hint: '缺省沿用原标题；AI 帮写回填后可编辑' }),
-      field({ label: '本轮增量描述', control: descIn, hint: '可直接粘贴图片（走正文参考图通道）；跳过 AI 时缺省以想法文本为增量描述' }),
-      field({ label: '实施建议（可选）', control: suggestionsIn }),
-      field({ label: '开发环境描述与本轮验收标准', control: acceptIn, hint: '环境描述由系统按项目代码库/流水线状态生成，代码图谱分析可收窄为本轮涉及的代码库；「AI 帮写」成功后追加【验收标准】草稿。均可编辑；仅填想法即可直接发起（验收缺省为空）' }),
+      field({ label: uiText('本轮标题'), control: titleIn, hint: uiText('缺省沿用原标题；AI 帮写回填后可编辑') }),
+      field({ label: uiText('本轮增量描述'), control: descIn, hint: uiText('可直接粘贴图片（走正文参考图通道）；跳过 AI 时缺省以想法文本为增量描述') }),
+      field({ label: uiText('实施建议（可选）'), control: suggestionsIn }),
+      field({ label: uiText('开发环境描述与本轮验收标准'), control: acceptIn, hint: uiText('环境描述由系统按项目代码库/流水线状态生成，代码图谱分析可收窄为本轮涉及的代码库；「AI 帮写」成功后追加【验收标准】草稿。均可编辑；仅填想法即可直接发起（验收缺省为空）') }),
       locator.el,
       // 设计资料与附件
       assetZone.el,
@@ -354,13 +354,13 @@ async function openContinueModifyReq(req, local) {
       prevDeliverySection,
       // 继承与调整
       inheritBlock,
-      field({ label: '优先级（默认继承）', control: priSel, hint: '默认继承需求优先级，可调整（developer 权限），仅对本轮生效' }),
+      field({ label: uiText('优先级（默认继承）'), control: priSel, hint: uiText('默认继承需求优先级，可调整（developer 权限），仅对本轮生效') }),
       targetHost,
       h('div', { class: 'hint' },
-        '提交前帮写、编辑、取消不创建轮次、不派单；重复点击经幂等键合并，恰一轮生效。'),
+        uiText('提交前帮写、编辑、取消不创建轮次、不派单；重复点击经幂等键合并，恰一轮生效。')),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       submitBtn,
     ],
     // 取消/关闭零副作用：停轮询 + 取消本轮 running 草稿 + 弃用 draft 资料集 + 释放正文图 objectURL（提交前无创建轮次/派单写调用）
@@ -385,7 +385,7 @@ async function openContinueModifyReq(req, local) {
         const leader = agents.find(a => a.teamRole === 'LEADER') || null;
         return { teamId: t.teamId, teamName: t.teamName || '', leader, workers: agents.filter(a => a !== leader) };
       });
-      const options = [{ value: '', label: '默认继承' + (inheritName ? '（' + inheritName + '）' : '') }];
+      const options = [{ value: '', label: uiText("默认继承{0}", (inheritName ? '（' + inheritName + '）' : '')) }];
       if (channel === 'team') {
         teams.filter(t => t.leader).forEach(t => options.push({ value: t.teamId, label: t.teamName || t.teamId }));
       } else {
@@ -394,11 +394,11 @@ async function openContinueModifyReq(req, local) {
       }
       targetSel = select({ options, value: '' });
       targetHost.replaceChildren(
-        h('span', { class: 'fl' }, '更改执行目标（可选）'),
+        h('span', { class: 'fl' }, uiText('更改执行目标（可选）')),
         targetSel,
         h('span', { class: 'hint' }, channel === 'team'
-          ? '缺省沿用上一轮执行团队（服务端权威解析）；仅可更改为已导入团队'
-          : '缺省沿用上一轮执行人（服务端权威解析）；仅可更改为项目已导入团队成员'));
+          ? uiText('缺省沿用上一轮执行团队（服务端权威解析）；仅可更改为已导入团队')
+          : uiText('缺省沿用上一轮执行人（服务端权威解析）；仅可更改为项目已导入团队成员')));
     }).catch(() => {
       if (!m.overlay.isConnected) return;
       degradeTarget();
@@ -419,7 +419,7 @@ async function openContinueModifyReq(req, local) {
     回查自身失败 → 弹窗保留、提交按钮保持 disabled，dim 提示 + 「重新回查」按钮（仅重复只读回查）。
     失败路径不得直接调 render()——其首行 closeAllModals() 会清空弹层丢失已填内容。 */
 function legacyAwaitingRecheck(req, m, submitBtn, resetSubmit, hintHost) {
-  submitBtn.disabled = true; submitBtn.innerHTML = ''; submitBtn.append(spinner(), ' 状态回查中…');
+  submitBtn.disabled = true; submitBtn.innerHTML = ''; submitBtn.append(spinner(), uiText(' 状态回查中…'));
   hintHost.style.display = 'none';
   hintHost.replaceChildren();
   API.getRequirement(req.localId).then(d => {
@@ -435,10 +435,10 @@ function legacyAwaitingRecheck(req, m, submitBtn, resetSubmit, hintHost) {
     resetSubmit(true); // 提交按钮保持 disabled（原标签），仅开放只读重新回查
     hintHost.style.display = '';
     hintHost.replaceChildren(
-      h('div', null, '状态回查失败，请重试回查或手动刷新页面后再操作'),
+      h('div', null, uiText('状态回查失败，请重试回查或手动刷新页面后再操作')),
       h('div', { style: 'margin-top:6px' },
         h('button', { class: 'btn sm', type: 'button',
-          onclick: () => legacyAwaitingRecheck(req, m, submitBtn, resetSubmit, hintHost) }, '重新回查')));
+          onclick: () => legacyAwaitingRecheck(req, m, submitBtn, resetSubmit, hintHost) }, uiText('重新回查'))));
   });
 }
 
@@ -454,39 +454,39 @@ function reqConfirmActionPanel(req, local, canDevelop) {
   if (last) {
     const st = ROUND_STATUS_META[last.status] || { label: last.status, tone: 'gray' };
     body.push(h('div', { class: 'dim', style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px' },
-      h('span', null, '第 ' + last.roundNo + ' 轮已完成（' + roundChannelText(last, req) + ' · ' + roundTimeRange(last) + '）'),
+      h('span', null, uiText("第 {0} 轮已完成（{1} · {2}）", last.roundNo, roundChannelText(last, req), roundTimeRange(last))),
       miniBadge(st.label, st.tone)));
     body.push(h('div', { style: 'font-size:13px;line-height:1.7;white-space:pre-wrap;margin-top:6px' },
-      last.resultSummary || '（无摘要）'));
+      last.resultSummary || uiText('（无摘要）')));
   } else {
-    body.push(h('div', { class: 'dim', style: 'font-size:13px' }, '（暂无轮次摘要）'));
+    body.push(h('div', { class: 'dim', style: 'font-size:13px' }, uiText('（暂无轮次摘要）')));
   }
   // 本轮授权（双布尔独立展示；缺省防御双未授予，不造数）
   body.push(h('div', { class: 'dim', style: 'font-size:13px;margin-top:8px' },
-    '本轮授权：' + roundAuthText(last ? last.authorization : null)));
+    uiText("本轮授权：{0}", roundAuthText(last ? last.authorization : null))));
   // 未完成事项：数据驱动的收敛状态提示，不虚构逐条清单（待确认起算时间已在 sub 承载）
   body.push(h('div', { class: 'dim', style: 'font-size:13px;line-height:1.8;margin-top:8px' },
-    h('div', null, '主状态：' + formatReqStatus(req.status).label + '（未完结，确认完成后置为「已完成」）'),
+    h('div', null, uiText("主状态：{0}（未完结，确认完成后置为「已完成」）", formatReqStatus(req.status).label)),
     req.queueStatus === 'round_done'
-      ? h('div', null, '队列：本轮完成待确认（确认完成后收敛为「已完成」）')
+      ? h('div', null, uiText('队列：本轮完成待确认（确认完成后收敛为「已完成」）'))
       : null));
   // 不触发部署明示
   body.push(h('div', { style: 'font-size:13px;color:var(--amber);margin-top:8px' },
-    '确认完成仅收敛需求状态与队列，不会触发任何部署。'));
+    uiText('确认完成仅收敛需求状态与队列，不会触发任何部署。')));
   // 按钮行：主次沿用 1569 旧面板范式（续轮 primary、确认默认）；viewer 只读提示无触发按钮
   if (canDevelop) {
     body.push(h('div', { style: 'display:flex;gap:8px;margin-top:12px' },
       h('button', { class: 'btn primary', onclick: () => openLegacyContinueReq(req, local) },
-        icon('hd-dispatch', 16), '继续修改'),
+        icon('hd-dispatch', 16), uiText('继续修改')),
       h('button', { class: 'btn', onclick: () => openLegacyConfirmDoneReq(req, local) },
-        icon('hd-done', 16), '确认需求完成')));
+        icon('hd-done', 16), uiText('确认需求完成'))));
   } else {
     body.push(h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:12px' },
-      '当前角色为只读，无法确认或继续修改；如需操作请联系开发者及以上角色。'));
+      uiText('当前角色为只读，无法确认或继续修改；如需操作请联系开发者及以上角色。')));
   }
   return panel({
-    title: [icon('hd-done', 16), '本轮已完成，请确认下一步'],
-    sub: req.awaitingConfirmSince ? '待确认自 ' + fmtReqTime(req.awaitingConfirmSince) : null,
+    title: [icon('hd-done', 16), uiText('本轮已完成，请确认下一步')],
+    sub: req.awaitingConfirmSince ? uiText("待确认自 {0}", fmtReqTime(req.awaitingConfirmSince)) : null,
     body,
   });
 }
@@ -496,28 +496,28 @@ function reqConfirmActionPanel(req, local, canDevelop) {
     成功 200 → 关弹窗 + toast + render() 收敛（status=done/awaitingConfirm=false，操作区随条件消失）；
     失败走 §4.2 统一恢复（弹窗不关闭、note 保留；422/网络类先回查）。取消/关闭零副作用。 */
 function openLegacyConfirmDoneReq(req, local) {
-  const noteIn = textarea({ rows: 3, placeholder: '确认决策说明（可空，最多 500 字）' });
+  const noteIn = textarea({ rows: 3, placeholder: uiText('确认决策说明（可空，最多 500 字）') });
   noteIn.setAttribute('maxlength', '500');
-  noteIn.setAttribute('aria-label', '确认决策说明（可空，最多 500 字）');
+  noteIn.setAttribute('aria-label', uiText('确认决策说明（可空，最多 500 字）'));
   const recheckHint = h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:8px;display:none' });
-  const submitBtn = h('button', { class: 'btn primary', onclick: onSubmit }, icon('hd-done', 16), '确认完成');
+  const submitBtn = h('button', { class: 'btn primary', onclick: onSubmit }, icon('hd-done', 16), uiText('确认完成'));
   function resetSubmit(disabled) {
     submitBtn.disabled = disabled;
     submitBtn.innerHTML = '';
-    submitBtn.append(icon('hd-done', 16), '确认完成');
+    submitBtn.append(icon('hd-done', 16), uiText('确认完成'));
   }
   async function onSubmit() {
     const note = noteIn.value.trim();
-    if (note.length > 500) { toast('确认决策说明最多 500 字，请精简后重试', 'red'); return; }
-    submitBtn.disabled = true; submitBtn.innerHTML = ''; submitBtn.append(spinner(), ' 确认中…');
+    if (note.length > 500) { toast(uiText('确认决策说明最多 500 字，请精简后重试'), 'red'); return; }
+    submitBtn.disabled = true; submitBtn.innerHTML = ''; submitBtn.append(spinner(), uiText(' 确认中…'));
     try {
       await API.confirmRequirementRounds(req.localId, note ? { note } : {});
       mm.close();
-      toast('需求 ' + req.id + ' 已确认完成', 'green');
+      toast(uiText("需求 {0} 已确认完成", req.id), 'green');
       render();
     } catch (e) {
       // 弹窗不关闭、note 保留；失败路径不得直接 render()（会清空弹层丢失已填内容）
-      toast('确认完成失败：' + e.message, 'red');
+      toast(uiText("确认完成失败：{0}", e.message), 'red');
       // 422/网络类（无 status 的传输错误）：状态不明先回查（AC5）
       if (e.status === 422 || e.status == null) { legacyAwaitingRecheck(req, mm, submitBtn, resetSubmit, recheckHint); return; }
       // 400/403（参数/权限类，与状态无关）及其余状态码：恢复按钮可点，toast 透传，不回查
@@ -525,18 +525,18 @@ function openLegacyConfirmDoneReq(req, local) {
     }
   }
   const mm = modal({
-    title: '确认需求完成', width: 480,
+    title: uiText('确认需求完成'), width: 480,
     body: [
       h('div', { style: 'font-size:13px;color:var(--amber);line-height:1.7' },
-        '确认后需求置为已完成，放行下游依赖并触发代码索引刷新与自动复盘，不可撤销。'),
-      h('div', { style: 'font-size:13px;line-height:1.7;margin-top:6px' }, '确认完成不会触发部署。'),
+        uiText('确认后需求置为已完成，放行下游依赖并触发代码索引刷新与自动复盘，不可撤销。')),
+      h('div', { style: 'font-size:13px;line-height:1.7;margin-top:6px' }, uiText('确认完成不会触发部署。')),
       h('div', { class: 'dim', style: 'font-size:13px;line-height:1.7;margin-top:6px' },
-        '如还需补充实施或验证，请改用「继续修改」。'),
-      field({ label: '确认决策说明（可空）', control: noteIn }),
+        uiText('如还需补充实施或验证，请改用「继续修改」。')),
+      field({ label: uiText('确认决策说明（可空）'), control: noteIn }),
       recheckHint,
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => mm.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => mm.close() }, uiText('取消')),
       submitBtn,
     ],
   });
@@ -561,17 +561,17 @@ function openLegacyContinueReq(req, local) {
     : ((lastFull && lastFull.deliverableRefs && lastFull.deliverableRefs.agentName) || req.lastExecAgentName || null);
 
   // 修改意见（必填，纯文本）
-  const opinionIn = textarea({ rows: 4, placeholder: '输入修改意见…（必填）' });
-  opinionIn.setAttribute('aria-label', '修改意见（必填）');
+  const opinionIn = textarea({ rows: 4, placeholder: uiText('输入修改意见…（必填）') });
+  opinionIn.setAttribute('aria-label', uiText('修改意见（必填）'));
   // 补充验收条件（可选，纯文本，仅对本轮生效）
-  const acceptIn = textarea({ rows: 3, placeholder: '补充验收条件（可选，仅对本轮生效）…' });
-  acceptIn.setAttribute('aria-label', '补充验收条件（可选，仅对本轮生效）');
+  const acceptIn = textarea({ rows: 3, placeholder: uiText('补充验收条件（可选，仅对本轮生效）…') });
+  acceptIn.setAttribute('aria-label', uiText('补充验收条件（可选，仅对本轮生效）'));
   // 执行范围（必填恒传，默认 implement；中文标签前后端镜像 ROUND_SCOPE_META）
   const scopeSel = select({
     options: Object.keys(ROUND_SCOPE_META).map(k => ({ value: k, label: ROUND_SCOPE_META[k].label })),
     value: 'implement',
   });
-  scopeSel.setAttribute('aria-label', '执行范围');
+  scopeSel.setAttribute('aria-label', uiText('执行范围'));
   // 本轮授权：双 checkbox 默认不勾（缺省双 false 语义由默认不勾承载；提交恒显式传两键）
   const cbStyle = 'width:15px;height:15px;margin:0;vertical-align:middle;accent-color:var(--cyan)';
   const writeCb = h('input', { type: 'checkbox', style: cbStyle });
@@ -579,22 +579,22 @@ function openLegacyContinueReq(req, local) {
 
   const recheckHint = h('div', { class: 'dim', style: 'font-size:12.5px;margin-top:8px;display:none' });
   let busy = false; // 防重复点击守卫（旧 doContinue 范式）：提交即 disabled + spinner + busy 标志
-  const submitBtn = h('button', { class: 'btn primary', onclick: onSubmit }, icon('hd-dispatch', 16), '发起继续修改');
+  const submitBtn = h('button', { class: 'btn primary', onclick: onSubmit }, icon('hd-dispatch', 16), uiText('发起继续修改'));
   function resetSubmit(disabled) {
     submitBtn.disabled = disabled;
     submitBtn.innerHTML = '';
-    submitBtn.append(icon('hd-dispatch', 16), '发起继续修改');
+    submitBtn.append(icon('hd-dispatch', 16), uiText('发起继续修改'));
   }
   async function onSubmit() {
     if (busy) return;
     const opinionText = opinionIn.value.trim();
     const acceptText = acceptIn.value.trim();
-    if (!opinionText) { toast('修改意见不能为空', 'red'); return; } // 意见必填拦截不提交（AC3）
-    const supplement = acceptText ? opinionText + '\n\n补充验收条件：\n' + acceptText : opinionText;
+    if (!opinionText) { toast(uiText('修改意见不能为空'), 'red'); return; } // 意见必填拦截不提交（AC3）
+    const supplement = acceptText ? uiText("{0}\n\n补充验收条件：\n{1}", opinionText, acceptText) : opinionText;
     // 上限口径镜像 zod .trim().max(2000)：先 trim 后计量；服务端仍是权威
-    if (supplement.length > 2000) { toast('内容过长（修改意见与补充验收条件合计最多 2000 字），请精简后重试', 'red'); return; }
+    if (supplement.length > 2000) { toast(uiText('内容过长（修改意见与补充验收条件合计最多 2000 字），请精简后重试'), 'red'); return; }
     busy = true;
-    submitBtn.disabled = true; submitBtn.innerHTML = ''; submitBtn.append(spinner(), ' 提交中…');
+    submitBtn.disabled = true; submitBtn.innerHTML = ''; submitBtn.append(spinner(), uiText(' 提交中…'));
     try {
       // authorization 恒显式传两键（zod 显式对象须两键齐全）；不传 teamId（后端继承链权威解析）
       const r = await API.continueRequirementRound(req.localId, {
@@ -607,28 +607,28 @@ function openLegacyContinueReq(req, local) {
       if (r.mode === 'team') {
         const e = r.entry || {};
         // 位次子句仅 pending 且 pendingRank 有效时渲染，缺失省略（1589 口径）
-        const rankClause = (e.status === 'pending' && e.pendingRank) ? '（第 ' + e.pendingRank + ' 位）' : '';
+        const rankClause = (e.status === 'pending' && e.pendingRank) ? uiText("（第 {0} 位）", e.pendingRank) : '';
         if (e.status === 'sent' || r.forwarded) {
           // 派发窗口（sent 但任务号未回写）省略任务号子句
-          toast(r.taskId ? '已发起第 ' + no + ' 轮：团队任务已创建（taskId=' + r.taskId + '）'
-            : '已发起第 ' + no + ' 轮：已发送至团队 TL', 'green');
+          toast(r.taskId ? uiText("已发起第 {0} 轮：团队任务已创建（taskId={1}）", no, r.taskId)
+            : uiText("已发起第 {0} 轮：已发送至团队 TL", no), 'green');
         } else if (e.status === 'failed') {
           // 成功响应内的入队失败：轮次已创建、队列行 failed 承载原因，非「状态不明」，不适用回查
-          toast('第 ' + no + ' 轮已入队，但创建团队任务失败：' + (e.error || '未知错误'), 'red');
+          toast(uiText("第 {0} 轮已入队，但创建团队任务失败：{1}", no, (e.error || uiText('未知错误'))), 'red');
           render();
-          queueErrorDialog(projectId, e.error || '未知错误');
+          queueErrorDialog(projectId, e.error || uiText('未知错误'));
           return;
         } else {
-          toast('已发起第 ' + no + ' 轮：已加入需求队列' + rankClause + '，依赖满足后自动发送给团队', 'green');
+          toast(uiText("已发起第 {0} 轮：已加入需求队列{1}，依赖满足后自动发送给团队", no, rankClause), 'green');
         }
       } else {
-        toast('已发起第 ' + no + ' 轮：任务 #' + r.taskId + '（后台执行中）', 'cyan');
+        toast(uiText("已发起第 {0} 轮：任务 #{1}（后台执行中）", no, r.taskId), 'cyan');
       }
       render();
     } catch (e) {
       busy = false;
       // 弹窗不关闭、意见/补充验收/范围/授权全部保留；失败路径不得直接 render()
-      toast('继续修改失败：' + e.message, 'red');
+      toast(uiText("继续修改失败：{0}", e.message), 'red');
       // 未导入团队：追加堆叠导入引导（1603 同款处理范式，弹窗保留）
       if (/请先配置 Agent 团队/.test(e.message)) noAgentTeamDialog(projectId);
       // 422/网络类（无 status 的传输错误）：状态不明先回查（AC5）
@@ -638,28 +638,28 @@ function openLegacyContinueReq(req, local) {
     }
   }
   const m = modal({
-    title: '继续修改 · ' + req.id, width: 560,
+    title: uiText("继续修改 · {0}", req.id), width: 560,
     body: [
-      field({ label: '修改意见', required: true, control: opinionIn }),
-      field({ label: '补充验收条件（可选）', control: acceptIn, hint: '仅对本轮生效，不改写需求原验收标准' }),
+      field({ label: uiText('修改意见'), required: true, control: opinionIn }),
+      field({ label: uiText('补充验收条件（可选）'), control: acceptIn, hint: uiText('仅对本轮生效，不改写需求原验收标准') }),
       // 继承信息（只读 dim 行）：所属项目 / 执行通道 / 执行团队或执行人；不提供更改执行目标控件
       h('div', { class: 'f' },
-        h('span', { class: 'fl' }, '继承信息（自动带入，无需重复填写）'),
+        h('span', { class: 'fl' }, uiText('继承信息（自动带入，无需重复填写）')),
         h('div', { class: 'dim', style: 'font-size:12.5px;line-height:1.8' },
-          h('div', null, '所属项目：', req.project || '—'),
-          h('div', null, '执行通道：', channel === 'team' ? '团队' : '单兵'),
-          h('div', null, (channel === 'team' ? '执行团队：' : '执行人：')
-            + (inheritName || '名称未知（按服务端继承解析）')))),
-      field({ label: '执行范围', required: true, control: scopeSel }),
-      h('div', { class: 'f', role: 'group', 'aria-label': '本轮授权' },
-        h('span', { class: 'fl' }, '本轮授权'),
-        h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:13px' }, writeCb, '写入授权'),
-        h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:13px;margin-top:6px' }, deployCb, '部署授权'),
-        h('span', { class: 'hint' }, '授权仅对本轮生效，不延续上一轮')),
+          h('div', null, uiText('所属项目：'), req.project || '—'),
+          h('div', null, uiText('执行通道：'), channel === 'team' ? uiText('团队') : uiText('单兵')),
+          h('div', null, (channel === 'team' ? uiText('执行团队：') : uiText('执行人：'))
+            + (inheritName || uiText('名称未知（按服务端继承解析）'))))),
+      field({ label: uiText('执行范围'), required: true, control: scopeSel }),
+      h('div', { class: 'f', role: 'group', 'aria-label': uiText('本轮授权') },
+        h('span', { class: 'fl' }, uiText('本轮授权')),
+        h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:13px' }, writeCb, uiText('写入授权')),
+        h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:13px;margin-top:6px' }, deployCb, uiText('部署授权')),
+        h('span', { class: 'hint' }, uiText('授权仅对本轮生效，不延续上一轮'))),
       recheckHint,
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       submitBtn,
     ],
   });

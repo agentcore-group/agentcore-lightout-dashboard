@@ -51,7 +51,7 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
   const viewer = isViewerProject(cur);
   if (viewer) {
     wrap.append(h('div', { class: 'hint', style: 'margin-bottom:10px' },
-      '你是该项目的浏览者，仅可只读浏览'));
+      uiText('你是该项目的浏览者，仅可只读浏览')));
   }
 
   /* ===== 视图状态（全部闭包私有，视图重建即重置——除视图偏好外零持久化，设计 §2.6.2） ===== */
@@ -74,13 +74,13 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
 
   let team = reqTeamSel.get(projectId) || '';
   let projectTotal;
-  const searchInput = input({ placeholder: '搜索需求…', 'aria-label': '搜索看板需求', id: 'req-kanban-search' });
+  const searchInput = input({ placeholder: uiText('搜索需求…'), 'aria-label': uiText('搜索看板需求'), id: 'req-kanban-search' });
   searchInput.style.paddingLeft = '32px';
   searchInput.value = embedOpts?.switchQuery || '';
-  const copyBtn = h('button', { class: 'btn ghost', title: '复制看板需求信息', 'aria-label': '复制看板需求信息',
+  const copyBtn = h('button', { class: 'btn ghost', title: uiText('复制看板需求信息'), 'aria-label': uiText('复制看板需求信息'),
     disabled: true, onclick: async () => {
       const ok = await copyText(reqPageTsv(boardItems));
-      toast(ok ? '已复制看板 ' + boardItems.length + ' 条需求' : '复制失败，请手动复制', ok ? 'green' : 'red');
+      toast(ok ? uiText("已复制看板 {0} 条需求", boardItems.length) : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
     } }, icon('hd-copy', 16));
   const columnButton = (label, open) => h('button', { class: 'btn sm', onclick: () => {
     KANBAN_COLUMN_ORDER.forEach(key => { colOpen[key] = open; });
@@ -88,7 +88,7 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
   } }, label);
   reqToolbar({
     board: true, wrap, projectId, searchInput, copyBtn, team,
-    options: [columnButton('展开全部列', true), columnButton('收起全部列', false)],
+    options: [columnButton(uiText('展开全部列'), true), columnButton(uiText('收起全部列'), false)],
     onTeam: value => { team = value; clearTimeout(searchTimer); loadKanban(); },
     reset: () => {
       clearTimeout(searchTimer);
@@ -107,7 +107,7 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
   });
 
   /* ===== 看板头行：「共 N 张卡片」（q 过滤后 total）+ 截断 hint（仅 truncated=true 显示，文案锁定 §2.6.6） ===== */
-  const totalSpan = h('span', { style: 'font-size:12.5px;color:var(--ink-2)' }, '共 0 张卡片');
+  const totalSpan = h('span', { style: 'font-size:12.5px;color:var(--ink-2)' }, uiText('共 0 张卡片'));
   const truncHintEl = h('span', { class: 'hint', style: 'display:none' });
   const headRow = h('div', { style: 'display:flex;gap:10px;align-items:baseline;margin:0 0 10px;flex-wrap:wrap' },
     totalSpan, truncHintEl);
@@ -115,7 +115,7 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
   const boardHost = h('div', null);
   wrap.append(headRow, boardHost);
   // 首帧加载中占位（app.js 对 Promise 视图 resolve 后才 paint，首帧即有数据或 ErrorState，无闪烁空窗）
-  boardHost.append(Loading('需求看板加载中…'));
+  boardHost.append(Loading(uiText('需求看板加载中…')));
 
   /** 计数回写（REQ-2026-1506 单一实时源跨视图延续，设计 §2.6.7）：八键求和 → DB.projects.requirementCount + TAB 徽标；
       与 reqList updateCounts 同式，去掉段 span 分支（看板无分段行）。
@@ -137,7 +137,7 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
   function kanbanCard(r) {
     const card = h('div', {
       role: 'button', tabindex: '0',
-      'aria-label': '需求 ' + r.id + '：' + r.title + '，进入详情',
+      'aria-label': uiText("需求 {0}：{1}，进入详情", r.id, r.title),
       class: 'kanban-item',
       onclick: () => navigate(reqDetailPath(r)),
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(reqDetailPath(r)); } },
@@ -148,7 +148,7 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
         h('span', { style: 'flex:none;display:inline-flex' }, priTag(r.priority))),
       // 行2：标题（13px/500 两行截断，全文挂 title 悬浮；长标题不逐字竖排，1442 先例精神）
       h('div', { title: r.title,
-        style: 'font-size:13px;font-weight:500;color:var(--text-title);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all' }, r.title),
+        style: 'font-size:13px;font-weight:500;color:var(--text-title);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere' }, r.title),
       // 行3：负责人（省略号；REQ-2026-1556 改显 ownerDisplayName 姓名优先、原值兜底，title 悬浮同口径，
       // mapLocalReq 已兜底「—」）+ 任务状态小徽标（列表同款函数/文案/色调，不可点击仅 title 提示）
       h('div', { style: 'display:flex;align-items:center;gap:6px' },
@@ -178,8 +178,8 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
     headAttrs.role = 'button';
     headAttrs.tabindex = '0';
     headAttrs['aria-expanded'] = expanded ? 'true' : 'false';
-    headAttrs['aria-label'] = (expanded ? '收起' : '展开') + meta.label + '需求列';
-    headAttrs.title = expanded ? '点击收起' + meta.label + '需求列' : '点击展开' + meta.label + '需求列';
+    headAttrs['aria-label'] = uiText("{0}需求列", (expanded ? uiText('收起') : uiText('展开')) + meta.label);
+    headAttrs.title = expanded ? uiText("点击收起{0}需求列", meta.label) : uiText("点击展开{0}需求列", meta.label);
     // 只替换当前列，保留其他列的位置与滚动状态。
     const toggle = () => {
       colOpen[key] = !expanded;
@@ -196,7 +196,7 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
       // 列体独立纵向滚动（列头恒可见）；卡片序 = items 过滤到该列后的到达序（服务端 id DESC）
       const body = h('div', { class: 'kanban-items' });
       if (rows.length) rows.forEach(r => body.append(kanbanCard(r)));
-      else body.append(h('div', { style: 'font-size:12px;color:var(--ink-3);padding:8px 4px' }, '暂无需求'));
+      else body.append(h('div', { style: 'font-size:12px;color:var(--ink-3);padding:8px 4px' }, uiText('暂无需求')));
       col.append(body);
     }
     return col;
@@ -206,13 +206,13 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
       total=0 → 整体 emptyState（toolbar/头行保留）；八列横向滚动容器承接窄屏（不压缩列、不折行，1442/1443/1486 先例） */
   function renderBoard() {
     boardHost.innerHTML = '';
-    if (!projectId) { boardHost.append(emptyState('请先选择产线')); return; }
-    if (boardTotal === 0) { boardHost.append(emptyState('没有符合条件的需求')); return; }
+    if (!projectId) { boardHost.append(emptyState(uiText('请先选择产线'))); return; }
+    if (boardTotal === 0) { boardHost.append(emptyState(uiText('没有符合条件的需求'))); return; }
     const cols = h('div', { class: 'kanban-lanes' });
     KANBAN_COLUMN_ORDER.forEach(key => {
       cols.append(kanbanColumn(key, boardItems.filter(r => r.status === key)));
     });
-    boardHost.append(h('div', { class: 'kanban-scroll', role: 'region', 'aria-label': '各状态需求' }, cols));
+    boardHost.append(h('div', { class: 'kanban-scroll', role: 'region', 'aria-label': uiText('各状态需求') }, cols));
   }
 
   /** 看板通道（唯一卡片数据源，设计 §2.6.2）：q 服务端 ILIKE code/title/owner 与列表同口径，limit=1000；
@@ -231,9 +231,9 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
       if (seq !== kanbanSeq || (booted && !wrap.isConnected)) return false; // 过期/视图已离开：静默丢弃
       if (!booted) {
         boardHost.innerHTML = '';
-        boardHost.append(ErrorState({ title: '需求看板加载失败', detail: e.message, onRetry: () => loadKanban() }));
+        boardHost.append(ErrorState({ title: uiText('需求看板加载失败'), detail: e.message, onRetry: () => loadKanban() }));
       } else {
-        toast('加载需求看板失败：' + e.message, 'red'); // 已有看板保留不清空，可重试
+        toast(uiText("加载需求看板失败：{0}", e.message), 'red'); // 已有看板保留不清空，可重试
       }
       return false;
     }
@@ -249,9 +249,9 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
     booted = true;
     renderBoard();
     // 头行：q 过滤后 total（随搜索变化）+ 截断 hint（文案锁定设计 §2.6.6，⚠ 前缀）
-    totalSpan.textContent = '共 ' + boardTotal + ' 张卡片';
+    totalSpan.textContent = uiText("共 {0} 张卡片", boardTotal);
     if (boardTruncated) {
-      truncHintEl.textContent = '⚠ 匹配需求共 ' + boardTotal + ' 条，超出单次展示上限 1000 条，仅显示编号最新的 1000 条；可用搜索缩小范围，或切回列表视图分页浏览全部';
+      truncHintEl.textContent = uiText("⚠ 匹配需求共 {0} 条，超出单次展示上限 1000 条，仅显示编号最新的 1000 条；可用搜索缩小范围，或切回列表视图分页浏览全部", boardTotal);
       truncHintEl.style.display = '';
     } else {
       truncHintEl.style.display = 'none';
@@ -267,7 +267,7 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
   async function doRefreshKanban() {
     if (refreshing) return;
     // projectId 用渲染时捕获的闭包值，避免请求期间切换项目造成串项目污染
-    if (!projectId) { toast('请先选择产线', 'amber'); return; }
+    if (!projectId) { toast(uiText('请先选择产线'), 'amber'); return; }
     refreshing = true;
     try {
       const boardJob = loadKanban(); // 看板通道：搜索词闭包实时读取（保留）；自带序号守卫与失败 toast
@@ -284,7 +284,7 @@ Views.reqKanban = async function (filterStatus, embedOpts) {
       // typeof 守卫沿用视图内先例（app.js 后加载）；wrap.isConnected 防视图已离开仍写时刻
       if (wrap.isConnected && typeof markDataSynced === 'function') markDataSynced();
     } catch (e) {
-      toast('刷新看板失败：' + e.message, 'red'); // 已有看板保留不清空，可立即重试
+      toast(uiText("刷新看板失败：{0}", e.message), 'red'); // 已有看板保留不清空，可立即重试
     } finally {
       refreshing = false;
     }

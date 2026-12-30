@@ -185,6 +185,8 @@ export const createTeamBody = z.object({
     description: z.string().trim().max(256).optional(),
   }).optional(),
   /** REQ-2026-1693 additive：请求级幂等键（UUID；同键重复提交返回既有 provisionId，不重复创建） */
+  // 模板快捷创建要求新团队，既有客户端仍可按名称复用。
+  requireNewTeam: z.boolean().optional(),
   idempotencyKey: z.string().uuid('幂等键需为 UUID').optional(),
   /** REQ-2026-1693 additive：客户可达黑灯 HTTPS 地址（内置 MCP 占位符 {{HEIDENG_BASE_URL}} 解析用；https 强制） */
   heidengBaseUrl: z.string().max(512).refine(v => /^https:\/\//i.test(v), '客户可达黑灯地址必须为 https').optional(),
@@ -323,6 +325,7 @@ interface ProvisionCtx {
   /** REQ-2026-1598 additive：创建时另存为模板（可选；名称/描述非敏感） */
   saveAsTemplate?: { name: string; description?: string };
   /** REQ-2026-1693 additive：请求级幂等键 / 客户可达黑灯 HTTPS 地址 / STS token（内存） */
+  requireNewTeam?: boolean;
   idempotencyKey?: string;
   heidengBaseUrl?: string;
   securityToken?: string;
@@ -433,7 +436,7 @@ function redactedRequest(ctx: ProvisionCtx): Record<string, unknown> {
 /** 错误脱敏：剔除可能在 message 里出现的密钥子串 + 截断 1024 */
 function sanitizeError(e: unknown, ctx: ProvisionCtx): string {
   let msg = e instanceof Error ? e.message : String(e);
-  const secrets = [ctx.model.apiKey, ctx.admin.password, ctx.ak, ctx.sk, ...ctx.members.map(m => m.password), ...ctx.credentials.map(c => c.apiKey), ...ctx.mcps.map(m => m.apiKey), ctx.leader.harness?.connectorServiceAccountKey, ...ctx.workers.map(w => w.harness?.connectorServiceAccountKey), ...[ctx.leader, ...ctx.workers].map(a => a.model?.apiKey), ...ctx.extraSecrets];
+  const secrets = [ctx.model.apiKey, ctx.admin.password, ctx.ak, ctx.sk, ctx.securityToken, ...ctx.members.map(m => m.password), ...ctx.credentials.map(c => c.apiKey), ...ctx.mcps.map(m => m.apiKey), ctx.leader.harness?.connectorServiceAccountKey, ...ctx.workers.map(w => w.harness?.connectorServiceAccountKey), ...[ctx.leader, ...ctx.workers].map(a => a.model?.apiKey), ...ctx.extraSecrets];
   for (const s of secrets) {
     if (s && s.length >= 4) msg = msg.split(s).join('***');
   }
@@ -949,7 +952,7 @@ async function ensureTeam(
 async function runProvision(ctx: ProvisionCtx): Promise<void> {
   const steps: StepRecord[] = [];
   const result: ResultRecord = {};
-  const rt: AgentcoreAdminCtx = { region: ctx.region, workspaceId: ctx.workspaceId, ak: ctx.ak, sk: ctx.sk };
+  const rt: AgentcoreAdminCtx = { region: ctx.region, workspaceId: ctx.workspaceId, ak: ctx.ak, sk: ctx.sk, securityToken: ctx.securityToken };
 
   try {
     // REQ-2026-1693（设计 §5.1）：占位符解析先行（纯内存；未解析显式失败，不创建任何资源）
@@ -1032,7 +1035,7 @@ async function runProvision(ctx: ProvisionCtx): Promise<void> {
       });
     }
     await runStep(ctx, steps, 'team', `创建团队「${ctx.teamName}」`, async () => {
-      result.teamId = await ensureTeam(rt, ctx.teamName, result.adminUserId!, result.memberUserIds || [], result.leaderAgentId!, result.workerAgentIds!, packageFlow);
+      result.teamId = await ensureTeam(rt, ctx.teamName, result.adminUserId!, result.memberUserIds || [], result.leaderAgentId!, result.workerAgentIds!, packageFlow || !!ctx.requireNewTeam);
     });
     await runStep(ctx, steps, 'bind', '绑定团队到项目（SSO 登录 + 落库）', async () => {
       await importTeam(ctx.projectId, {
@@ -1142,7 +1145,7 @@ async function runVerification(
   const items: VerificationItem[] = [];
   const diffs: string[] = [];
   const blocked: string[] = [];
-  const rt: AgentcoreAdminCtx = { region: ctx.region, workspaceId: ctx.workspaceId, ak: ctx.ak, sk: ctx.sk };
+  const rt: AgentcoreAdminCtx = { region: ctx.region, workspaceId: ctx.workspaceId, ak: ctx.ak, sk: ctx.sk, securityToken: ctx.securityToken };
   const addDiff = (label: string, detail: string): void => {
     diffs.push(`${label}：${detail}`);
     items.push({ key: label, label, status: 'diff', detail });
@@ -1283,7 +1286,7 @@ export async function createAgentTeam(projectId: number, body: CreateTeamBody, u
     skills: body.skills ?? [], mcps: body.mcps ?? [], credentials: body.credentials ?? [],
     saveAsTemplate: body.saveAsTemplate,
     // REQ-2026-1693 additive（内存）
-    idempotencyKey: body.idempotencyKey, heidengBaseUrl: body.heidengBaseUrl, securityToken,
+    requireNewTeam: body.requireNewTeam, idempotencyKey: body.idempotencyKey, heidengBaseUrl: body.heidengBaseUrl, securityToken,
     extraSecrets: [], mcpNotes: [],
   };
   const steps: StepRecord[] = [{ step: 'prepared', status: 'done', detail: '已受理', at: new Date().toISOString() }];

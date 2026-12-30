@@ -9,11 +9,13 @@
 ```bash
 node scripts/hash-assets.mjs
 (cd backend && npm ci && npm run build)
+node scripts/build-dev-team-package.mjs --check
+node --test scripts/test-i18n.mjs scripts/test-team-template.mjs
 python3 -B release/package_app.py
 python3 -B -m unittest discover -s release
 ```
 
-将 `release/app.tar.xz`、安装脚本和同版本源码一起提交。应用包只含编译后的后端、数据库脚本、静态资源和依赖清单。安装程序会校验应用包摘要，再按锁文件安装依赖。
+将 `release/app.tar.xz`、安装脚本和同版本源码一起提交。应用包只含编译后的后端、数据库脚本、静态资源、团队预置包和依赖清单。安装程序会校验应用包摘要，再按锁文件安装依赖。
 
 ## 维护 ACK 和 ACS 清单
 

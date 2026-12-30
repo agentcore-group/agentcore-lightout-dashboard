@@ -29,12 +29,12 @@
 
 /* 复盘状态 → 中文徽标（未知状态原样透传，灰色兜底） */
 const REVIEW_STATUS_META = {
-  running: { label: '运行中', tone: 'cyan' },
-  success: { label: '已完成', tone: 'green' },
-  error: { label: '失败', tone: 'red' },
+  running: { label: uiText('运行中'), tone: 'cyan' },
+  success: { label: uiText('已完成'), tone: 'green' },
+  error: { label: uiText('失败'), tone: 'red' },
 };
 function reviewStatusBadge(status) {
-  const m = REVIEW_STATUS_META[status] || { label: status || '未知', tone: 'gray' };
+  const m = REVIEW_STATUS_META[status] || { label: status || uiText('未知'), tone: 'gray' };
   return badge(m.label, m.tone);
 }
 
@@ -61,7 +61,7 @@ function buildReviewDrawer(titleText, req) {
   closeReviewDrawer();
   closeAllModals();
   const body = h('div', { class: 'review-drawer-b' });
-  const closeBtn = h('button', { class: 'modal-x', type: 'button', title: '关闭', 'aria-label': '关闭复盘抽屉',
+  const closeBtn = h('button', { class: 'modal-x', type: 'button', title: uiText('关闭'), 'aria-label': uiText('关闭复盘抽屉'),
     onclick: closeReviewDrawer }, icon('hd-close', 18));
   const overlay = h('div', { class: 'review-overlay',
     onclick: e => { if (e.target === overlay) closeReviewDrawer(); } },
@@ -98,7 +98,7 @@ function buildReviewDrawer(titleText, req) {
 /** 加载占位 */
 function reviewLoading() {
   return h('div', { class: 'dim', style: 'display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 0' },
-    spinner(), '报告加载中…');
+    spinner(), uiText('报告加载中…'));
 }
 
 /* 项目上下文包 P3（设计 docs/design/2026-12-19-project-context-pack.md §4.3）：复盘结论人工沉淀。
@@ -110,22 +110,22 @@ function openKnowledgePrecipitate(req, rv) {
   outcomeIn.value = String(rv.reportMd || '').slice(0, 400);
   outcomeIn.maxLength = 400;
   const dlg = modal({
-    title: '沉淀到项目知识', width: 520,
+    title: uiText('沉淀到项目知识'), width: 520,
     body: [
-      field({ label: '标题', required: true, control: titleIn }),
-      field({ label: '结论（≤400 字）', required: true, control: outcomeIn,
-        hint: '人工确认后入项目知识台账，注入后续派发「最近交付」；不会自动写入' }),
+      field({ label: uiText('标题'), required: true, control: titleIn }),
+      field({ label: uiText('结论（≤400 字）'), required: true, control: outcomeIn,
+        hint: uiText('人工确认后入项目知识台账，注入后续派发「最近交付」；不会自动写入') }),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => dlg.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => dlg.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: () => {
         const title = titleIn.value.trim();
         const outcome = outcomeIn.value.trim();
-        if (!title || !outcome) { toast('请填写标题与结论', 'red'); return; }
+        if (!title || !outcome) { toast(uiText('请填写标题与结论'), 'red'); return; }
         API.addProjectKnowledge(req.projectId, { title, outcome, reqCode: req.code })
-          .then(() => { dlg.close(); toast('已沉淀到项目知识', 'green'); })
-          .catch(e => toast('沉淀失败：' + e.message, 'red'));
-      } }, '确认沉淀'),
+          .then(() => { dlg.close(); toast(uiText('已沉淀到项目知识'), 'green'); })
+          .catch(e => toast(uiText("沉淀失败：{0}", e.message), 'red'));
+      } }, uiText('确认沉淀')),
     ],
   });
   setTimeout(() => titleIn.focus(), 50);
@@ -145,25 +145,25 @@ function reviewReportBlock(rv, req, opts) {
   let content;
   if (running) {
     content = h('div', { class: 'review-placeholder' },
-      h('div', null, 'agent-reviewer 正在采集证据并分析本次团队任务执行，每 2.5s 自动刷新…'),
+      h('div', null, uiText('agent-reviewer 正在采集证据并分析本次团队任务执行，每 2.5s 自动刷新…')),
       h('div', { class: 'dim', style: 'margin-top:6px;font-size:12.5px' },
-        '分析最长可达约 30 分钟。可关闭抽屉，稍后通过「历史复盘」查看进度与报告。'));
+        uiText('分析最长可达约 30 分钟。可关闭抽屉，稍后通过「历史复盘」查看进度与报告。')));
   } else if (rv.status === 'error') {
     /* error 终态三段（REQ-2026-1439 方案 C）：中文错误说明（rv.error 为后端中文文案）
        + 部分报告（reportMd 非空时，与成功态同款 pre-wrap 纯文本）+ 重新发起复盘 */
     const partial = rv.reportMd || '';
     content = h('div', null,
       h('div', { class: 'review-error' },
-        '复盘失败：' + (rv.error || '未知错误，请重新发起复盘或联系管理员')),
+        uiText("复盘失败：{0}", (rv.error || uiText('未知错误，请重新发起复盘或联系管理员')))),
       partial ? h('div', { style: 'margin-top:12px' },
         h('div', { class: 'dim', style: 'font-size:12.5px;margin-bottom:6px' },
-          '以下为超时前已产出的部分报告，内容可能不完整'),
+          uiText('以下为超时前已产出的部分报告，内容可能不完整')),
         h('div', { class: 'review-report' }, partial)) : null,
       // REQ-2026-1447：hideTrigger（列表入口）时不渲染「重新发起复盘」——h() 过滤 null 子节点，安全
       hideTrigger ? null : h('div', { style: 'margin-top:12px' },
         h('button', { class: 'btn sm', type: 'button',
           onclick: () => { closeReviewDrawer(); triggerRequirementReview(req); } },
-          icon('chart', 13), '重新发起复盘')));
+          icon('chart', 13), uiText('重新发起复盘'))));
   } else {
     /* REQ-2026-1772（E03）：success 分支委托共享「Agent 分析」区块（views-agent-analysis.js）——
        报告正文单一实现（REQ-2026-1471 结构化 timeline / pre-wrap 回落语义逐字保留），
@@ -177,7 +177,7 @@ function reviewReportBlock(rv, req, opts) {
       reviewStatusBadge(rv.status),
       running && spinner(),
       h('span', { class: 'spacer' }),
-      rv.createdAt && h('span', { class: 'dim', style: 'font-size:12px' }, '发起于 ' + fmtEvtTime(rv.createdAt)),
+      rv.createdAt && h('span', { class: 'dim', style: 'font-size:12px' }, uiText("发起于 {0}", fmtEvtTime(rv.createdAt))),
       // 项目上下文包 P3（设计 §4.3）：复盘结论人工沉淀入口（仅 success 态 + developer 级；
       // 仅人工触发入账 origin=review，LLM findings 不自动写入，D8）
       rv.status === 'success' && (() => {
@@ -186,15 +186,15 @@ function reviewReportBlock(rv, req, opts) {
       })()
         ? h('button', { class: 'btn sm ghost', type: 'button',
             onclick: () => openKnowledgePrecipitate(req, rv) },
-            icon('hd-bulb', 16), '沉淀到项目知识')
+            icon('hd-bulb', 16), uiText('沉淀到项目知识'))
         : null,
       // REQ-2026-1498：只读「历史复盘」入口（三态均渲染）——opts 原样透传：列表入口 hideTrigger:true
       // 时历史抽屉隐藏全部触发按钮；详情页缺省全功能。只读导航不加确认（设计 §3.5/§4.3）
       h('button', { class: 'btn sm ghost', type: 'button',
         onclick: () => openRequirementReviewHistory(req, opts) },
-        icon('hd-history', 16), '历史复盘')),
+        icon('hd-history', 16), uiText('历史复盘'))),
     h('div', { style: 'display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:12px' },
-      h('span', { class: 'dim', style: 'flex:none' }, '复盘 ID'),
+      h('span', { class: 'dim', style: 'flex:none' }, uiText('复盘 ID')),
       copyChip(rv.id != null ? String(rv.id) : '—')),
     content);
 }
@@ -209,7 +209,7 @@ function reviewReportBlock(rv, req, opts) {
     拉取失败（如 404 记录不存在）停止自动轮询，展示原因 + 手动重试。
     REQ-2026-1447：第 4 可选参 opts 原样透传至报告块（hideTrigger，设计 §1.3.4）；详情页触发链路不传，行为不变 */
 function openReviewDrawer(req, reviewId, live, opts) {
-  const { overlay, body } = buildReviewDrawer('复盘报告', req);
+  const { overlay, body } = buildReviewDrawer(uiText('复盘报告'), req);
   const paint = node => { body.innerHTML = ''; body.append(node); };
   async function load() {
     if (!overlay.isConnected) { stopReviewPoll(); return; }
@@ -220,10 +220,10 @@ function openReviewDrawer(req, reviewId, live, opts) {
     } catch (e) {
       if (!overlay.isConnected) { stopReviewPoll(); return; }
       paint(h('div', null,
-        h('div', { class: 'review-error' }, '报告获取失败：' + e.message),
+        h('div', { class: 'review-error' }, uiText("报告获取失败：{0}", e.message)),
         h('div', { style: 'margin-top:12px' },
           h('button', { class: 'btn sm', onclick: () => { paint(reviewLoading()); load(); } },
-            icon('refresh', 13), '重试'))));
+            icon('refresh', 13), uiText('重试')))));
       return;
     }
     if (!overlay.isConnected) { stopReviewPoll(); return; }
@@ -232,8 +232,8 @@ function openReviewDrawer(req, reviewId, live, opts) {
     if (rv.status === 'running') {
       reviewPollTimer = setTimeout(load, 2500);
     } else if (live) {
-      if (rv.status === 'success') toast('复盘完成：' + req.id, 'green');
-      else if (rv.status === 'error') toast('复盘失败：' + req.id + '（详见抽屉）', 'red');
+      if (rv.status === 'success') toast(uiText("复盘完成：{0}", req.id), 'green');
+      else if (rv.status === 'error') toast(uiText("复盘失败：{0}（详见抽屉）", req.id), 'red');
     }
   }
   paint(reviewLoading());
@@ -249,10 +249,9 @@ function openReviewDrawer(req, reviewId, live, opts) {
     属组件既有语义（ui.js 零改动）；抽屉轮询以 overlay.isConnected 守卫自停，无泄漏 */
 function triggerRequirementReview(req, btn) {
   confirmDlg({
-    title: '发起复盘确认',
-    text: '将下发独立只读复盘智能体 agent-reviewer 对本次团队任务执行进行复盘分析，'
-        + '分析最长约 30 分钟。确认发起？',
-    okText: '确认发起',
+    title: uiText('发起复盘确认'),
+    text: uiText("将下发独立只读复盘智能体 agent-reviewer 对本次团队任务执行进行复盘分析，分析最长约 30 分钟。确认发起？"),
+    okText: uiText('确认发起'),
     onOk: () => { void doTriggerReview(req, btn); },
   });
 }
@@ -266,8 +265,8 @@ async function doTriggerReview(req, btn) {
   try {
     const r = await API.triggerRequirementReview(req.localId || req.id);
     const reviewId = r.reviewId != null ? r.reviewId : (r.review && r.review.id);
-    if (reviewId == null) throw new Error('后端未返回 reviewId，无法跟踪复盘进度');
-    toast('复盘已发起，agent-reviewer 分析中…', 'green');
+    if (reviewId == null) throw new Error(uiText('后端未返回 reviewId，无法跟踪复盘进度'));
+    toast(uiText('复盘已发起，agent-reviewer 分析中…'), 'green');
     openReviewDrawer(req, reviewId, true);
   } catch (e) {
     toast(e.message, 'red');
@@ -284,7 +283,7 @@ async function doTriggerReview(req, btn) {
     缺省（详情页调用）行为不变。拉取/错误处理/条目结构均为现状逻辑 */
 async function openRequirementReviewHistory(req, opts) {
   const hideTrigger = !!(opts && opts.hideTrigger);
-  const { overlay, body } = buildReviewDrawer('历史复盘', req);
+  const { overlay, body } = buildReviewDrawer(uiText('历史复盘'), req);
   body.append(reviewLoading());
   let items;
   try {
@@ -293,17 +292,17 @@ async function openRequirementReviewHistory(req, opts) {
   } catch (e) {
     if (!overlay.isConnected) return;
     body.innerHTML = '';
-    body.append(h('div', { class: 'review-error' }, '历史复盘获取失败：' + e.message));
+    body.append(h('div', { class: 'review-error' }, uiText("历史复盘获取失败：{0}", e.message)));
     return;
   }
   if (!overlay.isConnected) return;
   body.innerHTML = '';
   if (!items.length) {
     // REQ-2026-1447：hideTrigger 时空态仅保留「暂无复盘记录」纯文案（emptyState 第二参可省）
-    body.append(hideTrigger ? emptyState('暂无复盘记录')
-      : emptyState('暂无复盘记录',
+    body.append(hideTrigger ? emptyState(uiText('暂无复盘记录'))
+      : emptyState(uiText('暂无复盘记录'),
         h('button', { class: 'btn sm', onclick: () => triggerRequirementReview(req) },
-          icon('chart', 13), '发起首次复盘')));
+          icon('chart', 13), uiText('发起首次复盘'))));
     return;
   }
   // REQ-2026-1447：hideTrigger 时不渲染顶部「发起新复盘」按钮行。
@@ -311,7 +310,7 @@ async function openRequirementReviewHistory(req, opts) {
   if (!hideTrigger) {
     body.append(h('div', { style: 'display:flex;justify-content:flex-end;margin-bottom:10px' },
       h('button', { class: 'btn sm', onclick: () => triggerRequirementReview(req) },
-        icon('chart', 13), '发起新复盘')));
+        icon('chart', 13), uiText('发起新复盘'))));
   }
   // REQ-2026-1772（E03，AC4）：历史条目执行匹配标注——按 teamTaskId 匹配原团队任务（round-stats attempts
   // 精确相等，与共享「Agent 分析」区块同一 aaRounds 缓存/同一 aaMatchExecution 纯函数）；
@@ -319,7 +318,7 @@ async function openRequirementReviewHistory(req, opts) {
   const matchHosts = [];
   body.append(
     h('div', { class: 'review-list' }, items.map(rv => {
-      const mh = h('span', { class: 'dim', style: 'font-size:11.5px', 'data-aa-exec-match': String(rv.id) }, '匹配中…');
+      const mh = h('span', { class: 'dim', style: 'font-size:11.5px', 'data-aa-exec-match': String(rv.id) }, uiText('匹配中…'));
       matchHosts.push({ rv, mh });
       return h('div', { class: 'review-list-item' },
         h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
@@ -331,7 +330,7 @@ async function openRequirementReviewHistory(req, opts) {
         h('div', { style: 'margin-top:8px;display:flex;justify-content:flex-end' },
           // REQ-2026-1447：opts 原样透传（第 4 参）——hideTrigger 沿「查看报告」链路隐藏 error 报告触发按钮
           h('button', { class: 'btn sm', onclick: () => openReviewDrawer(req, rv.id, false, opts) },
-            icon('hd-report', 16), '查看报告')));
+            icon('hd-report', 16), uiText('查看报告'))));
     })));
   const roundsEnt = aaRounds(req.id);
   roundsEnt.promise.then(() => {
@@ -339,16 +338,16 @@ async function openRequirementReviewHistory(req, opts) {
     const cur = aaSeg('rounds:' + req.id);
     matchHosts.forEach(({ rv, mh }) => {
       if (!mh.isConnected) return;
-      if (!cur || cur.state !== 'ok') { mh.replaceChildren('轮次数据不可用'); return; }
+      if (!cur || cur.state !== 'ok') { mh.replaceChildren(uiText('轮次数据不可用')); return; }
       const stats = cur.data;
-      if (!rv.teamTaskId) { mh.replaceChildren('无团队任务'); return; }
-      if (!stats.roundCount) { mh.replaceChildren('需求级（无轮次记录）'); return; }
+      if (!rv.teamTaskId) { mh.replaceChildren(uiText('无团队任务')); return; }
+      if (!stats.roundCount) { mh.replaceChildren(uiText('需求级（无轮次记录）')); return; }
       const m = aaMatchExecution(stats, rv.teamTaskId);
       if (m) {
-        mh.replaceChildren('第 ' + m.roundNo + ' 轮 · 第 ' + m.attempt + ' 次尝试');
+        mh.replaceChildren(uiText("第 {0} 轮 · 第 {1} 次尝试", m.roundNo, m.attempt));
       } else {
-        mh.title = '该复盘的 teamTaskId 在轮次记录中无对应尝试；打开报告后可手动选择执行（不静默跳最新轮次）';
-        mh.replaceChildren(badge('未匹配执行', 'amber'));
+        mh.title = uiText('该复盘的 teamTaskId 在轮次记录中无对应尝试；打开报告后可手动选择执行（不静默跳最新轮次）');
+        mh.replaceChildren(badge(uiText('未匹配执行'), 'amber'));
       }
     });
   });

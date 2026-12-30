@@ -44,10 +44,10 @@
 window.Views = window.Views || {};
 
 /* 时段预设（缺省近 30 天，AC2 口径）；自定义按本地墙钟 datetime-local → UTC 瞬间 ISO 传参 */
-const TE_PRESET_LABELS = { '7d': '近 7 天', '14d': '近 14 天', '30d': '近 30 天', custom: '自定义' };
+const TE_PRESET_LABELS = { '7d': uiText('近 7 天'), '14d': uiText('近 14 天'), '30d': uiText('近 30 天'), custom: uiText('自定义') };
 /* 样本口径选项（缺省 completed=按完成需求含全部尝试，与交付概览同口径；be 可扩展更多口径） */
 const TE_SAMPLE_OPTIONS = [
-  { value: 'completed', label: '完成需求（含全部尝试）' },
+  { value: 'completed', label: uiText('完成需求（含全部尝试）') },
 ];
 const TE_PAGE_SIZE = 20;
 
@@ -70,7 +70,7 @@ function tePct(v) { return v == null ? '—' : (v * 100).toFixed(1) + '%'; }
 /* Token 缩写展示必附 title 精确整数（fmtTokens 复用，设计 §3.8 口径）；null → 「—」 */
 function teTokensCell(n) {
   if (n == null || !Number.isFinite(Number(n))) return h('span', { class: 'dim' }, '—');
-  return h('span', { title: '精确值：' + Number(n) + ' tokens' }, fmtTokens(n));
+  return h('span', { title: uiText("精确值：{0} tokens", Number(n)) }, fmtTokens(n));
 }
 
 /* ==================== 视图主体（全宽嵌入产线观测「团队效能」页签） ==================== */
@@ -80,8 +80,8 @@ Views.teamEfficiency = async function (pid, embedOpts) {
     try { DB.projects = (await API.listProjects()).projects || []; } catch (e) { /* 落入项目不存在空态 */ }
   }
   const proj = DB.projects.find(p => String(p.id) === String(pid));
-  if (!proj) return emptyState('项目不存在',
-    h('button', { class: 'btn', onclick: () => navigate('/projects') }, '返回产线管理'));
+  if (!proj) return emptyState(uiText('项目不存在'),
+    h('button', { class: 'btn', onclick: () => navigate('/projects') }, uiText('返回产线管理')));
   if (state.projectId !== proj.id) {
     state.projectId = proj.id;
     localStorage.setItem('hd-project', String(proj.id));
@@ -160,22 +160,22 @@ Views.teamEfficiency = async function (pid, embedOpts) {
   }
 
   /* ---------- 页头（嵌入模式省去面包屑/标题/返回；独立入口保留分享链接） ---------- */
-  const shareBtn = h('button', { class: 'btn sm ghost', type: 'button', title: '复制含当前筛选的团队效能深链（打开者按自己的权限重校验）',
+  const shareBtn = h('button', { class: 'btn sm ghost', type: 'button', title: uiText('复制含当前筛选的团队效能深链（打开者按自己的权限重校验）'),
     onclick: () => {
       const link = location.origin + location.pathname + '#/projects/' + projectId + '/observation?tab=team&' + teamQueryString();
-      copyText(link).then(ok => toast(ok ? '深链已复制' : '复制失败，请手动复制', ok ? 'green' : 'red'));
-    } }, icon('hd-copy', 14), '复制分享链接');
+      copyText(link).then(ok => toast(ok ? uiText('深链已复制') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red'));
+    } }, icon('hd-copy', 14), uiText('复制分享链接'));
   if (!(embedOpts && embedOpts.skipHead)) {
     wrap.append(pageHead({
-      crumb: [{ label: '产线管理', path: '/projects' }, { label: proj.name, path: '/projects/' + projectId }, { label: '团队效能' }],
-      title: '团队效能',
-      sub: '项目级团队效能聚合：四卡 / 角色表 / 样本列表。全链路只读，不推进队列。',
+      crumb: [{ label: uiText('产线管理'), path: '/projects' }, { label: proj.name, path: '/projects/' + projectId }, { label: uiText('团队效能') }],
+      title: uiText('团队效能'),
+      sub: uiText('项目级团队效能聚合：四卡 / 角色表 / 样本列表。全链路只读，不推进队列。'),
       actions: [shareBtn],
     }));
   }
 
   /* ---------- 筛选栏（不兼容筛选项 UI 标注作用范围，AC6） ---------- */
-  const teamSelect = h('select', { class: 'ti', style: 'width:auto;min-width:160px', 'aria-label': '团队筛选',
+  const teamSelect = h('select', { class: 'ti', style: 'width:auto;min-width:160px', 'aria-label': uiText('团队筛选'),
     onchange: () => { sel.team = teamSelect.value; sel.page = 1; } });
   function rebuildTeamOptions() {
     teamSelect.innerHTML = '';
@@ -183,19 +183,19 @@ Views.teamEfficiency = async function (pid, embedOpts) {
     // （「单兵」），与 views-delivery-overview.js:155 既有范式一致；命名团队 value===label，深链/快捷入口不变。
     const opts = teamOptions.map(o => (typeof o === 'string' ? { value: o, label: o } : o)).filter(o => o && o.value != null);
     if (sel.team && !opts.some(o => o.value === sel.team)) opts.unshift({ value: sel.team, label: sel.team });  // URL 还原团队不在选项内补占位（不丢筛选）
-    teamSelect.append(h('option', { value: '' }, '不限团队'));
+    teamSelect.append(h('option', { value: '' }, uiText('不限团队')));
     opts.forEach(o => teamSelect.append(h('option', { value: o.value }, o.label)));
     teamSelect.value = sel.team;
   }
   rebuildTeamOptions();
 
-  const sinceInput = h('input', { class: 'ti', type: 'datetime-local', 'aria-label': '时段起（含）', style: 'width:auto',
+  const sinceInput = h('input', { class: 'ti', type: 'datetime-local', 'aria-label': uiText('时段起（含）'), style: 'width:auto',
     onchange: () => { sel.sinceCustom = sinceInput.value; } });
-  const untilInput = h('input', { class: 'ti', type: 'datetime-local', 'aria-label': '时段止（不含）', style: 'width:auto',
+  const untilInput = h('input', { class: 'ti', type: 'datetime-local', 'aria-label': uiText('时段止（不含）'), style: 'width:auto',
     onchange: () => { sel.untilCustom = untilInput.value; } });
   const customWrap = h('div', { class: 'row', style: 'flex-wrap:wrap' },
-    h('label', { class: 'filter-field' }, '起（含）', sinceInput), h('label', { class: 'filter-field' }, '止（不含）', untilInput));
-  const presetSelect = h('select', { class: 'ti', style: 'width:auto;min-width:130px', 'aria-label': '时段预设',
+    h('label', { class: 'filter-field' }, uiText('起（含）'), sinceInput), h('label', { class: 'filter-field' }, uiText('止（不含）'), untilInput));
+  const presetSelect = h('select', { class: 'ti', style: 'width:auto;min-width:130px', 'aria-label': uiText('时段预设'),
     onchange: () => { sel.preset = presetSelect.value; sel.page = 1; customWrap.style.display = sel.preset === 'custom' ? '' : 'none'; } },
     Object.keys(TE_PRESET_LABELS).map(k => h('option', { value: k }, TE_PRESET_LABELS[k])));
   presetSelect.value = sel.preset;
@@ -203,26 +203,26 @@ Views.teamEfficiency = async function (pid, embedOpts) {
   untilInput.value = sel.untilCustom;
   customWrap.style.display = sel.preset === 'custom' ? '' : 'none';
 
-  const sampleSelect = h('select', { class: 'ti', style: 'width:auto;min-width:180px', 'aria-label': '样本口径',
+  const sampleSelect = h('select', { class: 'ti', style: 'width:auto;min-width:180px', 'aria-label': uiText('样本口径'),
     onchange: () => { sel.sample = sampleSelect.value; sel.page = 1; } },
     TE_SAMPLE_OPTIONS.map(o => h('option', { value: o.value }, o.label)));
   sampleSelect.value = sel.sample;
 
   const queryBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => { sel.page = 1; runQuery(currentBody()); } },
-    icon('search', 16), '查询');
+    icon('search', 16), uiText('查询'));
 
   /* 作用范围标注：团队/时间作用于四卡+角色表+样本列表；样本口径作用于样本列表分母与卡片分母（AC6 不兼容筛选项标注） */
   const scopeNote = h('div', { class: 'hint', style: 'font-size:11.5px;line-height:1.7;margin-top:8px' },
-    '筛选的作用范围包括指标、角色和样本列表。样本口径按已完成需求去重，包含全部尝试。');
+    uiText('筛选的作用范围包括指标、角色和样本列表。样本口径按已完成需求去重，包含全部尝试。'));
 
   wrap.append(panel({
-    title: '筛选', sub: '按团队名称精确匹配。时段含开始时间，不含结束时间。',
+    title: uiText('筛选'), sub: uiText('按团队名称精确匹配。时段含开始时间，不含结束时间。'),
     actions: [shareBtn],
     body: [
       h('div', { class: 'row compare-filters' },
-        h('label', { class: 'filter-field' }, '团队', teamSelect),
-        h('label', { class: 'filter-field' }, '时段', presetSelect), customWrap,
-        h('label', { class: 'filter-field' }, '样本', sampleSelect),
+        h('label', { class: 'filter-field' }, uiText('团队'), teamSelect),
+        h('label', { class: 'filter-field' }, uiText('时段'), presetSelect), customWrap,
+        h('label', { class: 'filter-field' }, uiText('样本'), sampleSelect),
         queryBtn),
       scopeNote],
   }));
@@ -240,18 +240,18 @@ Views.teamEfficiency = async function (pid, embedOpts) {
     const cell = (key, label, fmt, unit) => {
       const m = c[key] || {};
       const val = m.value == null ? '—' : fmt(m.value);
-      const extra = h('span', { class: 'dim', style: 'font-size:11px', title: '样本数（分母）' }, 'n=' + (m.sample == null ? '—' : m.sample));
+      const extra = h('span', { class: 'dim', style: 'font-size:11px', title: uiText('样本数（分母）') }, 'n=' + (m.sample == null ? '—' : m.sample));
       const card = metric(val, unit, label, extra);
       if (m.definition) card.setAttribute('title', m.definition);
       return card;
     };
     cardsHost.append(panel({
-      title: '核心指标', sub: '交付 P90 和首次通过率与交付概览采用相同口径',
+      title: uiText('核心指标'), sub: uiText('交付 P90 和首次通过率与交付概览采用相同口径'),
       body: [h('div', { class: 'metrics' },
-        cell('p90', '交付 P90', v => teFmtDur(v * 60000), ''),          // 分钟 → 毫秒（spFmtDur 口径）
-        cell('firstPass', '首次通过率', tePct, ''),
-        cell('medianTokens', '单需求 Token 中位数', v => fmtTokens(v), ''),
-        cell('traceCoverage', 'Trace 可归属覆盖率', tePct, ''))],
+        cell('p90', uiText('交付 P90'), v => teFmtDur(v * 60000), ''),          // 分钟 → 毫秒（spFmtDur 口径）
+        cell('firstPass', uiText('首次通过率'), tePct, ''),
+        cell('medianTokens', uiText('单需求 Token 中位数'), v => fmtTokens(v), ''),
+        cell('traceCoverage', uiText('Trace 可归属覆盖率'), tePct, ''))],
     }));
   }
 
@@ -260,18 +260,18 @@ Views.teamEfficiency = async function (pid, embedOpts) {
     roleHost.innerHTML = '';
     const roles = (data && data.roles) || [];
     roleHost.append(panel({
-      title: '角色效能', sub: '按角色统计参与次数、活跃时长和 Token 用量',
+      title: uiText('角色效能'), sub: uiText('按角色统计参与次数、活跃时长和 Token 用量'),
       body: [table({
-        cols: [{ label: '角色' }, { label: '参与执行数', cls: 'mono' }, { label: '活跃中位数', cls: 'mono' },
-          { label: '模型调用', cls: 'mono' }, { label: 'Token', cls: 'mono' }],
+        cols: [{ label: uiText('角色') }, { label: uiText('参与执行数'), cls: 'mono' }, { label: uiText('活跃中位数'), cls: 'mono' },
+          { label: uiText('模型调用'), cls: 'mono' }, { label: 'Token', cls: 'mono' }],
         rows: roles,
         render: r => [
-          h('span', { class: 'cell-main' }, r.role || '未知'),
+          h('span', { class: 'cell-main' }, r.role || uiText('未知')),
           h('span', null, r.executions == null ? '—' : String(r.executions)),
           h('span', null, teFmtDur(r.activeMedianMs)),
           h('span', null, r.modelCalls == null ? '—' : String(r.modelCalls)),
           teTokensCell(r.tokens)],
-        empty: '当前筛选下暂无角色数据',
+        empty: uiText('当前筛选下暂无角色数据'),
       })],
     }));
   }
@@ -287,12 +287,12 @@ Views.teamEfficiency = async function (pid, embedOpts) {
     const pages = Math.max(1, Math.ceil(total / pageSize));
 
     const rows = table({
-      cols: [{ label: '需求' }, { label: '通道' }, { label: '团队' }, { label: '轮次/尝试', cls: 'mono' },
-        { label: '完成时间', cls: 'mono' }, { label: 'Token', cls: 'mono' }],
+      cols: [{ label: uiText('需求') }, { label: uiText('通道') }, { label: uiText('团队') }, { label: uiText('轮次/尝试'), cls: 'mono' },
+        { label: uiText('完成时间'), cls: 'mono' }, { label: 'Token', cls: 'mono' }],
       rows: items,
       render: r => {
         const on = sel.selRow && r.reqCode === sel.selRow;
-        const chanBadge = badge(r.channel === 'team' ? '团队' : r.channel === 'solo' ? '单兵' : '—', r.channel === 'team' ? 'purple' : 'cyan');
+        const chanBadge = badge(r.channel === 'team' ? uiText('团队') : r.channel === 'solo' ? uiText('单兵') : '—', r.channel === 'team' ? 'purple' : 'cyan');
         return [
           h('div', { style: 'display:flex;flex-direction:column;gap:2px;min-width:200px;max-width:100%' },
             h('span', { class: 'cell-main mono', style: on ? 'color:var(--cyan)' : '' }, r.reqCode || '—'),
@@ -304,7 +304,7 @@ Views.teamEfficiency = async function (pid, embedOpts) {
           teTokensCell(r.tokens)];
       },
       onRow: r => openSampleRound(r),
-      empty: '当前筛选下暂无样本（去重后行数与卡片分母一致）',
+      empty: uiText('当前筛选下暂无样本（去重后行数与卡片分母一致）'),
     });
     /* 选中行高亮（table 无行类钩子，渲染后按 reqCode 标记） */
     if (sel.selRow) {
@@ -317,14 +317,14 @@ Views.teamEfficiency = async function (pid, embedOpts) {
 
     /* 分页控件（上一页/下一页 + 页码/总数；边界停用） */
     const prevBtn = h('button', { class: 'btn sm ghost', type: 'button', disabled: page <= 1 ? '' : null,
-      'aria-label': '上一页', onclick: () => { if (sel.page > 1) { sel.page--; runQuery(currentBody()); } } }, icon('back', 14), '上一页');
+      'aria-label': uiText('上一页'), onclick: () => { if (sel.page > 1) { sel.page--; runQuery(currentBody()); } } }, icon('back', 14), uiText('上一页'));
     const nextBtn = h('button', { class: 'btn sm ghost', type: 'button', disabled: page >= pages ? '' : null,
-      'aria-label': '下一页', onclick: () => { if (sel.page < pages) { sel.page++; runQuery(currentBody()); } } }, '下一页', icon('arrowRight', 14));
+      'aria-label': uiText('下一页'), onclick: () => { if (sel.page < pages) { sel.page++; runQuery(currentBody()); } } }, uiText('下一页'), icon('arrowRight', 14));
     const pageInfo = h('span', { class: 'hint', style: 'font-size:12px' },
-      '第 ' + page + ' / ' + pages + ' 页 · 去重后共 ' + total + ' 条（与卡片分母一致）');
+      uiText("第 {0} / {1} 页 · 去重后共 {2} 条（与卡片分母一致）", page, pages, total));
 
     sampleHost.append(panel({
-      title: '样本列表', sub: '选择需求可查看对应轮次，返回后保留筛选和页码',
+      title: uiText('样本列表'), sub: uiText('选择需求可查看对应轮次，返回后保留筛选和页码'),
       body: [rows, h('div', { class: 'row', style: 'gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap' }, prevBtn, pageInfo, nextBtn)],
     }));
   }
@@ -345,7 +345,7 @@ Views.teamEfficiency = async function (pid, embedOpts) {
   async function runQuery(body) {
     const seq = ++querySeq;
     lastBody = body;
-    cardsHost.replaceChildren(Loading('团队效能加载中…'));
+    cardsHost.replaceChildren(Loading(uiText('团队效能加载中…')));
     roleHost.innerHTML = '';
     sampleHost.innerHTML = '';
     try {
@@ -358,7 +358,7 @@ Views.teamEfficiency = async function (pid, embedOpts) {
       syncUrl();
     } catch (e) {
       if (seq !== querySeq || !viewAlive()) return;
-      cardsHost.replaceChildren(ErrorState({ title: '团队效能加载失败', detail: (e && e.message) || '未知错误',
+      cardsHost.replaceChildren(ErrorState({ title: uiText('团队效能加载失败'), detail: (e && e.message) || uiText('未知错误'),
         onRetry: () => runQuery(lastBody || currentBody()) }));
     }
   }

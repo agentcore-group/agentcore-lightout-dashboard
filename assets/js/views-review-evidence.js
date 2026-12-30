@@ -15,39 +15,39 @@
     QA 以字符串相等断言防漂移。后端 detail 优先展示，缺失时 fallback 与之逐字一致。
     色调沿用观测口径：正常绿 / 已过期·暂无记录灰（中性历史态）/ 未配置·连接异常琥珀（可恢复）/ 权限不足红 */
 const RVE_STATE_META = {
-  ok:           { label: '正常',     tone: 'green', text: '' },
-  expired:      { label: '已过期',   tone: 'gray',  text: '日志已过期：原环境日志已超出 SLS 保留期被自然清理；已保存的结果与用量仍可查看' },
-  empty:        { label: '暂无记录', tone: 'gray',  text: '暂无记录：原环境中未找到该任务的日志或用量（采集尽力而为，在途/刚结束任务请稍后查看）' },
-  unconfigured: { label: '未配置',   tone: 'amber', text: '未配置：原工作空间观测未配置或凭证缺失，请联系管理员配置共享凭证或导入原团队' },
-  forbidden:    { label: '权限不足', tone: 'red',   text: '权限不足：当前凭证缺少原环境日志读取权限，请联系管理员授予 SLS 读权限' },
-  unreachable:  { label: '连接异常', tone: 'amber', text: '连接异常：无法连接原环境观测服务，请稍后重试（不会自动改查当前环境）' },
+  ok:           { label: uiText('正常'),     tone: 'green', text: '' },
+  expired:      { label: uiText('已过期'),   tone: 'gray',  text: uiText('日志已过期：原环境日志已超出 SLS 保留期被自然清理；已保存的结果与用量仍可查看') },
+  empty:        { label: uiText('暂无记录'), tone: 'gray',  text: uiText('暂无记录：原环境中未找到该任务的日志或用量（采集尽力而为，在途/刚结束任务请稍后查看）') },
+  unconfigured: { label: uiText('未配置'),   tone: 'amber', text: uiText('未配置：原工作空间观测未配置或凭证缺失，请联系管理员配置共享凭证或导入原团队') },
+  forbidden:    { label: uiText('权限不足'), tone: 'red',   text: uiText('权限不足：当前凭证缺少原环境日志读取权限，请联系管理员授予 SLS 读权限') },
+  unreachable:  { label: uiText('连接异常'), tone: 'amber', text: uiText('连接异常：无法连接原环境观测服务，请稍后重试（不会自动改查当前环境）') },
 };
 
 /** 四级三态徽标（契约 §2.1/§8.2）：yes=实证存在 / no=实证缺席（查询成功零命中且已过冲洗延迟窗）/
     unknown=证据不足（显式「未知」，绝不记 0、不虚构）。no 是实证否定，与 unknown 语义严格区分——
     AC1 据此区分「挂载未调用」（L1 yes + L2/L3 no）与「调用未命中」（L3 yes + L4 命中 no） */
 const RVE_LEVEL_META = {
-  yes:     { label: '是',   tone: 'green', tip: '实证存在：证据命中（见来源时间戳/ID）' },
-  no:      { label: '否',   tone: 'gray',  tip: '实证缺席：查询成功且零证据，并已过 SLS 冲洗延迟窗（不是「未知」）' },
-  unknown: { label: '未知', tone: 'amber', tip: '证据不足：通道不可得/字段未锁定/冲洗延迟窗内；不记 0、不虚构' },
+  yes:     { label: uiText('是'),   tone: 'green', tip: uiText('实证存在：证据命中（见来源时间戳/ID）') },
+  no:      { label: uiText('否'),   tone: 'gray',  tip: uiText('实证缺席：查询成功且零证据，并已过 SLS 冲洗延迟窗（不是「未知」）') },
+  unknown: { label: uiText('未知'), tone: 'amber', tip: uiText('证据不足：通道不可得/字段未锁定/冲洗延迟窗内；不记 0、不虚构') },
 };
 
 /** 证据来源类型中文标签（EvidenceRef.kind，契约 §2.2；未知 kind 原样透传） */
 const RVE_REF_KIND = {
   'span': 'span',
-  'tool-event': '工具事件',
-  'trajectory': '轨迹',
-  'agentcore-spec': '配置投影',
-  'kb-config': '知识库配置',
-  'result-text': '结果文本',
-  'shell-output': 'shell 输出',
+  'tool-event': uiText('工具事件'),
+  'trajectory': uiText('轨迹'),
+  'agentcore-spec': uiText('配置投影'),
+  'kb-config': uiText('知识库配置'),
+  'result-text': uiText('结果文本'),
+  'shell-output': uiText('shell 输出'),
 };
 
 /** mcporter 调用成败徽标（契约 §2.2 McporterCallItem.outcome） */
 function rveOutcomeBadge(outcome) {
-  if (outcome === 'success') return badge('成功', 'green');
-  if (outcome === 'failed') return badge('失败', 'red');
-  return badge('未知', 'amber');
+  if (outcome === 'success') return badge(uiText('成功'), 'green');
+  if (outcome === 'failed') return badge(uiText('失败'), 'red');
+  return badge(uiText('未知'), 'amber');
 }
 
 /** 五状态徽标（行级可用性/总体裁决共用；非法值按 unreachable 兜底，渲染不抛错） */
@@ -66,12 +66,12 @@ function rveLevelBadge(state) {
 
 /** 证据计数展示（契约 §8.2）：null/非有限数 → 「未知」（绝不记 0）；真实 0 → 「0」。
     与观测 obsNum 的「—」口径不同：证据级未知用中文「未知」（占位符口径契约锁定） */
-function rveNum(v) { return (typeof v === 'number' && Number.isFinite(v)) ? String(v) : '未知'; }
+function rveNum(v) { return (typeof v === 'number' && Number.isFinite(v)) ? String(v) : uiText('未知'); }
 
 /** 证据时长展示：null/非有限数 → 「未知」；亚秒级保留 ms 精度（367ms，避免 rvFmtDur 抹成 0s 误读为零）；
     ≥1s → rvFmtDur 口径（0 → 0s，真实零时长） */
 function rveDur(v) {
-  if (typeof v !== 'number' || !Number.isFinite(v)) return '未知';
+  if (typeof v !== 'number' || !Number.isFinite(v)) return uiText('未知');
   if (v >= 0 && v < 1000) return Math.round(v) + 'ms';
   return rvFmtDur(v);
 }
@@ -89,7 +89,7 @@ function rveRefLine(r) {
   const title = r.traceId ? 'traceId: ' + r.traceId : null;
   return h('div', { title, style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px' },
     h('span', { style: 'font-size:10.5px;color:var(--ink-3);border:1px solid var(--border);border-radius:4px;padding:0 4px;flex:none' },
-      RVE_REF_KIND[r.kind] || r.kind || '来源'),
+      RVE_REF_KIND[r.kind] || r.kind || uiText('来源')),
     r.at ? h('span', { class: 'mono', style: 'font-size:11px;color:var(--ink-3)' }, fmtReqTime(r.at)) : null,
     chip,
     r.agentId ? h('span', { class: 'mono', style: 'font-size:10.5px;color:var(--ink-3);word-break:break-all' }, r.agentId) : null,
@@ -140,7 +140,7 @@ function rveMountedRow(mounted) {
       h('span', { class: 'mono', style: 'font-size:11.5px;word-break:break-all' }, mem.agentId || '—'),
       mem.role ? h('span', { style: 'font-size:11px;color:var(--ink-3)' }, mem.role) : null,
       rveLevelBadge(mem.state),
-      (v && v.type) ? h('span', { style: 'font-size:11px;color:var(--ink-3)', title: '版本选择器（1544 投影形状）' }, v.type + (v.value ? ' ' + v.value : '')) : null,
+      (v && v.type) ? h('span', { style: 'font-size:11px;color:var(--ink-3)', title: uiText('版本选择器（1544 投影形状）') }, v.type + (v.value ? ' ' + v.value : '')) : null,
       mem.sourceType ? h('span', { style: 'font-size:11px;color:var(--ink-3)' }, mem.sourceType) : null,
     ];
     cell.push(h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px' }, bits));
@@ -148,26 +148,26 @@ function rveMountedRow(mounted) {
     if (refs) cell.push(refs);
   });
   if (!cell.length) cell.push(h('span', { class: 'dim' }, '—'));
-  return [h('span', { style: 'font-size:12.5px' }, 'L1 挂载'), rveLevelBadge(m.state), h('div', null, cell)];
+  return [h('span', { style: 'font-size:12.5px' }, uiText('L1 挂载')), rveLevelBadge(m.state), h('div', null, cell)];
 }
 
 const RVE_LEVEL_WIDTHS = ['16%', '12%', '72%'];
-const RVE_LEVEL_HEADS = ['级别', '状态', '证据与说明'];
+const RVE_LEVEL_HEADS = [uiText('级别'), uiText('状态'), uiText('证据与说明')];
 
 /** Skill 证据卡：名称 + 归因调用次数（null=未知）+ 四级状态表（挂载/加载/真实调用/引用） */
 function rveSkillCard(item) {
   const it = (item && typeof item === 'object') ? item : {};
   const rows = [
     rveMountedRow(it.mounted),
-    rveLevelRow('L2 加载', it.loaded),
-    rveLevelRow('L3 真实调用', it.invoked),
-    rveLevelRow('L4 引用', it.cited),
+    rveLevelRow(uiText('L2 加载'), it.loaded),
+    rveLevelRow(uiText('L3 真实调用'), it.invoked),
+    rveLevelRow(uiText('L4 引用'), it.cited),
   ];
   return h('div', { style: 'margin-bottom:12px' },
     h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px' },
-      h('span', { class: 'mono', style: 'font-weight:600;font-size:13px;word-break:break-all' }, it.name || '（未命名）'),
+      h('span', { class: 'mono', style: 'font-weight:600;font-size:13px;word-break:break-all' }, it.name || uiText('（未命名）')),
       badge('Skill', 'gray'),
-      h('span', { style: 'font-size:12px;color:var(--ink-3)' }, '调用次数：' + rveNum(it.calls))),
+      h('span', { style: 'font-size:12px;color:var(--ink-3)' }, uiText("调用次数：{0}", rveNum(it.calls)))),
     rveTable(RVE_LEVEL_WIDTHS, RVE_LEVEL_HEADS, rows));
 }
 
@@ -175,21 +175,21 @@ function rveSkillCard(item) {
 function rveKbCard(item) {
   const it = (item && typeof item === 'object') ? item : {};
   const rows = [
-    rveLevelRow('L1 挂载', it.mounted),
-    rveLevelRow('L2 加载', it.loaded),
-    rveLevelRow('L3 真实调用', it.invoked),
-    rveLevelRow('L4 命中', it.hit),
-    rveLevelRow('L4 引用', it.cited),
+    rveLevelRow(uiText('L1 挂载'), it.mounted),
+    rveLevelRow(uiText('L2 加载'), it.loaded),
+    rveLevelRow(uiText('L3 真实调用'), it.invoked),
+    rveLevelRow(uiText('L4 命中'), it.hit),
+    rveLevelRow(uiText('L4 引用'), it.cited),
   ];
   const idChip = it.kbId ? copyChip(String(it.kbId)) : null;
   if (idChip) idChip.style.fontSize = '11px';
   return h('div', { style: 'margin-bottom:12px' },
     h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px' },
-      h('span', { style: 'font-weight:600;font-size:13px;word-break:break-all' }, it.name || '（未命名知识库）'),
-      badge('知识库', 'gray'),
+      h('span', { style: 'font-weight:600;font-size:13px;word-break:break-all' }, it.name || uiText('（未命名知识库）')),
+      badge(uiText('知识库'), 'gray'),
       idChip,
       h('span', { style: 'font-size:12px;color:var(--ink-3)' },
-        '检索次数：' + rveNum(it.searches) + ' · 命中 chunk 数：' + rveNum(it.hits))),
+        uiText("检索次数：{0} · 命中 chunk 数：{1}", rveNum(it.searches), rveNum(it.hits)))),
     rveTable(RVE_LEVEL_WIDTHS, RVE_LEVEL_HEADS, rows));
 }
 
@@ -197,10 +197,10 @@ function rveKbCard(item) {
 
 function rveMcporterTable(items) {
   const rows = (Array.isArray(items) ? items : []).filter(x => x && typeof x === 'object');
-  if (!rows.length) return h('div', { class: 'dim', style: 'font-size:12.5px' }, '无 mcporter 间接调用归因记录');
+  if (!rows.length) return h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无 mcporter 间接调用归因记录'));
   return rveTable(
     ['26%', '17%', '13%', '21%', '11%', '12%'],
-    ['server / tool', '归因挂载', '成员', '时间', '耗时', '成败'],
+    ['server / tool', uiText('归因挂载'), uiText('成员'), uiText('时间'), uiText('耗时'), uiText('成败')],
     rows.map(c => {
       const refTitle = c.ref ? ('spanId: ' + (c.ref.id || '—') + (c.ref.traceId ? ' · traceId: ' + c.ref.traceId : '')) : null;
       return [
@@ -208,7 +208,7 @@ function rveMcporterTable(items) {
           (c.server || '—') + ' / ' + (c.tool || '—')),
         c.matchedServer
           ? h('span', { class: 'mono', style: 'font-size:11px' }, c.matchedServer)
-          : h('span', { class: 'dim', title: '未匹配到挂载 MCP 清单（保留解析名，不虚构归属，详见查询说明）' }, '未匹配'),
+          : h('span', { class: 'dim', title: uiText('未匹配到挂载 MCP 清单（保留解析名，不虚构归属，详见查询说明）') }, uiText('未匹配')),
         h('span', { class: 'mono', style: 'font-size:11px' }, c.agentId || '—'),
         h('span', { class: 'mono', style: 'font-size:11.5px' }, c.at ? fmtReqTime(c.at) : '—'),
         h('span', { class: 'mono' }, rveDur(c.durationMs)),
@@ -223,13 +223,13 @@ function rveRolesTable(dto) {
   const rows = (Array.isArray(dto.roles) ? dto.roles : []).filter(x => x && typeof x === 'object');
   const totals = (dto.roleTotals && typeof dto.roleTotals === 'object') ? dto.roleTotals : {};
   if (!rows.length && !totals.leader && !totals.worker) {
-    return h('div', { class: 'dim', style: 'font-size:12.5px' }, '无按角色聚合数据');
+    return h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无按角色聚合数据'));
   }
   const num = v => h('span', { class: 'mono' }, rveNum(v));
   const dur = v => h('span', { class: 'mono' }, rveDur(v));
   const body = rows.map(r => [
     h('div', null,
-      h('div', null, r.role || '其它'),
+      h('div', null, r.role || uiText('其它')),
       h('div', { class: 'mono', style: 'font-size:10.5px;color:var(--ink-3);word-break:break-all' }, r.userId || '—')),
     r.teamRole === 'leader' ? badge('TL', 'cyan') : r.teamRole === 'worker' ? badge('worker', 'gray') : h('span', { class: 'dim' }, '—'),
     num(r.calls),
@@ -239,7 +239,7 @@ function rveRolesTable(dto) {
     rveStateBadge(r.state),
   ]);
   /* TL/worker 小计（roleTotals）：null 语义同成员行——未知不记 0 */
-  [['leader', 'TL 小计'], ['worker', 'worker 小计']].forEach(pair => {
+  [['leader', uiText('TL 小计')], ['worker', uiText('worker 小计')]].forEach(pair => {
     const t = totals[pair[0]];
     body.push([
       h('span', { style: 'font-weight:600' }, pair[1]),
@@ -253,7 +253,7 @@ function rveRolesTable(dto) {
   });
   return rveTable(
     ['23%', '11%', '12%', '14%', '10%', '12%', '18%'],
-    ['角色', '团队角色', '调用次数', '调用耗时', '失败数', 'mcporter', '可用性'],
+    [uiText('角色'), uiText('团队角色'), uiText('调用次数'), uiText('调用耗时'), uiText('失败数'), 'mcporter', uiText('可用性')],
     body);
 }
 
@@ -269,14 +269,14 @@ function renderReviewEvidence(dto) {
   const b = d.binding;
   if (b) {
     nodes.push(h('div', { class: 'dim', style: 'font-size:12px;line-height:1.7;margin-bottom:4px;word-break:break-all' },
-      '原环境：实例 ' + (b.acInstance || '—') + ' · 工作空间 ' + (b.workspaceId || '—') + ' · 团队 ' + (b.teamName || '—')));
+      uiText("原环境：实例 {0} · 工作空间 {1} · 团队 {2}", (b.acInstance || '—'), (b.workspaceId || '—'), (b.teamName || '—'))));
   }
   if (d.window) {
     nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:4px' },
-      '证据窗口：' + fmtReqTime(d.window.from) + ' ~ ' + fmtReqTime(d.window.to)));
+      uiText("证据窗口：{0} ~ {1}", fmtReqTime(d.window.from), fmtReqTime(d.window.to))));
   }
   if (d.generatedAt) {
-    nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:8px' }, '查询时间：' + fmtReqTime(d.generatedAt)));
+    nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:8px' }, uiText("查询时间：{0}", fmtReqTime(d.generatedAt))));
   }
   const state = d.state || 'unreachable';
   const meta = RVE_STATE_META[state] || RVE_STATE_META.unreachable;
@@ -287,29 +287,29 @@ function renderReviewEvidence(dto) {
   }
   if (d.degraded) {
     nodes.push(h('div', { style: 'font-size:12px;color:var(--ink-3);margin-bottom:8px' },
-      '部分证据通道降级或失败，结果可能不完整（详见查询说明）'));
+      uiText('部分证据通道降级或失败，结果可能不完整（详见查询说明）')));
   }
   const skills = (Array.isArray(d.skills) ? d.skills : []).filter(x => x && typeof x === 'object');
   const kbs = (Array.isArray(d.kbs) ? d.kbs : []).filter(x => x && typeof x === 'object');
   nodes.push(h('section', { style: 'margin-top:10px' },
-    rvSecTitle('Skill 使用证据（' + skills.length + ' 项）', 'book'),
+    rvSecTitle(uiText("Skill 使用证据（{0} 项）", skills.length), 'book'),
     skills.length ? h('div', null, skills.map(rveSkillCard))
-      : h('div', { class: 'dim', style: 'font-size:12.5px' }, '无 Skill 证据项')));
+      : h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无 Skill 证据项'))));
   nodes.push(h('section', { style: 'margin-top:10px' },
-    rvSecTitle('知识库使用证据（' + kbs.length + ' 项）', 'hd-bulb'),
+    rvSecTitle(uiText("知识库使用证据（{0} 项）", kbs.length), 'hd-bulb'),
     kbs.length ? h('div', null, kbs.map(rveKbCard))
-      : h('div', { class: 'dim', style: 'font-size:12.5px' }, '无知识库证据项')));
+      : h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无知识库证据项'))));
   const mc = Array.isArray(d.mcporterCalls) ? d.mcporterCalls : [];
   nodes.push(h('section', { style: 'margin-top:10px' },
-    rvSecTitle('mcporter 间接调用归因（' + mc.length + ' 次）', 'server'),
+    rvSecTitle(uiText("mcporter 间接调用归因（{0} 次）", mc.length), 'server'),
     rveMcporterTable(mc)));
   nodes.push(h('section', { style: 'margin-top:10px' },
-    rvSecTitle('按角色聚合（与 Worker 汇总同键）', 'tasks'),
+    rvSecTitle(uiText('按角色聚合（与 Worker 汇总同键）'), 'tasks'),
     rveRolesTable(d)));
   const notes = (Array.isArray(d.notes) ? d.notes : []).filter(n => typeof n === 'string' && n);
   if (notes.length) {
     nodes.push(h('details', { style: 'margin-top:10px' },
-      h('summary', { style: 'cursor:pointer;font-size:12px;color:var(--ink-3)' }, '查询说明（' + notes.length + ' 条）'),
+      h('summary', { style: 'cursor:pointer;font-size:12px;color:var(--ink-3)' }, uiText("查询说明（{0} 条）", notes.length)),
       h('ul', { style: 'margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--ink-3);line-height:1.7' },
         notes.map(n => h('li', { style: 'word-break:break-all' }, n)))));
   }

@@ -4,9 +4,9 @@ import { AdapterError } from '../domain/ports';
 import { z } from 'zod';
 import { assertDesiredAgentIsolation, buildIsolatedManagedAgentSpec, type ManagedAgentRole } from '../domain/managed-agent-isolation';
 
-export interface ManagedAgentContext { region: string; workspaceId: string; ak: string; sk: string }
+export interface ManagedAgentContext { region: string; workspaceId: string; ak: string; sk: string; securityToken?: string }
 function requestContext(rt: ManagedAgentContext) {
-  return { host: agentcoreHost(rt.region), style: 'roa' as const, version: '2026-08-04', accessKeyId: rt.ak, accessKeySecret: rt.sk };
+  return { host: agentcoreHost(rt.region), style: 'roa' as const, version: '2026-08-04', accessKeyId: rt.ak, accessKeySecret: rt.sk, securityToken: rt.securityToken };
 }
 export async function getManagedAgentSpecification(rt: ManagedAgentContext, agentId: string): Promise<Record<string, unknown>> {
   const json = await acsGet<Record<string, unknown>>({ ...requestContext(rt), action: 'GetManagedAgent', path: `/workspaces/${encodeURIComponent(rt.workspaceId)}/managed-agents/${encodeURIComponent(agentId)}` });

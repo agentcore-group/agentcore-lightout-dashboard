@@ -21,7 +21,7 @@
 
 /** boundaryKind → 中文标签（冻结：create=初始指派 / reassign=改派 / takeover=接管） */
 function subtaskReplayBoundaryLabel(kind) {
-  return kind === 'reassign' ? '改派' : kind === 'takeover' ? '接管' : '初始指派';
+  return kind === 'reassign' ? uiText('改派') : kind === 'takeover' ? uiText('接管') : uiText('初始指派');
 }
 
 /** boundaryKind → 徽标色调（既有 CSS token，无新色板） */
@@ -37,20 +37,20 @@ const reqSubtaskReplayCache = new Map();
 const SUBTASK_REPLAY_PAGE_SIZE = 10;
 
 /** null/缺失 → 「未知」（AC3：不 0、不推断、不造数；obsNum 纪律，文案按本需求冻结口径） */
-function replayUnknown(v) { return (v == null || v === '') ? '未知' : String(v); }
+function replayUnknown(v) { return (v == null || v === '') ? uiText('未知') : String(v); }
 
 /** 时长显示：null/非数值 → 「未知」（绝不显 0）；数值 → spFmtDur 同款格式化（向下取整到秒） */
 function replayDurText(ms) {
-  return (typeof ms === 'number' && Number.isFinite(ms)) ? spFmtDur(ms) : '未知';
+  return (typeof ms === 'number' && Number.isFinite(ms)) ? spFmtDur(ms) : uiText('未知');
 }
 
 /** 时间三元组显示：beijing 优先；缺失/解析失败（beijing=null）→ 「未知」（raw 经 title 悬浮可追溯） */
-function replayTimeText(t) { return (t && t.beijing) ? t.beijing : '未知'; }
+function replayTimeText(t) { return (t && t.beijing) ? t.beijing : uiText('未知'); }
 
 /** 时间三元组 title 悬浮：raw 原文 + ISO（AC3 可追溯原始时间/时区）；缺失如实说明 */
 function replayTimeTitle(t) {
-  if (!t || !t.raw) return '原始时间缺失（未知）';
-  return '原始时间：' + t.raw + (t.iso ? '\nISO（UTC）：' + t.iso : '\nISO：未知（原始时间解析失败）');
+  if (!t || !t.raw) return uiText('原始时间缺失（未知）');
+  return uiText("原始时间：{0}{1}", t.raw, (t.iso ? '\nISO（UTC）：' + t.iso : uiText('\nISO：未知（原始时间解析失败）')));
 }
 
 /** AC5 脱敏排障摘要（纯文本，结构化字段白名单）：
@@ -62,19 +62,12 @@ function replayTimeTitle(t) {
     仅结构化字段白名单：不含自由文本 reason、不含凭证/token/密钥/内网敏感地址。
     与 1756 差异：多行结构化摘要 vs 两行固定（写入 MR 描述）。 */
 function buildSubtaskReplaySummary(reqCode, taskId, subtasks) {
-  const lines = ['需求编号：' + replayUnknown(reqCode), '任务 ID：' + replayUnknown(taskId)];
+  const lines = [uiText("需求编号：{0}", replayUnknown(reqCode)), uiText("任务 ID：{0}", replayUnknown(taskId))];
   for (const st of (subtasks || [])) {
     if (!st || typeof st !== 'object') continue;
     for (const seg of (st.segments || [])) {
       if (!seg || typeof seg !== 'object') continue;
-      lines.push('子任务 ' + replayUnknown(st.subTaskId) + ' 指派 #' + seg.index
-        + '（' + subtaskReplayBoundaryLabel(seg.boundaryKind) + '）：'
-        + '标题=' + replayUnknown(seg.titleAtAssignment)
-        + ' 角色=' + replayUnknown(seg.roleLabel)
-        + ' Agent=' + replayUnknown(seg.agentId)
-        + ' 指派=' + replayTimeText(seg.assignmentAt)
-        + ' 等待=' + replayDurText(seg.waitingMs)
-        + ' 执行=' + replayDurText(seg.executionMs));
+      lines.push(uiText("子任务 {0} 指派 #{1}（{2}）：标题={3} 角色={4} Agent={5} 指派={6} 等待={7} 执行={8}", replayUnknown(st.subTaskId), seg.index, subtaskReplayBoundaryLabel(seg.boundaryKind), replayUnknown(seg.titleAtAssignment), replayUnknown(seg.roleLabel), replayUnknown(seg.agentId), replayTimeText(seg.assignmentAt), replayDurText(seg.waitingMs), replayDurText(seg.executionMs)));
       for (const ev of (seg.events || [])) {
         if (!ev || typeof ev !== 'object') continue;
         let line = replayTimeText(ev.at) + ' ' + replayUnknown(ev.label || ev.type);
@@ -92,9 +85,9 @@ function buildSubtaskReplaySummary(reqCode, taskId, subtasks) {
 function replayEventContentNote(content) {
   if (!content || typeof content !== 'object') return null;
   const parts = [];
-  if (typeof content.title === 'string' && content.title !== '') parts.push('标题=' + content.title);
+  if (typeof content.title === 'string' && content.title !== '') parts.push(uiText("标题={0}", content.title));
   if (content.assignedTo && typeof content.assignedTo === 'object' && content.assignedTo.displayName) {
-    parts.push('指派给 ' + content.assignedTo.displayName);
+    parts.push(uiText("指派给 {0}", content.assignedTo.displayName));
   }
   if (typeof content.attempts === 'number' && Number.isFinite(content.attempts)) parts.push('attempts=' + content.attempts);
   if (typeof content.version === 'number' && Number.isFinite(content.version)) parts.push('version=' + content.version);
@@ -112,7 +105,7 @@ function replayEventContentNote(content) {
 function openSubtaskReplayDialog(req, taskId) {
   const reqCode = req ? req.id : null;
   const tid = taskId || (req ? req.teamTaskId : null) || null;
-  if (!tid) { toast('暂无团队任务，无法回放子任务指派', 'amber'); return null; }
+  if (!tid) { toast(uiText('暂无团队任务，无法回放子任务指派'), 'amber'); return null; }
 
   // 切换需求/任务失效：缓存 entry.reqId 不符 → 清除重取（taskId 键天然隔离不同任务）
   let entry = reqSubtaskReplayCache.get(tid);
@@ -161,8 +154,8 @@ function openSubtaskReplayDialog(req, taskId) {
       trimToTotal();
     } catch (e) {
       if (closed || !bodyHost.isConnected || (e && e.aborted)) return;
-      const msg = String((e && e.message) || '回放加载失败');
-      if (msg.indexOf('已停用') !== -1) disabledNote = msg;
+      const msg = String((e && e.message) || uiText('回放加载失败'));
+      if (msg.indexOf(uiText('已停用')) !== -1) disabledNote = msg;
       else error = { message: msg, page };
     } finally {
       loading = false;
@@ -175,7 +168,7 @@ function openSubtaskReplayDialog(req, taskId) {
   async function doCopy() {
     const text = buildSubtaskReplaySummary(reqCode, tid, items());
     const ok = await copyText(text);
-    toast(ok ? '已复制排障摘要' : '复制失败，请手动复制', ok ? 'green' : 'red');
+    toast(ok ? uiText('已复制排障摘要') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
   }
 
   /* ---------- 分段块（roundBlock 折叠范式：role=button/tabindex=0/aria-expanded/Enter+Space） ---------- */
@@ -190,33 +183,33 @@ function openSubtaskReplayDialog(req, taskId) {
     const durNode = (ms, note) => h('span', { style: 'display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap' },
       h('span', { class: 'mono' }, replayDurText(ms)),
       note ? h('span', { class: 'dim', style: 'font-size:11.5px' }, note) : null);
-    const assigneeName = seg.assignee ? (seg.assignee.displayName || seg.assignee.userId || '未知') : '未知';
-    const actorName = seg.actor ? (seg.actor.displayName || seg.actor.actorId || '未知') : '未知';
+    const assigneeName = seg.assignee ? (seg.assignee.displayName || seg.assignee.userId || uiText('未知')) : uiText('未知');
+    const actorName = seg.actor ? (seg.actor.displayName || seg.actor.actorId || uiText('未知')) : uiText('未知');
     const hbRow = (label, t) => row(label, h('span', { style: 'display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap' },
-      timeSpan(t), h('span', { class: 'dim', style: 'font-size:11.5px' }, '（来源：平台恢复事件）')));
+      timeSpan(t), h('span', { class: 'dim', style: 'font-size:11.5px' }, uiText('（来源：平台恢复事件）'))));
     const events = Array.isArray(seg.events) ? seg.events : [];
     return h('div', { style: 'display:flex;flex-direction:column;gap:2px' },
-      row('当时标题', txt(replayUnknown(seg.titleAtAssignment))),
-      row('角色', txt(replayUnknown(seg.roleLabel))),
+      row(uiText('当时标题'), txt(replayUnknown(seg.titleAtAssignment))),
+      row(uiText('角色'), txt(replayUnknown(seg.roleLabel))),
       row('Agent ID', txt(replayUnknown(seg.agentId), true)),
-      row('指派人', txt(assigneeName)),
-      row('操作人', txt(actorName)),
-      row('指派类型', txt(subtaskReplayBoundaryLabel(seg.boundaryKind))),
-      row('指派时间', timeSpan(seg.assignmentAt)),
-      row('等待时长', durNode(seg.waitingMs, seg.waitingNote)),
-      row('执行时长', durNode(seg.executionMs, seg.executionNote)),
+      row(uiText('指派人'), txt(assigneeName)),
+      row(uiText('操作人'), txt(actorName)),
+      row(uiText('指派类型'), txt(subtaskReplayBoundaryLabel(seg.boundaryKind))),
+      row(uiText('指派时间'), timeSpan(seg.assignmentAt)),
+      row(uiText('等待时长'), durNode(seg.waitingMs, seg.waitingNote)),
+      row(uiText('执行时长'), durNode(seg.executionMs, seg.executionNote)),
       // 实例心跳（段内 subtask_fallback_recovered reason=agent_heartbeat_seen 首次/最近）——
       // 与子任务头部「任务进度心跳（来源：任务快照）」分列标注，互不混用（AC2）
-      hbRow('实例心跳（首次）', seg.instanceHeartbeatFirstAt),
-      hbRow('实例心跳（最近）', seg.instanceHeartbeatLastAt),
-      h('div', { class: 'dim', style: 'font-size:12px;margin-top:6px' }, '事件时间线（来源：AgentTeams 事件流）'),
+      hbRow(uiText('实例心跳（首次）'), seg.instanceHeartbeatFirstAt),
+      hbRow(uiText('实例心跳（最近）'), seg.instanceHeartbeatLastAt),
+      h('div', { class: 'dim', style: 'font-size:12px;margin-top:6px' }, uiText('事件时间线（来源：AgentTeams 事件流）')),
       events.length
         ? h('div', { style: 'display:flex;flex-direction:column;gap:2px' },
             events.map(ev => h('div', { style: 'display:flex;gap:8px;font-size:12px;line-height:1.6;align-items:baseline' },
               h('span', { class: 'mono dim', style: 'flex:none', title: replayTimeTitle(ev.at) }, replayTimeText(ev.at)),
               h('span', { style: 'flex:none;font-weight:600' }, replayUnknown(ev.label || ev.type)),
               replayEventContentNote(ev.content))))
-        : h('div', { class: 'dim', style: 'font-size:12px' }, '暂无事件记录'));
+        : h('div', { class: 'dim', style: 'font-size:12px' }, uiText('暂无事件记录')));
   }
 
   /** 单个指派分段块：头元素常驻（展开/收起仅重建展开宿主，键盘焦点不丢失——roundBlock 同款范式）；
@@ -240,13 +233,13 @@ function openSubtaskReplayDialog(req, taskId) {
     }
     const head = h('div', {
       role: 'button', tabindex: '0', 'aria-expanded': String(isOpen()),
-      title: '展开/收起指派 #' + seg.index,
+      title: uiText("展开/收起指派 #{0}", seg.index),
       style: 'display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;flex-wrap:wrap',
       onclick: toggle,
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } },
     },
       chev,
-      h('span', { style: 'font-weight:600;font-size:12.5px' }, '指派 #' + seg.index),
+      h('span', { style: 'font-weight:600;font-size:12.5px' }, uiText("指派 #{0}", seg.index)),
       badge(subtaskReplayBoundaryLabel(seg.boundaryKind), SUBTASK_REPLAY_BOUNDARY_TONE[seg.boundaryKind] || 'gray'),
       h('span', { class: 'mono dim', style: 'font-size:11.5px', title: replayTimeTitle(seg.assignmentAt) },
         replayTimeText(seg.assignmentAt)));
@@ -261,13 +254,13 @@ function openSubtaskReplayDialog(req, taskId) {
     return h('div', { style: 'border:1px solid var(--line);border-radius:8px;margin-top:10px;background:var(--bg1)' },
       h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px' },
         h('span', { style: 'font-weight:600;font-size:13px;word-break:break-all' }, replayUnknown(st.currentTitle)),
-        badge(st.currentStatusLabel || st.currentStatus || '未知', tone),
+        badge(st.currentStatusLabel || st.currentStatus || uiText('未知'), tone),
         copyChip(st.subTaskId)),
       // 任务进度心跳（快照 lastHeartbeatAt，子任务级）——与分段内实例心跳分列标注互不混用（AC2）
       h('div', { class: 'dim', style: 'display:flex;gap:6px;align-items:baseline;font-size:12px;padding:0 10px 8px;flex-wrap:wrap' },
-        h('span', null, '任务进度心跳：'),
+        h('span', null, uiText('任务进度心跳：')),
         h('span', { class: 'mono', title: replayTimeTitle(hb) }, replayTimeText(hb)),
-        h('span', { style: 'font-size:11.5px' }, '（来源：任务快照）')),
+        h('span', { style: 'font-size:11.5px' }, uiText('（来源：任务快照）'))),
       (st.segments || []).map(seg => segmentBlock(st, seg)));
   }
 
@@ -278,18 +271,18 @@ function openSubtaskReplayDialog(req, taskId) {
     const hasMore = loaded.length < entry.total;
     const copyBtn = h('button', {
       class: 'btn sm', type: 'button',
-      title: '复制脱敏排障摘要（纯文本，结构化字段白名单，不含凭证与自由文本原因）',
-      'aria-label': '复制排障摘要',
+      title: uiText('复制脱敏排障摘要（纯文本，结构化字段白名单，不含凭证与自由文本原因）'),
+      'aria-label': uiText('复制排障摘要'),
       onclick: () => doCopy(),
-    }, icon('hd-copy', 14), '复制排障摘要');
+    }, icon('hd-copy', 14), uiText('复制排障摘要'));
     const refreshBtn = h('button', {
       class: 'btn sm ghost', type: 'button', disabled: loading ? true : null,
-      title: '重新拉取当前页（只读，不新增轮询）', 'aria-label': '刷新回放',
+      title: uiText('重新拉取当前页（只读，不新增轮询）'), 'aria-label': uiText('刷新回放'),
       onclick: () => { if (!loading) loadPage(Math.max(1, entry.pages.length)); },
-    }, icon('hd-refresh', 14), '刷新');
+    }, icon('hd-refresh', 14), uiText('刷新'));
     const kids = [
       h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px' },
-        h('span', { class: 'dim', style: 'font-size:12px;flex:none' }, '任务 ID'),
+        h('span', { class: 'dim', style: 'font-size:12px;flex:none' }, uiText('任务 ID')),
         copyChip(tid),
         h('span', { class: 'spacer' }),
         copyBtn, refreshBtn),
@@ -303,19 +296,19 @@ function openSubtaskReplayDialog(req, taskId) {
     if (disabledNote) {
       kids.push(h('div', { role: 'status', style: 'color:var(--ink2);font-size:12.5px;line-height:1.7;padding:10px 12px;border:1px dashed var(--line);border-radius:6px' },
         disabledNote, h('div', { class: 'dim', style: 'font-size:12px;margin-top:4px' },
-          '回放接口已停用（HD_SUBTASK_REPLAY_DISABLED）；既有观测面板与轮次视图不受影响')));
+          uiText('回放接口已停用（HD_SUBTASK_REPLAY_DISABLED）；既有观测面板与轮次视图不受影响'))));
     }
     // 错误态：抽屉内错误块 + 重试（roundBlock detailErrors 范式；重试重拉失败页）
     if (error) {
       kids.push(h('div', { role: 'alert', style: 'display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;color:var(--amber);font-size:12.5px;line-height:1.6;padding:10px 12px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px' },
-        h('span', { style: 'flex:1;min-width:200px;word-break:break-all' }, '回放加载失败：' + error.message),
-        h('button', { class: 'btn sm', type: 'button', onclick: () => { const p = error.page; error = null; loadPage(p); } }, '重试')));
+        h('span', { style: 'flex:1;min-width:200px;word-break:break-all' }, uiText("回放加载失败：{0}", error.message)),
+        h('button', { class: 'btn sm', type: 'button', onclick: () => { const p = error.page; error = null; loadPage(p); } }, uiText('重试'))));
     }
     if (loading && loaded.length === 0) {
-      kids.push(h('div', { class: 'dim', style: 'font-size:12.5px;padding:14px 0' }, spinner(), ' 回放加载中…'));
+      kids.push(h('div', { class: 'dim', style: 'font-size:12.5px;padding:14px 0' }, spinner(), uiText(' 回放加载中…')));
     }
     if (!loading && !error && !disabledNote && entry.pages.length > 0 && loaded.length === 0) {
-      kids.push(emptyState('暂无子任务回放记录'));
+      kids.push(emptyState(uiText('暂无子任务回放记录')));
     }
     loaded.forEach(st => kids.push(subtaskGroup(st)));
     // 底部翻页：「加载更多」追加不重置已展开态；total 边界停用
@@ -323,10 +316,10 @@ function openSubtaskReplayDialog(req, taskId) {
       kids.push(h('div', { style: 'display:flex;align-items:center;gap:10px;margin-top:10px' },
         h('button', {
           class: 'btn sm', type: 'button', disabled: (!hasMore || loading) ? true : null,
-          'aria-label': '加载更多子任务',
+          'aria-label': uiText('加载更多子任务'),
           onclick: () => { if (!loading && hasMore) loadPage(entry.pages.length + 1); },
-        }, '加载更多'),
-        h('span', { class: 'dim', style: 'font-size:12px' }, '已加载 ' + loaded.length + ' / ' + entry.total + ' 个子任务')));
+        }, uiText('加载更多')),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText("已加载 {0} / {1} 个子任务", loaded.length, entry.total))));
     }
     bodyHost.replaceChildren(...kids);
   }
@@ -334,12 +327,12 @@ function openSubtaskReplayDialog(req, taskId) {
   // Drawer 既有能力：role=dialog+aria-label、Esc 关最上层、关闭按钮、焦点圈禁/还原、
   // modal-root 独立堆叠层（详情 2.5s 轮询重绘不影响本抽屉）；_hdOnRemove 清理由组件自带
   const drawer = Drawer({
-    title: '子任务指派回放 · 需求 ' + replayUnknown(reqCode),
+    title: uiText("子任务指派回放 · 需求 {0}", replayUnknown(reqCode)),
     width: 760,
     body: bodyHost,
     footer: [
-      h('span', { class: 'dim', style: 'font-size:12px' }, '只读回放 · 打开才加载 · 不新增轮询'),
-      h('button', { class: 'btn', type: 'button', onclick: () => drawer.close() }, '关闭'),
+      h('span', { class: 'dim', style: 'font-size:12px' }, uiText('只读回放 · 打开才加载 · 不新增轮询')),
+      h('button', { class: 'btn', type: 'button', onclick: () => drawer.close() }, uiText('关闭')),
     ],
     onClose: () => { closed = true; },
   });

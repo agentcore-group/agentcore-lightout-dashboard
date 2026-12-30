@@ -22,10 +22,11 @@
 function fmtTokens(n) {
   const v = Number(n);
   if (!Number.isFinite(v) || v < 0) return '0';
+  if (HDLocale.en) return HDLocale.compact(v);
   const trim = s => s.replace(/\.?0+$/, '');
   if (v < 10000) return String(Math.round(v));
   if (v < 1e8) return trim((v / 1e4).toFixed(2)) + ' 万';
-  return trim((v / 1e8).toFixed(2)) + ' 亿';
+  return uiText("{0} 亿", trim((v / 1e8).toFixed(2)));
 }
 
 /* 'YYYY-MM-DD' → 浏览器本地自然日 00:00（不用 new Date('YYYY-MM-DD')，避免按 UTC 解析造成时区漂移） */
@@ -58,30 +59,30 @@ function tokenRangeOf(preset, customStart, customEnd) {
 
 /* 自定义范围前端预校验（设计 §3.3/A3）：返回中文错误文案；null=通过。校验失败不发请求。 */
 function tokenCustomError(start, end) {
-  if (!start || !end) return '请选择完整的起止日期';
-  if (start > end) return '起始日期不能晚于结束日期';
+  if (!start || !end) return uiText('请选择完整的起止日期');
+  if (start > end) return uiText('起始日期不能晚于结束日期');
   const spanDays = Math.round((tokenLocalDate(end).getTime() + 86400000 - tokenLocalDate(start).getTime()) / 86400000);
-  if (spanDays > 366) return '时间范围不能超过 366 天';
+  if (spanDays > 366) return uiText('时间范围不能超过 366 天');
   return null;
 }
 
 /* ---------- REQ-2026-1618：「复制用量摘要」纯文本构造（纯函数，零请求零 DOM 副作用） ---------- */
 
 /* 档位名与区头 SegControl 文案逐字一致（摘要「时间范围」要素消费） */
-const TOKEN_PRESET_LABELS = { today: '今天', '7d': '近7天', '30d': '近30天', '90d': '近90天', custom: '自定义' };
+const TOKEN_PRESET_LABELS = { today: uiText('今天'), '7d': uiText('近7天'), '30d': uiText('近30天'), '90d': uiText('近90天'), custom: uiText('自定义') };
 
 /* 原始整数出口（AC3/AC4）：缺失/null/非数值 → '未知'；真实 0 → '0'；
    不缩写、不四舍五入、无千分位——与 fmtTokens 缩写展示口径严格区分。 */
 function tokenRawInt(v) {
-  if (v === null || v === undefined || v === '') return '未知';
-  return Number.isFinite(Number(v)) ? String(v) : '未知';
+  if (v === null || v === undefined || v === '') return uiText('未知');
+  return Number.isFinite(Number(v)) ? String(v) : uiText('未知');
 }
 
 /* UTC ISO → 'YYYY-MM-DD HH:mm UTC'：纯字符串截取（chartGeneratedLabel 同范式，不做 Date 解析，
    杜绝时区漂移）；缺失/过短 → '未知'（AC4，区别于 chartGeneratedLabel 的 '—' 占位）。 */
 function tokenStampLabel(s) {
   const t = String(s || '');
-  return t.length >= 16 ? t.slice(0, 16).replace('T', ' ') + ' UTC' : '未知';
+  return t.length >= 16 ? t.slice(0, 16).replace('T', ' ') + ' UTC' : uiText('未知');
 }
 
 /* 六要素纯文本摘要（AC2）：数据一律取最近一次成功加载的快照 st.data——
@@ -93,17 +94,17 @@ function tokenSummaryText(pid, st) {
   const s = data.summary || {};
   const proj = (typeof DB !== 'undefined' && DB && Array.isArray(DB.projects))
     ? DB.projects.find(p => p.id === pid) : null;
-  const projName = proj && proj.name ? String(proj.name) : '未知';
-  const label = (st && st.loadedLabel) || TOKEN_PRESET_LABELS[st && st.preset] || '未知';
+  const projName = proj && proj.name ? String(proj.name) : uiText('未知');
+  const label = (st && st.loadedLabel) || TOKEN_PRESET_LABELS[st && st.preset] || uiText('未知');
   const generated = String(data.generatedAt || '').length >= 16
-    ? chartGeneratedLabel(data.generatedAt) : '未知';
+    ? chartGeneratedLabel(data.generatedAt) : uiText('未知');
   return [
-    '项目：' + projName,
-    '时间范围：' + label + '（' + tokenStampLabel(data.since) + ' ~ ' + tokenStampLabel(data.until) + '）',
-    '统计截止时间：' + generated,
-    'Token 总消耗：' + tokenRawInt(s.totalTokens) + ' tokens',
-    '有用量执行次数：' + tokenRawInt(s.usedExecutions) + ' 次',
-    '未采集执行次数：' + tokenRawInt(s.uncollectedExecutions) + ' 次',
+    uiText("项目：{0}", projName),
+    uiText("时间范围：{0}（{1} ~ {2}）", label, tokenStampLabel(data.since), tokenStampLabel(data.until)),
+    uiText("统计截止时间：{0}", generated),
+    uiText("Token 总消耗：{0} tokens", tokenRawInt(s.totalTokens)),
+    uiText("有用量执行次数：{0} 次", tokenRawInt(s.usedExecutions)),
+    uiText("未采集执行次数：{0} 次", tokenRawInt(s.uncollectedExecutions)),
   ].join('\n');
 }
 
@@ -115,7 +116,7 @@ function tokenSummaryText(pid, st) {
 function tokenInsightSection(pid) {
   const S = window.HD_DLV_TOK;
   S.resetFor(pid);
-  const section = h('section', { class: 'hd-report tok', 'aria-label': 'Token 概览', 'data-loaded': 'false' });
+  const section = h('section', { class: 'hd-report tok', 'aria-label': uiText('Token 概览'), 'data-loaded': 'false' });
   const st = {
     data: null, error: null, loading: true, seq: 0, loadedLabel: null, preset: S.filter.preset,
     mode: 'teams', hidden: new Set(), day: null, rankBy: 'total', refreshError: null,
@@ -124,23 +125,23 @@ function tokenInsightSection(pid) {
   /* ===== 区头：区题（紫色 accent bar）+ 补采文案 + 数据截至 + 复制用量摘要 ===== */
   const stampEl = h('span', { class: 'tok-stamp hint' });
   const copyBtn = h('button', { class: 'btn ghost sm', type: 'button', disabled: true,
-    title: '数据加载成功后可复制用量摘要', 'aria-label': '复制用量摘要', onclick: copyUsageSummary },
-    icon('hd-copy', 16), '复制用量摘要');
+    title: uiText('数据加载成功后可复制用量摘要'), 'aria-label': uiText('复制用量摘要'), onclick: copyUsageSummary },
+    icon('hd-copy', 16), uiText('复制用量摘要'));
   const head = h('div', { class: 'dlv-row sub tok-head' },
-    h('h2', { class: 'major' }, 'Token 概览'),
-    h('small', { class: 'tok-head-note' }, '按 UTC 日 · 结束后约 60 分钟补采'),
+    h('h2', { class: 'major' }, uiText('Token 概览')),
+    h('small', { class: 'tok-head-note' }, uiText('按 UTC 日 · 结束后约 60 分钟补采')),
     stampEl, copyBtn);
 
   /* REQ-2026-1618：复制用量摘要——零 API 请求、不调 render()/paint()、不影响总览其他区域；
      双保险（入口 disabled + 点击守卫）；成功绿色 toast、失败红色「复制失败，请手动复制」 */
   async function copyUsageSummary() {
-    if (st.loading) { toast('Token 用量加载中，请稍候再复制', 'amber'); return; }
-    if (st.error) { toast('Token 用量加载失败，请重试后再复制', 'amber'); return; }
-    if (!st.data) { toast('暂无 Token 用量数据，无可复制内容', 'amber'); return; }
+    if (st.loading) { toast(uiText('Token 用量加载中，请稍候再复制'), 'amber'); return; }
+    if (st.error) { toast(uiText('Token 用量加载失败，请重试后再复制'), 'amber'); return; }
+    if (!st.data) { toast(uiText('暂无 Token 用量数据，无可复制内容'), 'amber'); return; }
     const text = tokenSummaryText(pid, st);
-    if (!text || !text.trim()) { toast('用量摘要为空，无可复制内容', 'amber'); return; }
+    if (!text || !text.trim()) { toast(uiText('用量摘要为空，无可复制内容'), 'amber'); return; }
     const ok = await copyText(text);
-    toast(ok ? '已复制用量摘要' : '复制失败，请手动复制', ok ? 'green' : 'red');
+    toast(ok ? uiText('已复制用量摘要') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
   }
 
   /* ===== 四卡（chartKpi 范式扩展 delta 位 + small 样本说明 + sparkline） ===== */
@@ -166,44 +167,44 @@ function tokenInsightSection(pid) {
         svgEl('polyline', { fill: 'none', stroke: 'var(--dlv-team-1)', 'stroke-width': 2,
           points: vs.map((v, i) => (i * 90 / (vs.length - 1)).toFixed(1) + ',' + (38 - v / mx * 34).toFixed(1)).join(' ') }));
     }
-    cardsEl.append(card('累计消耗',
-      h('span', { title: '精确值：' + (Number(s.totalTokens) || 0) + ' tokens' }, fmtTokens(s.totalTokens)),
+    cardsEl.append(card(uiText('累计消耗'),
+      h('span', { title: uiText("精确值：{0} tokens", (Number(s.totalTokens) || 0)) }, fmtTokens(s.totalTokens)),
       S.deltaEl(S.delta(s.totalTokens, prev.totalTokens, 'count', 0, mode)),
-      (Number(s.statisticalDays) || 0) + ' 个统计日 · 含未满日', spark));
+      uiText("{0} 个统计日 · 含未满日", (Number(s.statisticalDays) || 0)), spark));
     // 卡 2 完整日日均
-    cardsEl.append(card('完整日日均',
-      h('span', { title: s.fullDayAvgTokens == null ? '完整日数为 0，日均不可得' : '精确值：' + Math.round(Number(s.fullDayAvgTokens) || 0) + ' tokens' },
+    cardsEl.append(card(uiText('完整日日均'),
+      h('span', { title: s.fullDayAvgTokens == null ? uiText('完整日数为 0，日均不可得') : uiText("精确值：{0} tokens", Math.round(Number(s.fullDayAvgTokens) || 0)) },
         s.fullDayAvgTokens == null ? '—' : fmtTokens(s.fullDayAvgTokens)),
       S.deltaEl(S.delta(s.fullDayAvgTokens, prev.fullDayAvgTokens, 'count', 0, mode)),
-      (Number(s.fullDays) || 0) + ' 个完整日', null));
+      uiText("{0} 个完整日", (Number(s.fullDays) || 0)), null));
     // 卡 3 需求用量覆盖率（目标 ≥95% 状态行）
     const cov = s.coverage;
     const covStatus = cov == null ? S.TARGET_STATUS.noData : cov >= 0.95 ? S.TARGET_STATUS.met : S.TARGET_STATUS.miss;
-    const covCard = card('需求用量覆盖率', S.pct(cov),
+    const covCard = card(uiText('需求用量覆盖率'), S.pct(cov),
       S.deltaEl(S.delta(cov, prev.coverage, '%', 1, mode)),
-      '缺失 ' + (Number(s.coverageMissing) || 0) + ' 项 · 不按零计', null);
-    covCard.append(h('small', { class: 'target', style: '--tone:' + covStatus.tone }, '目标 ≥ 95%', h('span', null, covStatus.text)));
+      uiText("缺失 {0} 项 · 不按零计", (Number(s.coverageMissing) || 0)), null);
+    covCard.append(h('small', { class: 'target', style: '--tone:' + covStatus.tone }, uiText('目标 ≥ 95%'), h('span', null, covStatus.text)));
     cardsEl.append(covCard);
     // 卡 4 单需求消耗中位数
     // D4 修复（QA round2）：契约 §2.3 summary.medianPerRequirement 单位=token（BE 正确），
     // 卡显与 delta 均须 /1e4 换算为万口径（原型稿与交付概览 efficiency.median 同为万）；null 仍显「—」。
     const medWan = s.medianPerRequirement == null ? null : Number(s.medianPerRequirement) / 1e4;
     const medPrevWan = prev.medianPerRequirement == null ? null : Number(prev.medianPerRequirement) / 1e4;
-    cardsEl.append(card('单需求消耗中位数',
-      h('span', { title: medWan == null ? '无完整用量样本' : '完整样本全周期用量中位数（万）' },
-        medWan == null ? '—' : medWan.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + ' 万'),
+    cardsEl.append(card(uiText('单需求消耗中位数'),
+      h('span', { title: medWan == null ? uiText('无完整用量样本') : uiText('完整样本全周期用量中位数（万）') },
+        medWan == null ? '—' : HDLocale.tenThousands(medWan)),
       S.deltaEl(S.delta(medWan, medPrevWan, '万', -1, mode)),
-      '完整用量样本 ' + (Number(s.completeSamples) || 0) + ' / ' + (Number(meta.sampleCompleted) || 0), null));
+      uiText("完整用量样本 {0} / {1}", (Number(s.completeSamples) || 0), (Number(meta.sampleCompleted) || 0)), null));
   }
 
   /* ===== 每日消耗趋势（三模式 + 图例显隐 + 选中日联动） ===== */
   const modes = [
-    { value: 'teams', label: '团队对比', title: '全部团队与各团队曲线对比' },
-    { value: 'total', label: '总量', title: '当前筛选范围的 Token 总量' },
-    { value: 'io', label: '输入 / 输出', title: '输入（含缓存）与输出拆分' },
+    { value: 'teams', label: uiText('团队对比'), title: uiText('全部团队与各团队曲线对比') },
+    { value: 'total', label: uiText('总量'), title: uiText('当前筛选范围的 Token 总量') },
+    { value: 'io', label: uiText('输入 / 输出'), title: uiText('输入（含缓存）与输出拆分') },
   ];
   const modeSeg = SegControl({
-    ariaLabel: '趋势视角',
+    ariaLabel: uiText('趋势视角'),
     options: modes,
     active: st.mode,
     onChange: v => {
@@ -221,13 +222,13 @@ function tokenInsightSection(pid) {
   const chartEl = h('div', { class: 'tok-chart', id: 'tok-chart' });
   const chartNote = h('p', { class: 'tok-chartnote hint', id: 'tok-chartnote' });
   const trendSection = h('section', { class: 'tok-trend' },
-    h('div', { class: 'dlv-row' }, h('h2', null, '每日消耗趋势'), modeSeg), legendEl, chartEl, chartNote);
+    h('div', { class: 'dlv-row' }, h('h2', null, uiText('每日消耗趋势')), modeSeg), legendEl, chartEl, chartNote);
 
   function buildSeries() {
     const daily = (st.data && st.data.daily) || [];
     const teams = (st.data && st.data.teams) || [];
     if (st.mode === 'teams') {
-      const all = { name: '全部', color: 'var(--dlv-total)', vs: daily.map(d => Number(d.total) || 0), key: null };
+      const all = { name: uiText('全部'), color: 'var(--dlv-total)', vs: daily.map(d => Number(d.total) || 0), key: null };
       const ts = teams.map((t, i) => ({
         name: t.teamName, color: S.teamColor(i, t.teamKey), key: t.teamKey,
         vs: daily.map(d => Number(((d.byTeam || {})[t.teamKey] || {}).total) || 0),
@@ -237,12 +238,12 @@ function tokenInsightSection(pid) {
       return { avail, toggle: true };
     }
     if (st.mode === 'total') {
-      return { avail: [{ name: 'Token 总量', color: 'var(--dlv-team-1)', vs: daily.map(d => Number(d.total) || 0) }], toggle: false, area: true, avg: 0 };
+      return { avail: [{ name: uiText('Token 总量'), color: 'var(--dlv-team-1)', vs: daily.map(d => Number(d.total) || 0) }], toggle: false, area: true, avg: 0 };
     }
     return {
       avail: [
-        { name: '输入（含缓存）', color: 'var(--dlv-team-1)', vs: daily.map(d => Number(d.input) || 0) },
-        { name: '输出', color: 'var(--dlv-team-2)', vs: daily.map(d => Number(d.output) || 0) },
+        { name: uiText('输入（含缓存）'), color: 'var(--dlv-team-1)', vs: daily.map(d => Number(d.input) || 0) },
+        { name: uiText('输出'), color: 'var(--dlv-team-2)', vs: daily.map(d => Number(d.output) || 0) },
       ], toggle: false, avg: 0,
     };
   }
@@ -252,8 +253,8 @@ function tokenInsightSection(pid) {
     legendEl.innerHTML = '';
     chartEl.innerHTML = '';
     if (!daily.length) {
-      chartNote.textContent = '该范围暂无已结束执行：Token 趋势按执行结束日（UTC 日）归集，在途执行不计入。';
-      chartEl.append(h('div', { class: 'hint' }, '该范围暂无已采集用量数据'));
+      chartNote.textContent = uiText('该范围暂无已结束执行：Token 趋势按执行结束日（UTC 日）归集，在途执行不计入。');
+      chartEl.append(h('div', { class: 'hint' }, uiText('该范围暂无已采集用量数据')));
       return;
     }
     const built = buildSeries();
@@ -278,7 +279,7 @@ function tokenInsightSection(pid) {
       avail.forEach((a, j) => {
         const on = visible.includes(a);
         const btn = h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false',
-          title: '切换' + a.name + '曲线，数值为区间累计用量',
+          title: uiText("切换{0}曲线，数值为区间累计用量", a.name),
           onclick: () => {
             if (st.hidden.has(a.key)) st.hidden.delete(a.key);
             else if (visible.length > 1) st.hidden.add(a.key);
@@ -290,21 +291,21 @@ function tokenInsightSection(pid) {
           h('i', { style: 'background:' + a.color }), a.name + ' ', h('b', null, fmtTokens(sum(a.vs))));
         legendEl.append(btn);
       });
-      legendEl.append(h('span', { class: 'tok-unit' }, '单位 · Token'));
-      chartNote.textContent = (S.filter.team ? '选择全部团队可对比各团队。' : '图例显示区间累计，点击可显隐曲线。') + '选中日期查看明细，空心点为未满日。';
+      legendEl.append(h('span', { class: 'tok-unit' }, uiText('单位 · Token')));
+      chartNote.textContent = uiText("{0}选中日期查看明细，空心点为未满日。", (S.filter.team ? uiText('选择全部团队可对比各团队。') : uiText('图例显示区间累计，点击可显隐曲线。')));
     } else {
       avail.forEach(a => legendEl.append(h('span', { class: 'tok-legend-item' }, h('i', { style: 'background:' + a.color }), a.name)));
       const avgSeries = avail[built.avg || 0];
       const fullVs = avgSeries.vs.filter((v, i) => !daily[i].partial);
       if (fullVs.length) {
         const avg = sum(fullVs) / fullVs.length;
-        legendEl.append(h('span', { class: 'tok-legend-item' }, h('em', null), (st.mode === 'io' ? '完整日输入均值 ' : '完整日均值 ') + fmtTokens(avg)));
+        legendEl.append(h('span', { class: 'tok-legend-item' }, h('em', null), (st.mode === 'io' ? uiText('完整日输入均值 ') : uiText('完整日均值 ')) + fmtTokens(avg)));
       }
-      legendEl.append(h('span', { class: 'tok-unit' }, '单位 · Token'));
-      chartNote.textContent = '悬停查看用量，选中日期可查看当日构成。空心点代表未满日，不计入日均。';
+      legendEl.append(h('span', { class: 'tok-unit' }, uiText('单位 · Token')));
+      chartNote.textContent = uiText('悬停查看用量，选中日期可查看当日构成。空心点代表未满日，不计入日均。');
     }
 
-    const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H, role: 'group', 'aria-label': '每日 Token 消耗趋势图' });
+    const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H, role: 'group', 'aria-label': uiText('每日 Token 消耗趋势图') });
     // 网格线 + Y 轴刻度（fmtTokens 缩写）
     for (let j = 0; j <= 5; j++) {
       const v = yMax * j / 5, yy = y(v);
@@ -377,10 +378,10 @@ function tokenInsightSection(pid) {
       tip.style.left = (x(i) < W / 2 ? 'auto' : '0');
       tip.style.right = (x(i) < W / 2 ? '0' : 'auto');
       tip.innerHTML = '';
-      tip.append(h('small', null, dayLabel(daily[i]) + (daily[i].partial ? ' · 未满日' : '') + '　Token'));
+      tip.append(h('small', null, dayLabel(daily[i]) + (daily[i].partial ? uiText(' · 未满日') : '') + '　Token'));
       visible.forEach(a => tip.append(h('div', null,
         h('span', null, h('i', { style: 'background:' + a.color }), a.name),
-        h('b', { title: '精确值：' + (Number(a.vs[i]) || 0) + ' tokens' }, fmtTokens(a.vs[i])))));
+        h('b', { title: uiText("精确值：{0} tokens", (Number(a.vs[i]) || 0)) }, fmtTokens(a.vs[i])))));
     }
     function hideTip() {
       tip.innerHTML = '';
@@ -396,14 +397,14 @@ function tokenInsightSection(pid) {
   }
 
   /* ===== Token 构成（全时段或选中日；前端由 daily 派生零额外请求） ===== */
-  const resetBtn = h('button', { class: 'tok-reset', type: 'button', onclick: () => { st.day = null; renderTrend(); renderBreakdown(); reload(true); } }, '全时段');
+  const resetBtn = h('button', { class: 'tok-reset', type: 'button', onclick: () => { st.day = null; renderTrend(); renderBreakdown(); reload(true); } }, uiText('全时段'));
   const breakdownEl = h('div', { id: 'tok-breakdown' });
   const compSection = h('section', { class: 'tok-comp' },
-    h('div', { class: 'dlv-row' }, h('h2', null, 'Token 构成'), resetBtn), breakdownEl);
+    h('div', { class: 'dlv-row' }, h('h2', null, uiText('Token 构成')), resetBtn), breakdownEl);
   function renderBreakdown() {
     const daily = (st.data && st.data.daily) || [];
     const rows = st.day ? daily.filter(d => d.day === st.day) : daily;
-    resetBtn.textContent = st.day ? String(st.day).slice(5).replace('-', '/') + '　× 清除' : '全时段';
+    resetBtn.textContent = st.day ? uiText("{0}　× 清除", String(st.day).slice(5).replace('-', '/')) : uiText('全时段');
     resetBtn.disabled = !st.day;
     breakdownEl.innerHTML = '';
     const total = rows.reduce((s, d) => s + (Number(d.total) || 0), 0);
@@ -412,45 +413,45 @@ function tokenInsightSection(pid) {
     const output = rows.reduce((s, d) => s + (Number(d.output) || 0), 0);
     const fresh = input - cached;
     if (!total) {
-      breakdownEl.append(h('div', { class: 'hint' }, st.day ? '选中日暂无已采集用量' : '该范围暂无已采集用量数据'));
+      breakdownEl.append(h('div', { class: 'hint' }, st.day ? uiText('选中日暂无已采集用量') : uiText('该范围暂无已采集用量数据')));
       return;
     }
     const segs = [
-      { name: '非缓存输入', v: fresh, color: 'var(--dlv-team-1)' },
-      { name: '缓存读取', v: cached, color: 'var(--dlv-team-2)' },
-      { name: '输出', v: output, color: 'var(--dlv-team-3)' },
+      { name: uiText('非缓存输入'), v: fresh, color: 'var(--dlv-team-1)' },
+      { name: uiText('缓存读取'), v: cached, color: 'var(--dlv-team-2)' },
+      { name: uiText('输出'), v: output, color: 'var(--dlv-team-3)' },
     ];
-    breakdownEl.append(h('div', { class: 'sum', title: '精确值：' + total + ' tokens' }, fmtTokens(total), h('small', null, 'Token')));
+    breakdownEl.append(h('div', { class: 'sum', title: uiText("精确值：{0} tokens", total) }, fmtTokens(total), h('small', null, 'Token')));
     breakdownEl.append(h('div', { class: 'bar' }, segs.map(sg => h('div', { style: 'flex:' + Math.max(sg.v, 0) + ';background:' + sg.color, title: sg.name + ' ' + sg.v + ' tokens' }))));
     segs.forEach(sg => breakdownEl.append(h('div', { class: 'src' },
       h('span', { class: 'name' }, h('i', { class: 'dlv-dot', style: 'background:' + sg.color }), sg.name),
-      h('span', { title: '精确值：' + sg.v + ' tokens' }, fmtTokens(sg.v)),
+      h('span', { title: uiText("精确值：{0} tokens", sg.v) }, fmtTokens(sg.v)),
       h('span', null, S.pct(total ? sg.v / total : null)))));
-    breakdownEl.append(h('div', { class: 'foot' }, '输入缓存命中率　',
+    breakdownEl.append(h('div', { class: 'foot' }, uiText('输入缓存命中率　'),
       h('span', { class: 'green' }, S.pct(input ? cached / input : null)),
-      h('br'), '按缓存读取量占全部输入的比例计算'));
+      h('br'), uiText('按缓存读取量占全部输入的比例计算')));
   }
 
   /* ===== 任务消耗 Top10（四排序 + 轮次尝试展开 + 行点击跳需求详情） ===== */
-  const rankSel = h('select', { id: 'tok-rankBy', 'aria-label': '任务排名依据', onchange: e => { st.rankBy = e.target.value; reload(true); } },
-    h('option', { value: 'total' }, '按总消耗'),
-    h('option', { value: 'fresh' }, '按非缓存输入'),
-    h('option', { value: 'out' }, '按输出'),
-    h('option', { value: 'retry' }, '按重试消耗'));
+  const rankSel = h('select', { id: 'tok-rankBy', 'aria-label': uiText('任务排名依据'), onchange: e => { st.rankBy = e.target.value; reload(true); } },
+    h('option', { value: 'total' }, uiText('按总消耗')),
+    h('option', { value: 'fresh' }, uiText('按非缓存输入')),
+    h('option', { value: 'out' }, uiText('按输出')),
+    h('option', { value: 'retry' }, uiText('按重试消耗')));
   const scopeLabelEl = h('small', { id: 'tok-scopeLabel' });
   const concEl = h('div', { class: 'tok-concentration', id: 'tok-concentration' });
   const rankHeadEl = h('thead');
   const rankRowsEl = h('tbody', { id: 'tok-rankRows' });
   const rankTable = h('table', { id: 'tok-ranking' }, rankHeadEl, rankRowsEl);
   const topArticle = h('article', { class: 'tok-top', id: 'tok-topUsage' },
-    h('div', { class: 'dlv-row' }, h('h2', null, '任务消耗 Top 10'),
+    h('div', { class: 'dlv-row' }, h('h2', null, uiText('任务消耗 Top 10')),
       h('div', { class: 'dlv-row' }, scopeLabelEl, rankSel)),
     concEl,
     h('div', { class: 'rankScroll' }, rankTable),
-    h('p', { class: 'rankNote hint' }, '按顶层任务 ID 归集区间内已采集的执行，含重试。占比为任务总量占所选范围总量的比例。重试已计入总量，未采集不按零计算。'));
-  const RANK_COLS = ['排名', '任务 / 团队', '总消耗', '占比', '非缓存输入', '缓存读取', '输出', '缓存命中率', '重试消耗', '明细'];
+    h('p', { class: 'rankNote hint' }, uiText('按顶层任务 ID 归集区间内已采集的执行，含重试。占比为任务总量占所选范围总量的比例。重试已计入总量，未采集不按零计算。')));
+  const RANK_COLS = [uiText('排名'), uiText('任务 / 团队'), uiText('总消耗'), uiText('占比'), uiText('非缓存输入'), uiText('缓存读取'), uiText('输出'), uiText('缓存命中率'), uiText('重试消耗'), uiText('明细')];
   const SORT_IDX = { total: 2, fresh: 4, out: 6, retry: 8 };
-  const KIND_LABEL = { first: '首轮', continue: '续轮', rework: '返工轮', retry: '重试' };
+  const KIND_LABEL = { first: uiText('首轮'), continue: uiText('续轮'), rework: uiText('返工轮'), retry: uiText('重试') };
   function renderTop() {
     const data = st.data || {};
     const top = data.topTasks || [];
@@ -459,10 +460,10 @@ function tokenInsightSection(pid) {
     scopeLabelEl.textContent = meta.scopeLabel || '';
     rankSel.value = st.rankBy;
     concEl.innerHTML = '';
-    [['已采集任务', (Number(conc.collectedTasks) || 0) + ' 项'],
-     ['榜内总消耗', fmtTokens(conc.topTotalTokens)],
-     ['榜内占比', S.pct(conc.topShare)],
-     ['全范围重试占比', S.pct(conc.retryShare)]].forEach(([k, v]) => concEl.append(h('span', null, k, h('b', null, v))));
+    [[uiText('已采集任务'), uiText("{0} 项", (Number(conc.collectedTasks) || 0))],
+     [uiText('榜内总消耗'), fmtTokens(conc.topTotalTokens)],
+     [uiText('榜内占比'), S.pct(conc.topShare)],
+     [uiText('全范围重试占比'), S.pct(conc.retryShare)]].forEach(([k, v]) => concEl.append(h('span', null, k, h('b', null, v))));
     rankHeadEl.innerHTML = '';
     rankHeadEl.append(h('tr', null, RANK_COLS.map((c, i) => h('th', {
       class: i === SORT_IDX[st.rankBy] ? 'sortcol' : '', scope: 'col',
@@ -470,14 +471,14 @@ function tokenInsightSection(pid) {
     rankRowsEl.innerHTML = '';
     if (!top.length) {
       rankRowsEl.append(h('tr', null, h('td', { colspan: 10 },
-        st.rankBy === 'retry' ? '该范围没有重试消耗' : '该范围暂无已采集用量任务')));
+        st.rankBy === 'retry' ? uiText('该范围没有重试消耗') : uiText('该范围暂无已采集用量任务'))));
       return;
     }
     const teams = data.teams || [];
     top.forEach((v, i) => {
       const ti = teams.findIndex(t => t.teamKey === v.teamKey);
       const dateLabel = v.firstFinishedAt ? String(v.firstFinishedAt).slice(5, 10).replace('-', '/') : '—';
-      const amt = (k, val) => h('td', { class: st.rankBy === k ? 'sortcol' : '', title: '精确值：' + (Number(val) || 0) + ' tokens' },
+      const amt = (k, val) => h('td', { class: st.rankBy === k ? 'sortcol' : '', title: uiText("精确值：{0} tokens", (Number(val) || 0)) },
         k === 'retry' && !val ? '0' : fmtTokens(val));
       const detailId = 'tok-job-' + i;
       const expandBtn = h('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': detailId,
@@ -486,10 +487,10 @@ function tokenInsightSection(pid) {
           if (!row) return;
           row.hidden = !row.hidden;
           expandBtn.setAttribute('aria-expanded', row.hidden ? 'false' : 'true');
-          expandBtn.textContent = row.hidden ? '展开 ＋' : '收起 −';
+          expandBtn.textContent = row.hidden ? uiText('展开 ＋') : uiText('收起 −');
           expandBtn.closest('tr').classList.toggle('openRow', !row.hidden);
-        } }, '展开 ＋');
-      const tr = h('tr', { tabindex: 0, title: '进入需求详情：' + v.code,
+        } }, uiText('展开 ＋'));
+      const tr = h('tr', { tabindex: 0, title: uiText("进入需求详情：{0}", v.code),
         onclick: e => { if (e.target.closest('button')) return; navigate(reqDetailPath({ id: v.code, projectId: v.projectId })); },
         onkeydown: e => { if (e.key === 'Enter' && !e.target.closest('button')) navigate(reqDetailPath({ id: v.code, projectId: v.projectId })); } },
         h('td', null, h('span', { class: 'pos' + (i < 3 ? ' lead' : '') }, String(i + 1))),
@@ -508,13 +509,13 @@ function tokenInsightSection(pid) {
       const detailRow = h('tr', { id: detailId, hidden: true },
         h('td', { colspan: 10, class: 'detail' },
           h('div', { class: 'rank-detail' },
-            v.code + '　·　' + (Number(v.rounds) || 0) + ' 轮　·　重试 ' + (Number(v.retries) || 0) + ' 次　·　总计 ' + (Number(v.totalTokens) || 0).toLocaleString('zh-CN') + ' Token',
-            v.truncated ? h('div', { class: 'hint' }, '明细超出 50 条守卫，已截断展示') : null,
+            uiText("{0}　·　{1} 轮　·　重试 {2} 次　·　总计 {3} Token", v.code, (Number(v.rounds) || 0), (Number(v.retries) || 0), (Number(v.totalTokens) || 0).toLocaleString(HDLocale.tag)),
+            v.truncated ? h('div', { class: 'hint' }, uiText('明细超出 50 条守卫，已截断展示')) : null,
             h('div', { class: 'attempts' },
-              h('span', null, '轮次与执行'), h('span', null, 'Token 用量'), h('span', null, '任务内占比'), h('span', null, '类型'),
+              h('span', null, uiText('轮次与执行')), h('span', null, uiText('Token 用量')), h('span', null, uiText('任务内占比')), h('span', null, uiText('类型')),
               (v.attempts || []).flatMap(a => [
                 h('div', null, a.label),
-                h('div', null, a.tokens == null ? '—' : Number(a.tokens).toLocaleString('zh-CN')),
+                h('div', null, a.tokens == null ? '—' : Number(a.tokens).toLocaleString(HDLocale.tag)),
                 h('div', null, S.pct(a.share)),
                 h('div', null, KIND_LABEL[a.kind] || a.kind),
               ])))));
@@ -524,26 +525,26 @@ function tokenInsightSection(pid) {
 
   /* ===== 按产线比较 Token 用量与成本（details 展开；团队×六指标） ===== */
   const LINE_METRICS = [
-    { key: 'median', label: '单需求中位数', unit: '万', better: -1, definition: '完整样本全周期 Σtotal 中位数（winning 团队归属）' },
-    { key: 'u90', label: '单需求 P90', unit: '万', better: -1, definition: '完整样本全周期用量第 90 百分位' },
-    { key: 'cacheHit', label: '输入缓存命中率', unit: '%', better: 1, definition: 'Σcached ÷ Σinput（用量加权）；input=0 → —' },
-    { key: 'redoShare', label: '返工 Token 占比', unit: '%', better: -1, definition: '返工轮（continue-modify）归属执行用量 ÷ 样本总量；返工用量不自动视为浪费' },
-    { key: 'wasteShare', label: '确认无效占比', unit: '%', better: -1, available: false, unavailableReason: '无调用级「审核确认重复/无效空转」标签，不可得' },
-    { key: 'coverage', label: '用量覆盖率', unit: '%', better: 1, definition: '全部执行用量齐全需求 ÷ 完成需求' },
+    { key: 'median', label: uiText('单需求中位数'), unit: '万', better: -1, definition: uiText('完整样本全周期 Σtotal 中位数（winning 团队归属）') },
+    { key: 'u90', label: uiText('单需求 P90'), unit: '万', better: -1, definition: uiText('完整样本全周期用量第 90 百分位') },
+    { key: 'cacheHit', label: uiText('输入缓存命中率'), unit: '%', better: 1, definition: uiText('Σcached ÷ Σinput（用量加权）；input=0 → —') },
+    { key: 'redoShare', label: uiText('返工 Token 占比'), unit: '%', better: -1, definition: uiText('返工轮（continue-modify）归属执行用量 ÷ 样本总量；返工用量不自动视为浪费') },
+    { key: 'wasteShare', label: uiText('确认无效占比'), unit: '%', better: -1, available: false, unavailableReason: uiText('无调用级「审核确认重复/无效空转」标签，不可得') },
+    { key: 'coverage', label: uiText('用量覆盖率'), unit: '%', better: 1, definition: uiText('全部执行用量齐全需求 ÷ 完成需求') },
   ];
   const lineColsEl = h('thead');
   const lineRowsEl = h('tbody');
   const lineDetails = h('details', { class: 'tok-tokentable', id: 'tok-tokentable' },
-    h('summary', null, '按产线比较 Token 用量与成本'),
+    h('summary', null, uiText('按产线比较 Token 用量与成本')),
     h('div', { class: 'table' }, h('table', null, lineColsEl, lineRowsEl)),
-    h('p', { class: 'hint' }, '按完整需求全周期汇总，缓存属于输入。返工用量不自动视为浪费。'));
+    h('p', { class: 'hint' }, uiText('按完整需求全周期汇总，缓存属于输入。返工用量不自动视为浪费。')));
   function renderLines() {
     const rows = (st.data && st.data.lineComparison) || [];
     const teams = (st.data && st.data.teams) || [];
     const mode = S.filter.toneMode;
     lineColsEl.innerHTML = '';
-    lineColsEl.append(h('tr', null, h('th', { scope: 'col' }, '团队'),
-      LINE_METRICS.map(m => h('th', { scope: 'col', title: (m.available === false ? m.unavailableReason : m.definition) + (m.better === -1 ? ' · 越低越好' : '') }, m.label))));
+    lineColsEl.append(h('tr', null, h('th', { scope: 'col' }, uiText('团队')),
+      LINE_METRICS.map(m => h('th', { scope: 'col', title: (m.available === false ? m.unavailableReason : m.definition) + (m.better === -1 ? uiText(' · 越低越好') : '') }, m.label))));
     lineRowsEl.innerHTML = '';
     teams.forEach((team, ti) => {
       const row = rows.find(r => r.teamKey === team.teamKey);
@@ -556,7 +557,7 @@ function tokenInsightSection(pid) {
         }
         const c = ((row || {}).metrics || {})[m.key] || { value: null, prev: null, sample: 0 };
         tr.append(h('td', null, h('div', { class: 'cell' },
-          h('span', { class: 'val', title: '样本 ' + (c.sample || 0) }, S.fmt(c.value, m.unit)),
+          h('span', { class: 'val', title: uiText("样本 {0}", (c.sample || 0)) }, S.fmt(c.value, m.unit)),
           h('span', { class: 'diff' }, S.deltaEl(S.delta(c.value, c.prev, m.unit, m.better, mode))))));
       });
       lineRowsEl.append(tr);
@@ -575,38 +576,38 @@ function tokenInsightSection(pid) {
       section.classList.toggle('noDiff', !S.filter.showDelta);
       const copyReady = !st.loading && !st.error && !!st.data;
       copyBtn.disabled = !copyReady;
-      copyBtn.title = copyReady ? '复制当前范围用量摘要（原始整数，可直接粘贴到周报）' : '数据加载成功后可复制用量摘要';
+      copyBtn.title = copyReady ? uiText('复制当前范围用量摘要（原始整数，可直接粘贴到周报）') : uiText('数据加载成功后可复制用量摘要');
       if (st.loading && !st.data) {
         setSkeletonVisible(false);
         bodyHost.innerHTML = '';
-        bodyHost.append(Loading('Token 概览加载中…'));
+        bodyHost.append(Loading(uiText('Token 概览加载中…')));
         section.setAttribute('data-loaded', 'false');
         return;
       }
       if (st.error) {
         setSkeletonVisible(false);
         bodyHost.innerHTML = '';
-        bodyHost.append(ErrorState({ title: 'Token 概览加载失败', detail: st.error, onRetry: () => reload() }));
+        bodyHost.append(ErrorState({ title: uiText('Token 概览加载失败'), detail: st.error, onRetry: () => reload() }));
         section.setAttribute('data-loaded', 'false');
         return;
       }
       if (!st.data) return;
       setSkeletonVisible(true);
       bodyHost.innerHTML = '';
-      stampEl.textContent = '数据截至 ' + chartGeneratedLabel(st.data.generatedAt);
+      stampEl.textContent = uiText("数据截至 {0}", chartGeneratedLabel(st.data.generatedAt));
       if (st.refreshError) {
         bodyHost.append(h('div', { class: 'hint tok-refresh-error', role: 'alert' },
-          '自动刷新失败（' + st.refreshError + '），展示最近成功数据 ',
-          h('button', { class: 'btn sm', type: 'button', onclick: () => reload() }, '重试')));
+          uiText("自动刷新失败（{0}），展示最近成功数据 ", st.refreshError),
+          h('button', { class: 'btn sm', type: 'button', onclick: () => reload() }, uiText('重试'))));
       }
       renderCards(); renderTrend(); renderBreakdown(); renderTop(); renderLines();
       section.setAttribute('data-loaded', 'true');
     } catch (e) {
       // 渲染异常兜底（旧模块先例）：绝不阻塞总览其余内容
-      console.warn('Token 概览区域渲染异常，区域降级', e);
+      console.warn(uiText('Token 概览区域渲染异常，区域降级'), e);
       setSkeletonVisible(false);
       bodyHost.innerHTML = '';
-      bodyHost.append(h('div', { class: 'hint' }, 'Token 概览区域渲染异常（' + (e && e.message ? e.message : '未知错误') + '），总览其余内容不受影响，刷新页面可重试'));
+      bodyHost.append(h('div', { class: 'hint' }, uiText("Token 概览区域渲染异常（{0}），总览其余内容不受影响，刷新页面可重试", (e && e.message ? e.message : uiText('未知错误')))));
       section.setAttribute('data-loaded', 'false');
     }
   }
@@ -623,20 +624,20 @@ function tokenInsightSection(pid) {
     if (!silent) paint();
     API.getTokenInsight(pid, r.since, r.until, S.filter.team || undefined, st.rankBy, st.day || undefined).then(data => {
       if (mySeq !== st.seq || !section.isConnected || state.projectId !== pid) {
-        console.info('[竞态守卫] 丢弃过期 Token 概览响应：范围或项目已切换', pid, '→', state.projectId);
+        console.info(uiText('[竞态守卫] 丢弃过期 Token 概览响应：范围或项目已切换'), pid, '→', state.projectId);
         return;
       }
-      st.data = data; st.loadedLabel = reqLabel; st.loading = false; st.error = null;
-      S.refreshTeamOptions(data.teams);
+      st.data = HDLocale.metrics(data); st.loadedLabel = reqLabel; st.loading = false; st.error = null;
+      S.refreshTeamOptions(st.data.teams);
       paint();
     }).catch(e => {
       if (mySeq !== st.seq || !section.isConnected || state.projectId !== pid) {
-        console.info('[竞态守卫] 丢弃过期 Token 概览错误响应：范围或项目已切换', pid, '→', state.projectId);
+        console.info(uiText('[竞态守卫] 丢弃过期 Token 概览错误响应：范围或项目已切换'), pid, '→', state.projectId);
         return;
       }
       st.loading = false;
-      if (silent && st.data) { st.refreshError = (e && e.message) || '未知错误'; paint(); }
-      else { st.error = (e && e.message) || '未知错误'; paint(); }
+      if (silent && st.data) { st.refreshError = (e && e.message) || uiText('未知错误'); paint(); }
+      else { st.error = (e && e.message) || uiText('未知错误'); paint(); }
     });
   }
 

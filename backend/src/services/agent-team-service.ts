@@ -128,8 +128,8 @@ export async function wizardWorkspaces(projectId: number, region: string) {
 
 /** 向导（创建团队）：列工作空间下已有模型连接，供「复用已有连接」下拉选择 */
 export async function wizardModelConnections(projectId: number, region: string, workspaceId: string) {
-  const { ak, sk } = await requireProjectAgentCtx(projectId);
-  return listModelConnections({ region, workspaceId, ak, sk });
+  const { ak, sk, securityToken } = await requireProjectAgentCtx(projectId);
+  return listModelConnections({ region, workspaceId, ak, sk, securityToken });
 }
 
 /** 向导（创建团队）：列工作空间下已有 Skill，供第 3 页（Skills 列表）「复用已有 skill」下拉选择 */

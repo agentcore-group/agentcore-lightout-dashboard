@@ -20,7 +20,7 @@ window.HD_DLV_TOK = window.HD_DLV_TOK || (function () {
     toneMode: 'direction', showDelta: true,   // 着色规则 / 环比显隐（纯前端，零请求）
     teams: [], listeners: [], displayListeners: [],
   };
-  const PRESET_LABELS = { '3d': '近 3 天', '8d': '近 8 天', '14d': '近 14 天', custom: '自定义' };
+  const PRESET_LABELS = { '3d': uiText('近 3 天'), '8d': uiText('近 8 天'), '14d': uiText('近 14 天'), custom: uiText('自定义') };
 
   /* preset → since/until：近 N 天 = now−N×24h 滚动窗；自定义按本地自然日解释，
      until = 结束日次日 00:00 半开（含结束日全天）——tokenRangeOf 同口径（契约 §4.3） */
@@ -45,10 +45,10 @@ window.HD_DLV_TOK = window.HD_DLV_TOK || (function () {
   }
   /* 自定义范围前端预校验（tokenCustomError 逐字同口径）：返回中文错误文案；null = 通过 */
   function validateCustom(start, end) {
-    if (!start || !end) return '请选择完整的起止日期';
-    if (start > end) return '起始日期不能晚于结束日期';
+    if (!start || !end) return uiText('请选择完整的起止日期');
+    if (start > end) return uiText('起始日期不能晚于结束日期');
     const spanDays = Math.round((localDate(end).getTime() + 86400000 - localDate(start).getTime()) / 86400000);
-    if (spanDays > 366) return '时间范围不能超过 366 天';
+    if (spanDays > 366) return uiText('时间范围不能超过 366 天');
     return null;
   }
 
@@ -62,36 +62,36 @@ window.HD_DLV_TOK = window.HD_DLV_TOK || (function () {
   }
   function subscribe(fn) { filter.listeners.push(fn); return () => { filter.listeners = filter.listeners.filter(f => f !== fn); }; }
   function subscribeDisplay(fn) { filter.displayListeners.push(fn); return () => { filter.displayListeners = filter.displayListeners.filter(f => f !== fn); }; }
-  function notify() { filter.listeners.slice().forEach(fn => { try { fn(); } catch (e) { console.warn('共享筛选回调异常', e); } }); }
-  function notifyDisplay() { filter.displayListeners.slice().forEach(fn => { try { fn(); } catch (e) { console.warn('共享显示回调异常', e); } }); }
+  function notify() { filter.listeners.slice().forEach(fn => { try { fn(); } catch (e) { console.warn(uiText('共享筛选回调异常'), e); } }); }
+  function notifyDisplay() { filter.displayListeners.slice().forEach(fn => { try { fn(); } catch (e) { console.warn(uiText('共享显示回调异常'), e); } }); }
 
   /* 环比显示规则（契约 §4.6 冻结）：比率差用百分点 pp；上期缺失不造环比（「缺数」）；
      prev=0 且 value>0 → 「新增」；相等 → 「持平」；direction 上升绿/下降红/持平灰，
      effect 按 dir×better 判改善/变差/中性 */
   function delta(value, prev, unit, better, mode) {
-    if (value == null || prev == null) return { dir: 0, tone: 'flat', text: '缺数', label: '本期或上期缺少数据' };
+    if (value == null || prev == null) return { dir: 0, tone: 'flat', text: uiText('缺数'), label: uiText('本期或上期缺少数据') };
     const points = unit === '%';
-    const prevText = points ? pct(prev) : unit === '时长' ? fmtDuration(prev) : Number(prev).toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + (unit === '万' ? ' 万' : '');
+    const prevText = points ? pct(prev) : unit === '时长' ? fmtDuration(prev) : fmt(prev, unit);
     let diff, dir, text;
     if (points) {
       diff = (value - prev) * 100;
       dir = Math.abs(diff).toFixed(1) === '0.0' ? 0 : Math.sign(diff);
-      text = dir === 0 ? '持平' : Math.abs(diff).toFixed(1) + ' pp';
+      text = dir === 0 ? uiText('持平') : Math.abs(diff).toFixed(1) + ' pp';
     } else if (prev === 0) {
       dir = value > 0 ? 1 : 0;
-      text = dir > 0 ? '新增' : '持平';
+      text = dir > 0 ? uiText('新增') : uiText('持平');
       diff = dir;
     } else {
       diff = (value / prev - 1) * 100;
       dir = Math.abs(diff).toFixed(1) === '0.0' ? 0 : Math.sign(diff);
-      text = dir === 0 ? '持平' : Math.abs(diff).toFixed(1) + '%';
+      text = dir === 0 ? uiText('持平') : Math.abs(diff).toFixed(1) + '%';
     }
     const score = dir * (mode === 'effect' ? (better || 0) : 1);
     const tone = mode === 'effect'
       ? (score > 0 ? 'good' : score < 0 ? 'warn' : 'flat')
       : (dir > 0 ? 'good' : dir < 0 ? 'warn' : 'flat');
-    let label = '上期 ' + prevText + '，' + (dir === 0 ? '持平' : (dir > 0 ? '上升 ' : '下降 ') + text);
-    if (mode === 'effect' && dir !== 0) label += score > 0 ? '，改善' : score < 0 ? '，变差' : '，中性';
+    let label = uiText("上期 {0}，{1}", prevText, (dir === 0 ? uiText('持平') : (dir > 0 ? uiText('上升 ') : uiText('下降 ')) + text));
+    if (mode === 'effect' && dir !== 0) label += score > 0 ? uiText('，改善') : score < 0 ? uiText('，变差') : uiText('，中性');
     return { dir, tone, text, label };
   }
   /* 环比徽标（原型 indicator 三 path：上/下/横箭头） */
@@ -113,8 +113,8 @@ window.HD_DLV_TOK = window.HD_DLV_TOK || (function () {
     if (value == null) return '—';
     if (unit === '%') return pct(value);
     if (unit === '时长') return fmtDuration(value);
-    if (unit === '万') return Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + ' 万';
-    return Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+    if (unit === '万') return HDLocale.tenThousands(value);
+    return Number(value).toLocaleString(HDLocale.tag, { maximumFractionDigits: 2 });
   }
   /* 团队序列色（按 teams 顺序循环，契约 §4.4 模块局部令牌） */
   function teamColor(i, key) {
@@ -126,18 +126,18 @@ window.HD_DLV_TOK = window.HD_DLV_TOK || (function () {
   function teamDot(i, key) { return h('i', { class: 'dlv-dot', style: 'background:' + teamColor(i, key) }); }
   /* 健康徽标四态（契约 §5） */
   const VERDICT = {
-    healthy: { text: '健康', tone: 'var(--dlv-verdict-healthy)' },
-    watch: { text: '需关注', tone: 'var(--dlv-verdict-watch)' },
-    risk: { text: '高风险', tone: 'var(--dlv-verdict-risk)' },
-    lowSample: { text: '样本不足', tone: 'var(--dlv-verdict-low)' },
+    healthy: { text: uiText('健康'), tone: 'var(--dlv-verdict-healthy)' },
+    watch: { text: uiText('需关注'), tone: 'var(--dlv-verdict-watch)' },
+    risk: { text: uiText('高风险'), tone: 'var(--dlv-verdict-risk)' },
+    lowSample: { text: uiText('样本不足'), tone: 'var(--dlv-verdict-low)' },
   };
   /* 目标达标状态五态（契约 §2.2 targetStatus） */
   const TARGET_STATUS = {
-    met: { text: '达标', tone: 'var(--dlv-verdict-healthy)' },
-    miss: { text: '未达', tone: 'var(--dlv-verdict-watch)' },
-    risk: { text: '高风险', tone: 'var(--dlv-verdict-risk)' },
-    lowSample: { text: '样本少', tone: 'var(--dlv-verdict-low)' },
-    noData: { text: '缺数', tone: 'var(--dlv-verdict-low)' },
+    met: { text: uiText('达标'), tone: 'var(--dlv-verdict-healthy)' },
+    miss: { text: uiText('未达'), tone: 'var(--dlv-verdict-watch)' },
+    risk: { text: uiText('高风险'), tone: 'var(--dlv-verdict-risk)' },
+    lowSample: { text: uiText('样本少'), tone: 'var(--dlv-verdict-low)' },
+    noData: { text: uiText('缺数'), tone: 'var(--dlv-verdict-low)' },
   };
 
   /* 截图协议调试开关（契约 §6）：?hdFreeze=1 停自动刷新定时器（只读，不影响正常行为）；
@@ -157,7 +157,7 @@ window.HD_DLV_TOK = window.HD_DLV_TOK || (function () {
     if (filter.team) filter.teams.forEach(t => options.set(t.teamKey, t));
     teams.forEach(t => options.set(t.teamKey, t));
     filter.teams = Array.from(options.values());
-    sel.replaceChildren(h('option', { value: '' }, '全部团队'),
+    sel.replaceChildren(h('option', { value: '' }, uiText('全部团队')),
       ...filter.teams.map(t => h('option', { value: t.teamKey }, t.teamName)));
     sel.value = filter.team;
   }
@@ -214,7 +214,7 @@ function sectionAutoLifecycle(opts) {
 function deliveryOverviewSection(pid) {
   const S = window.HD_DLV_TOK;
   S.resetFor(pid);
-  const section = h('section', { class: 'hd-report dlv', 'aria-label': '交付概览', 'data-loaded': 'false' });
+  const section = h('section', { class: 'hd-report dlv', 'aria-label': uiText('交付概览'), 'data-loaded': 'false' });
   const st = {
     data: null, error: null, loading: true, seq: 0, loadedLabel: null,
     tab: 'efficiency', refreshError: null,
@@ -222,25 +222,25 @@ function deliveryOverviewSection(pid) {
 
   /* ===== 区头：区题 + 健康徽标 + 指标来源弹层入口 ===== */
   const verdictEl = h('span', { class: 'dlv-verdict', id: 'dlv-verdict' });
-  const helpDlg = h('dialog', { class: 'dlv-help', id: 'dlv-help', 'aria-label': '指标来源与更新规则' });
+  const helpDlg = h('dialog', { class: 'dlv-help', id: 'dlv-help', 'aria-label': uiText('指标来源与更新规则') });
   const head = h('div', { class: 'dlv-row dlv-head' },
-    h('div', { class: 'dlv-name' }, h('h2', { class: 'major' }, '交付概览'), verdictEl),
-    h('button', { class: 'dlv-about', type: 'button', onclick: () => { paintHelp(); helpDlg.showModal(); } }, '指标来源与更新规则'));
+    h('div', { class: 'dlv-name' }, h('h2', { class: 'major' }, uiText('交付概览')), verdictEl),
+    h('button', { class: 'dlv-about', type: 'button', onclick: () => { paintHelp(); helpDlg.showModal(); } }, uiText('指标来源与更新规则')));
 
   /* ===== 全局筛选（两模块共享状态，各自请求）：团队 select + 时间范围 SegControl + 自定义 ===== */
-  const teamSel = h('select', { id: 'dlv-team', 'aria-label': '团队', onchange: e => { S.filter.team = e.target.value; S.notify(); } },
-    h('option', { value: '' }, '全部团队'));
+  const teamSel = h('select', { id: 'dlv-team', 'aria-label': uiText('团队'), onchange: e => { S.filter.team = e.target.value; S.notify(); } },
+    h('option', { value: '' }, uiText('全部团队')));
   const customHost = h('div', { class: 'dlv-custom-host' });
   S.refreshTeamOptions(S.filter.teams, teamSel);
   // 自定义为草稿，只有点击应用后才替换交付和 Token 共用的生效窗口。
   let draftPreset = S.filter.preset;
   const rangeSeg = SegControl({
-    ariaLabel: '统计时间范围',
+    ariaLabel: uiText('统计时间范围'),
     options: [
-      { value: '3d', label: '近 3 天', title: '近 3×24 小时滚动窗口' },
-      { value: '8d', label: '近 8 天', title: '近 8×24 小时滚动窗口（默认）' },
-      { value: '14d', label: '近 14 天', title: '近 14×24 小时滚动窗口' },
-      { value: 'custom', label: '自定义', title: '自定义起止日期（含结束日全天）' },
+      { value: '3d', label: uiText('近 3 天'), title: uiText('近 3×24 小时滚动窗口') },
+      { value: '8d', label: uiText('近 8 天'), title: uiText('近 8×24 小时滚动窗口（默认）') },
+      { value: '14d', label: uiText('近 14 天'), title: uiText('近 14×24 小时滚动窗口') },
+      { value: 'custom', label: uiText('自定义'), title: uiText('自定义起止日期（含结束日全天）') },
     ],
     active: S.filter.preset,
     onChange: v => {
@@ -265,9 +265,9 @@ function deliveryOverviewSection(pid) {
     customHost.innerHTML = '';
     if (draftPreset !== 'custom') return;
     const errEl = h('span', { class: 'hint dlv-custom-error', role: 'alert' });
-    const startInput = h('input', { type: 'date', class: 'ti', value: S.filter.customStart, 'aria-label': '起始日期',
+    const startInput = h('input', { type: 'date', class: 'ti', value: S.filter.customStart, 'aria-label': uiText('起始日期'),
       oninput: () => { errEl.textContent = ''; } });
-    const endInput = h('input', { type: 'date', class: 'ti', value: S.filter.customEnd, 'aria-label': '结束日期',
+    const endInput = h('input', { type: 'date', class: 'ti', value: S.filter.customEnd, 'aria-label': uiText('结束日期'),
       oninput: () => { errEl.textContent = ''; } });
     function apply() {
       const msg = S.validateCustom(startInput.value, endInput.value);
@@ -276,29 +276,29 @@ function deliveryOverviewSection(pid) {
       errEl.textContent = '';
       S.notify();
     }
-    const applyBtn = h('button', { class: 'btn sm primary', type: 'button', onclick: apply }, '应用');
+    const applyBtn = h('button', { class: 'btn sm primary', type: 'button', onclick: apply }, uiText('应用'));
     [startInput, endInput].forEach(inp => inp.addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); apply(); }
     }));
-    customHost.append(h('div', { class: 'dlv-custom' }, startInput, h('span', { class: 'hint' }, '至'), endInput, applyBtn, errEl));
+    customHost.append(h('div', { class: 'dlv-custom' }, startInput, h('span', { class: 'hint' }, uiText('至')), endInput, applyBtn, errEl));
   }
 
   /* ===== 着色规则 + 图例键（纯前端零请求） ===== */
-  const toneSel = h('select', { id: 'dlv-toneMode', 'aria-label': '环比颜色规则', onchange: e => { S.filter.toneMode = e.target.value; S.notifyDisplay(); } },
-    h('option', { value: 'direction' }, '按涨跌着色'),
-    h('option', { value: 'effect' }, '按表现着色'));
+  const toneSel = h('select', { id: 'dlv-toneMode', 'aria-label': uiText('环比颜色规则'), onchange: e => { S.filter.toneMode = e.target.value; S.notifyDisplay(); } },
+    h('option', { value: 'direction' }, uiText('按涨跌着色')),
+    h('option', { value: 'effect' }, uiText('按表现着色')));
   const trendKey = h('div', { class: 'dlv-trendkey', id: 'dlv-trendkey' });
   const trendbar = h('div', { class: 'dlv-trendbar' }, toneSel, trendKey);
   function paintTrendKey() {
     toneSel.value = S.filter.toneMode;
     trendKey.innerHTML = '';
     if (S.filter.toneMode === 'direction') {
-      trendKey.append(S.deltaEl({ dir: 1, tone: 'good', text: '上升', label: '数值上升' }),
-        S.deltaEl({ dir: -1, tone: 'warn', text: '下降', label: '数值下降' }),
-        S.deltaEl({ dir: 0, tone: 'flat', text: '持平', label: '数值持平' }));
+      trendKey.append(S.deltaEl({ dir: 1, tone: 'good', text: uiText('上升'), label: uiText('数值上升') }),
+        S.deltaEl({ dir: -1, tone: 'warn', text: uiText('下降'), label: uiText('数值下降') }),
+        S.deltaEl({ dir: 0, tone: 'flat', text: uiText('持平'), label: uiText('数值持平') }));
     } else {
-      trendKey.append(h('span', null, '箭头表示涨跌'),
-        h('b', { class: 'delta good' }, '改善'), h('b', { class: 'delta warn' }, '变差'), h('b', { class: 'delta flat' }, '中性 / 持平'));
+      trendKey.append(h('span', null, uiText('箭头表示涨跌')),
+        h('b', { class: 'delta good' }, uiText('改善')), h('b', { class: 'delta warn' }, uiText('变差')), h('b', { class: 'delta flat' }, uiText('中性 / 持平')));
     }
   }
 
@@ -309,10 +309,10 @@ function deliveryOverviewSection(pid) {
     const mode = S.filter.toneMode;
     (st.data.overview || []).forEach(m => {
       const strong = h('strong', null, S.fmt(m.value, m.unit === '项' ? 'count' : m.unit));
-      if (m.key === 'completed') strong.append(h('span', null, '项'));
+      if (m.key === 'completed') strong.append(h('span', null, uiText('项')));
       if (m.key === 'blocked') {
         const inflight = m.extra && m.extra.inflight != null ? m.extra.inflight : null;
-        strong.append(h('span', null, inflight == null ? ' 项' : ' / ' + inflight + ' 项在途'));
+        strong.append(h('span', null, inflight == null ? uiText(' 项') : uiText(" / {0} 项在途", inflight)));
       }
       if (m.value != null) strong.append(S.deltaEl(S.delta(m.value, m.prev, m.unit, m.better, mode)));
       else strong.append(S.deltaEl(S.delta(null, null, m.unit, m.better, mode)));
@@ -322,7 +322,7 @@ function deliveryOverviewSection(pid) {
         targetRow = h('small', { class: 'target', style: '--tone:' + ts.tone }, m.target.label,
           h('span', null, ts.text));
       } else {
-        targetRow = h('small', null, '按需求去重');
+        targetRow = h('small', null, uiText('按需求去重'));
       }
       overviewEl.append(h('div', { class: 'metric', title: m.definition },
         h('label', null, m.label), strong, targetRow));
@@ -333,9 +333,9 @@ function deliveryOverviewSection(pid) {
   const deltaToggle = h('input', { type: 'checkbox', id: 'dlv-deltaToggle', checked: S.filter.showDelta ? '' : null,
     onchange: e => { S.filter.showDelta = e.target.checked; S.notifyDisplay(); } });
   const comparison = h('div', { class: 'dlv-row dlv-comparison' },
-    h('h2', null, '产线交付效率'),
-    h('label', { class: 'switch' }, deltaToggle, ' 显示环比'));
-  const tabsEl = h('div', { class: 'dlv-tabs', id: 'dlv-tabs', role: 'tablist', 'aria-label': '交付分析页签' });
+    h('h2', null, uiText('产线交付效率')),
+    h('label', { class: 'switch' }, deltaToggle, uiText(' 显示环比')));
+  const tabsEl = h('div', { class: 'dlv-tabs', id: 'dlv-tabs', role: 'tablist', 'aria-label': uiText('交付分析页签') });
   function paintTabs() {
     tabsEl.innerHTML = '';
     (st.data.tabs || []).forEach(t => {
@@ -359,28 +359,28 @@ function deliveryOverviewSection(pid) {
   const rowsEl = h('tbody', { id: 'dlv-rows' });
   const tableWrap = h('div', { class: 'table' }, h('table', null, colsEl, rowsEl));
   const hintEl = h('small', { id: 'dlv-hint' });
-  const prevNoteEl = h('small', null, '环比上期　·　pp 为百分点');
+  const prevNoteEl = h('small', null, uiText('环比上期　·　pp 为百分点'));
   const noteRow = h('div', { class: 'dlv-row note' }, hintEl, prevNoteEl);
-  const defsEl = h('details', { class: 'dlv-defs', id: 'dlv-defs' }, h('summary', null, '查看本页计算口径'), h('div', { class: 'keys', id: 'dlv-keys' }));
+  const defsEl = h('details', { class: 'dlv-defs', id: 'dlv-defs' }, h('summary', null, uiText('查看本页计算口径')), h('div', { class: 'keys', id: 'dlv-keys' }));
   function paintTable() {
     const data = st.data;
     const tab = (data.tabs || []).find(t => t.key === st.tab) || (data.tabs || [])[0];
     if (!tab) return;
     const mode = S.filter.toneMode;
     colsEl.innerHTML = '';
-    colsEl.append(h('tr', null, h('th', { scope: 'col' }, '团队'),
-      tab.metrics.map(m => h('th', { scope: 'col', title: m.definition + (m.better === -1 ? ' · 越低越好' : m.better === 1 ? ' · 越高越好' : '') }, m.label))));
+    colsEl.append(h('tr', null, h('th', { scope: 'col' }, uiText('团队')),
+      tab.metrics.map(m => h('th', { scope: 'col', title: m.definition + (m.better === -1 ? uiText(' · 越低越好') : m.better === 1 ? uiText(' · 越高越好') : '') }, m.label))));
     rowsEl.innerHTML = '';
     (data.teams || []).forEach((team, ti) => {
       const tr = h('tr', null, h('th', { scope: 'row' }, h('div', { class: 'name' }, S.teamDot(ti, team.teamKey), team.teamName)));
       tab.metrics.forEach(m => {
         if (!m.available) {
           tr.append(h('td', { title: m.unavailableReason || m.definition },
-            h('div', { class: 'cell' }, h('span', { class: 'val', 'aria-label': '暂无数据' }, '—'))));
+            h('div', { class: 'cell' }, h('span', { class: 'val', 'aria-label': uiText('暂无数据') }, '—'))));
           return;
         }
         const c = (m.cells || {})[team.teamKey] || { value: null, prev: null, sample: 0 };
-        const valTitle = '样本 ' + (c.sample || 0) + (c.value == null ? ' · ' + m.definition : '');
+        const valTitle = uiText("样本 {0}{1}", (c.sample || 0), (c.value == null ? ' · ' + m.definition : ''));
         tr.append(h('td', null, h('div', { class: 'cell' },
           h('span', { class: 'val', title: valTitle }, S.fmt(c.value, m.unit)),
           h('span', { class: 'diff' }, S.deltaEl(S.delta(c.value, c.prev, m.unit, m.better, mode))))));
@@ -388,7 +388,7 @@ function deliveryOverviewSection(pid) {
       rowsEl.append(tr);
     });
     hintEl.textContent = tab.hint || '';
-    prevNoteEl.textContent = '环比上期（' + String(data.prevSince || '').slice(0, 10) + ' ~ ' + String(data.prevUntil || '').slice(0, 10) + '）　·　pp 为百分点';
+    prevNoteEl.textContent = uiText("环比上期（{0} ~ {1}）　·　pp 为百分点", String(data.prevSince || '').slice(0, 10), String(data.prevUntil || '').slice(0, 10));
     const keys = defsEl.querySelector('#dlv-keys');
     keys.innerHTML = '';
     keys.append(h('div', { class: 'dlv-src', style: 'grid-column:1/-1' }, tab.source));
@@ -402,10 +402,10 @@ function deliveryOverviewSection(pid) {
     attentionEl.hidden = !items.length;
     attentionEl.innerHTML = '';
     if (!items.length) return;
-    attentionEl.append(h('div', { class: 'focus' }, h('b', null, '需关注'),
+    attentionEl.append(h('div', { class: 'focus' }, h('b', null, uiText('需关注')),
       h('span', null, items[0].text, items[0].detail ? h('small', { class: 'dlv-att-detail' }, items[0].detail) : null)));
     if (items.length > 1) {
-      attentionEl.append(h('details', null, h('summary', null, '其余 ' + (items.length - 1) + ' 条'),
+      attentionEl.append(h('details', null, h('summary', null, uiText("其余 {0} 条", (items.length - 1))),
         items.slice(1).map(it => h('p', null, it.text, it.detail ? h('small', { class: 'dlv-att-detail' }, it.detail) : null))));
     }
   }
@@ -415,20 +415,18 @@ function deliveryOverviewSection(pid) {
     helpDlg.innerHTML = '';
     const data = st.data || {};
     const meta = data.meta || {};
-    helpDlg.append(h('div', { class: 'dlv-row' }, h('h2', null, '指标来源与更新规则'),
-      h('button', { class: 'btn sm', type: 'button', onclick: () => helpDlg.close() }, '关闭　×')));
-    helpDlg.append(h('p', null, '以下为真实数据来源与更新规则，更新频率为设计目标值：交付与 Token 聚合每 5 分钟自动刷新；' +
-      '当前阻塞基于 30 秒观测快照（重启后首轮重建）；团队通道用量经 SLS 延迟补采（终态后约 60 分钟，6 小时退避自愈）。' +
-      '趋势按执行结束日归集，完成需求按最终完成日归集，二者分母不同。无事件或无分母显示 —，不伪造干预、验收或工具效果。'));
+    helpDlg.append(h('div', { class: 'dlv-row' }, h('h2', null, uiText('指标来源与更新规则')),
+      h('button', { class: 'btn sm', type: 'button', onclick: () => helpDlg.close() }, uiText('关闭　×'))));
+    helpDlg.append(h('p', null, uiText("以下为真实数据来源与更新规则，更新频率为设计目标值：交付与 Token 聚合每 5 分钟自动刷新；当前阻塞基于 30 秒观测快照（重启后首轮重建）；团队通道用量经 SLS 延迟补采（终态后约 60 分钟，6 小时退避自愈）。趋势按执行结束日归集，完成需求按最终完成日归集，二者分母不同。无事件或无分母显示 —，不伪造干预、验收或工具效果。")));
     if (meta.backfillNote) helpDlg.append(h('p', null, meta.backfillNote));
     if (meta.observationNote) helpDlg.append(h('p', null, meta.observationNote));
     if (Array.isArray(meta.sources) && meta.sources.length) {
-      helpDlg.append(h('p', null, '消费数据表：' + meta.sources.join('、')));
+      helpDlg.append(h('p', null, uiText("消费数据表：{0}", meta.sources.join(HDLocale.listSeparator))));
     }
     (data.tabs || []).forEach(t => {
       helpDlg.append(h('h3', null, t.label), h('p', null, t.source),
         h('div', { class: 'dict' }, t.metrics.map(m => h('div', null, h('b', null, m.label),
-          m.definition + (m.available ? '' : '（不可得：' + (m.unavailableReason || '无结构化来源') + '）')))));
+          m.definition + (m.available ? '' : uiText("（不可得：{0}）", (m.unavailableReason || uiText('无结构化来源'))))))));
     });
   }
 
@@ -446,14 +444,14 @@ function deliveryOverviewSection(pid) {
       if (st.loading && !st.data) {
         setSkeletonVisible(false);
         bodyHost.innerHTML = '';
-        bodyHost.append(Loading('交付概览加载中…'));
+        bodyHost.append(Loading(uiText('交付概览加载中…')));
         section.setAttribute('data-loaded', 'false');
         return;
       }
       if (st.error) {
         setSkeletonVisible(false);
         bodyHost.innerHTML = '';
-        bodyHost.append(ErrorState({ title: '交付概览加载失败', detail: st.error, onRetry: () => reload() }));
+        bodyHost.append(ErrorState({ title: uiText('交付概览加载失败'), detail: st.error, onRetry: () => reload() }));
         section.setAttribute('data-loaded', 'false');
         return;
       }
@@ -464,25 +462,25 @@ function deliveryOverviewSection(pid) {
       const vd = S.VERDICT[health.level] || S.VERDICT.lowSample;
       verdictEl.textContent = vd.text;
       verdictEl.style.setProperty('--tone', vd.tone);
-      verdictEl.title = '完成需求样本 ' + (health.sample || 0) + ' 项；样本不足 10 项时仅评价在途阻塞';
+      verdictEl.title = uiText("完成需求样本 {0} 项；样本不足 10 项时仅评价在途阻塞", (health.sample || 0));
       paintOverview(); paintTabs(); paintTable(); paintAttention();
       // 数据截至时间（区头常显）+ 观测口径 + 静默刷新失败提示（保留旧数据展示）
       const meta = st.data.meta || {};
       stampEl.innerHTML = '';
       // 原生 append 会把 null 渲染为字符串，须过滤（h()/appendChildren 才跳过 null）
       [
-        '数据截至 ' + chartGeneratedLabel(st.data.generatedAt),
+        uiText("数据截至 {0}", chartGeneratedLabel(st.data.generatedAt)),
         meta.observationNote ? h('span', { class: 'dlv-stamp-note' }, '　·　' + meta.observationNote) : null,
-        st.refreshError ? h('span', { class: 'dlv-refresh-error', role: 'alert' }, '　·　自动刷新失败（' + st.refreshError + '），展示最近成功数据 ',
-          h('button', { class: 'btn sm', type: 'button', onclick: () => reload() }, '重试')) : null,
+        st.refreshError ? h('span', { class: 'dlv-refresh-error', role: 'alert' }, uiText("　·　自动刷新失败（{0}），展示最近成功数据 ", st.refreshError),
+          h('button', { class: 'btn sm', type: 'button', onclick: () => reload() }, uiText('重试'))) : null,
       ].forEach(n => { if (n != null) stampEl.append(n); });
       section.setAttribute('data-loaded', 'true');
     } catch (e) {
       // 渲染异常兜底（旧模块先例）：绝不阻塞总览其余内容
-      console.warn('交付概览区域渲染异常，区域降级', e);
+      console.warn(uiText('交付概览区域渲染异常，区域降级'), e);
       setSkeletonVisible(false);
       bodyHost.innerHTML = '';
-      bodyHost.append(h('div', { class: 'hint' }, '交付概览区域渲染异常（' + (e && e.message ? e.message : '未知错误') + '），总览其余内容不受影响，刷新页面可重试'));
+      bodyHost.append(h('div', { class: 'hint' }, uiText("交付概览区域渲染异常（{0}），总览其余内容不受影响，刷新页面可重试", (e && e.message ? e.message : uiText('未知错误')))));
       section.setAttribute('data-loaded', 'false');
     }
   }
@@ -499,20 +497,20 @@ function deliveryOverviewSection(pid) {
     if (!silent) paint();
     API.getDeliveryOverview(pid, r.since, r.until, S.filter.team || undefined).then(data => {
       if (mySeq !== st.seq || !section.isConnected || state.projectId !== pid) {
-        console.info('[竞态守卫] 丢弃过期交付概览响应：范围或项目已切换', pid, '→', state.projectId);
+        console.info(uiText('[竞态守卫] 丢弃过期交付概览响应：范围或项目已切换'), pid, '→', state.projectId);
         return;
       }
-      st.data = data; st.loadedLabel = reqLabel; st.loading = false; st.error = null;
-      S.refreshTeamOptions(data.teams);
+      st.data = HDLocale.metrics(data); st.loadedLabel = reqLabel; st.loading = false; st.error = null;
+      S.refreshTeamOptions(st.data.teams);
       paint();
     }).catch(e => {
       if (mySeq !== st.seq || !section.isConnected || state.projectId !== pid) {
-        console.info('[竞态守卫] 丢弃过期交付概览错误响应：范围或项目已切换', pid, '→', state.projectId);
+        console.info(uiText('[竞态守卫] 丢弃过期交付概览错误响应：范围或项目已切换'), pid, '→', state.projectId);
         return;
       }
       st.loading = false;
-      if (silent && st.data) { st.refreshError = (e && e.message) || '未知错误'; paint(); }
-      else { st.error = (e && e.message) || '未知错误'; paint(); }
+      if (silent && st.data) { st.refreshError = (e && e.message) || uiText('未知错误'); paint(); }
+      else { st.error = (e && e.message) || uiText('未知错误'); paint(); }
     });
   }
 

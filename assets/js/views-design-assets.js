@@ -26,13 +26,13 @@ const ASSET_EXT_MIME = {
 const ASSET_PREVIEW_MIMES = ['image/png', 'image/jpeg', 'image/webp'];
 // 用途标记枚举（缺省 design；.zip 前端默认选「资源包」）
 const ASSET_PURPOSES = [
-  { value: 'prototype', label: '原型' },
-  { value: 'design', label: '设计稿' },
-  { value: 'style', label: '样式' },
-  { value: 'bundle', label: '资源包' },
+  { value: 'prototype', label: uiText('原型') },
+  { value: 'design', label: uiText('设计稿') },
+  { value: 'style', label: uiText('样式') },
+  { value: 'bundle', label: uiText('资源包') },
 ];
 const ASSET_ACCEPT = '.html,.htm,.css,.md,.png,.jpg,.jpeg,.webp,.svg,.zip';
-const ASSET_HINT = '最多 10 份 · 单份 ≤20MiB · 合计 ≤50MiB · 支持 HTML/CSS/MD/PNG/JPEG/WebP/SVG/ZIP';
+const ASSET_HINT = uiText('最多 10 份 · 单份 ≤20MiB · 合计 ≤50MiB · 支持 HTML/CSS/MD/PNG/JPEG/WebP/SVG/ZIP');
 
 /** 文件名 → 小写扩展名（无扩展名返回空串） */
 function assetExt(name) {
@@ -59,10 +59,10 @@ function assetReadBase64(file) {
     reader.onload = () => {
       const s = String(reader.result || '');
       const data = s.slice(s.indexOf(',') + 1);
-      if (!data) reject(new Error('「' + file.name + '」读取失败，请重试'));
+      if (!data) reject(new Error(uiText("「{0}」读取失败，请重试", file.name)));
       else resolve(data);
     };
-    reader.onerror = () => reject(new Error('「' + file.name + '」读取失败，请重试'));
+    reader.onerror = () => reject(new Error(uiText("「{0}」读取失败，请重试", file.name)));
     reader.readAsDataURL(file);
   });
 }
@@ -121,14 +121,14 @@ function designAssetsZone(opts) {
   const fileInput = h('input', { type: 'file', accept: ASSET_ACCEPT, multiple: '',
     tabindex: '-1', 'aria-hidden': 'true', style: 'display:none' });
   const pickBtn = h('button', { class: 'btn sm', type: 'button', disabled: disabled ? true : null },
-    icon('hd-folder', 16), '选择文件');
-  const usage = h('span', { class: 'hint', style: 'flex:none' }, '0/' + ASSET_MAX_COUNT + ' 份');
+    icon('hd-folder', 16), uiText('选择文件'));
+  const usage = h('span', { class: 'hint', style: 'flex:none' }, uiText("0/{0} 份", ASSET_MAX_COUNT));
   const rowsHost = h('div', { 'aria-live': 'polite' });
   const lockHint = disabled
     ? h('div', { class: 'hint', style: 'color:var(--amber);margin-top:6px' }, disabled.reason)
     : null;
-  const el = h('div', { class: 'f', role: 'group', 'aria-label': '设计资料' },
-    h('span', { class: 'fl' }, '设计资料（可选）'),
+  const el = h('div', { class: 'f', role: 'group', 'aria-label': uiText('设计资料') },
+    h('span', { class: 'fl' }, uiText('设计资料（可选）')),
     h('div', { style: 'display:flex;gap:8px;align-items:center' }, pickBtn, usage),
     h('div', { class: 'hint', style: 'margin-top:5px' }, ASSET_HINT),
     rowsHost,
@@ -141,25 +141,25 @@ function designAssetsZone(opts) {
 
   /* ---------- 渲染 ---------- */
   function statusChip(r) {
-    if (r.status === 'uploading') return h('span', { style: 'display:inline-flex;align-items:center;gap:5px' }, spinner(), badge('上传中', 'cyan'));
-    if (r.status === 'done') return badge('已上传 v' + r.version, 'green');
+    if (r.status === 'uploading') return h('span', { style: 'display:inline-flex;align-items:center;gap:5px' }, spinner(), badge(uiText('上传中'), 'cyan'));
+    if (r.status === 'done') return badge(uiText("已上传 v{0}", r.version), 'green');
     if (r.status === 'failed') {
-      const b = badge('失败', 'red');
-      b.title = r.error || '上传失败';
+      const b = badge(uiText('失败'), 'red');
+      b.title = r.error || uiText('上传失败');
       return b;
     }
-    return badge('待上传', 'gray');
+    return badge(uiText('待上传'), 'gray');
   }
   function renderRows() {
     const list = liveRows();
     const doneBytes = list.filter(r => r.status === 'done').reduce((s, r) => s + (r.size || 0), 0);
-    usage.textContent = list.length + '/' + ASSET_MAX_COUNT + ' 份 · 已上传 ' + fmtAssetSize(doneBytes) + '/50MiB';
+    usage.textContent = uiText("{0}/{1} 份 · 已上传 {2}/50MiB", list.length, ASSET_MAX_COUNT, fmtAssetSize(doneBytes));
     pickBtn.disabled = !!disabled || destroyed || editNoSet || list.length >= ASSET_MAX_COUNT;
-    pickBtn.title = editNoSet ? '该需求创建时未上传设计资料，编辑暂不支持首次添加'
-      : list.length >= ASSET_MAX_COUNT ? '已达 10 份上限，删除后可继续添加' : '选择本地文件（可多选）';
+    pickBtn.title = editNoSet ? uiText('该需求创建时未上传设计资料，编辑暂不支持首次添加')
+      : list.length >= ASSET_MAX_COUNT ? uiText('已达 10 份上限，删除后可继续添加') : uiText('选择本地文件（可多选）');
     rowsHost.replaceChildren();
     if (editNoSet) rowsHost.append(h('div', { class: 'hint', style: 'margin-top:6px' },
-      '该需求创建时未上传设计资料；设计资料在创建需求时绑定，编辑暂不支持首次添加。'));
+      uiText('该需求创建时未上传设计资料；设计资料在创建需求时绑定，编辑暂不支持首次添加。')));
     if (loadHint) rowsHost.append(h('div', { class: 'hint', style: 'color:var(--amber);margin-top:6px' }, loadHint));
     list.forEach(r => {
       const purposeSel = select({
@@ -167,16 +167,16 @@ function designAssetsZone(opts) {
         disabled: disabled ? true : null,
         onChange: v => changePurpose(r, v),
       });
-      purposeSel.setAttribute('aria-label', '「' + r.name + '」的用途标记');
-      const delBtn = h('button', { class: 'btn sm', type: 'button', title: '删除该文件',
-        disabled: disabled ? true : null, onclick: () => removeRow(r) }, icon('hd-trash', 16), '删除');
+      purposeSel.setAttribute('aria-label', uiText("「{0}」的用途标记", r.name));
+      const delBtn = h('button', { class: 'btn sm', type: 'button', title: uiText('删除该文件'),
+        disabled: disabled ? true : null, onclick: () => removeRow(r) }, icon('hd-trash', 16), uiText('删除'));
       rowsHost.append(h('div', { class: 'da-row' },
         h('span', { class: 'da-name', title: r.name }, r.name),
         h('span', { class: 'da-size mono' }, fmtAssetSize(rowBytes(r))),
         purposeSel,
         statusChip(r),
-        r.status === 'failed' && h('button', { class: 'btn sm', type: 'button', title: '重试上传该文件（同内容重传服务端去重，不重复关联）',
-          onclick: () => { r.status = 'pending'; r.error = null; renderRows(); enqueueUpload(); } }, icon('refresh', 13), '重试'),
+        r.status === 'failed' && h('button', { class: 'btn sm', type: 'button', title: uiText('重试上传该文件（同内容重传服务端去重，不重复关联）'),
+          onclick: () => { r.status = 'pending'; r.error = null; renderRows(); enqueueUpload(); } }, icon('refresh', 13), uiText('重试')),
         delBtn,
         r.status === 'failed' && r.error ? h('span', { class: 'da-err', title: r.error }, r.error) : null));
     });
@@ -192,19 +192,19 @@ function designAssetsZone(opts) {
     for (const file of files) {
       const name = file.name;
       if (!ASSET_EXT_MIME[assetExt(name)]) {
-        toast('「' + name + '」类型不支持（仅 HTML/CSS/MD/PNG/JPEG/WebP/SVG/ZIP）', 'red'); continue;
+        toast(uiText("「{0}」类型不支持（仅 HTML/CSS/MD/PNG/JPEG/WebP/SVG/ZIP）", name), 'red'); continue;
       }
-      if (!file.size) { toast('「' + name + '」为空文件，不能上传', 'red'); continue; }
+      if (!file.size) { toast(uiText("「{0}」为空文件，不能上传", name), 'red'); continue; }
       if (file.size > ASSET_MAX_FILE_BYTES) {
-        toast('「' + name + '」超出单份大小限制（单份 ≤20MiB，实际 ' + fmtAssetSize(file.size) + '）', 'red'); continue;
+        toast(uiText("「{0}」超出单份大小限制（单份 ≤20MiB，实际 {1}）", name, fmtAssetSize(file.size)), 'red'); continue;
       }
       const existing = liveRows().find(r => r.name === name);
       if (!existing && simCount + 1 > ASSET_MAX_COUNT) {
-        toast('设计资料最多 10 份（当前已选 ' + simCount + ' 份），请先删除后再添加', 'red'); continue;
+        toast(uiText("设计资料最多 10 份（当前已选 {0} 份），请先删除后再添加", simCount), 'red'); continue;
       }
       const newTotal = simTotal - (existing ? rowBytes(existing) : 0) + file.size;
       if (newTotal > ASSET_MAX_TOTAL_BYTES) {
-        toast('「' + name + '」超出合计大小限制（合计 ≤50MiB，加入后将达 ' + fmtAssetSize(newTotal) + '）', 'red'); continue;
+        toast(uiText("「{0}」超出合计大小限制（合计 ≤50MiB，加入后将达 {1}）", name, fmtAssetSize(newTotal)), 'red'); continue;
       }
       if (existing) {
         // 同名替换：原位重传为新版本（保留行位置；上传成功后行刷新 vN）
@@ -263,15 +263,15 @@ function designAssetsZone(opts) {
       row.assetId = r.asset.id; row.version = r.asset.version;
       row.size = r.asset.size; row.sha256 = r.asset.sha256; row.mime = r.asset.mime;
       staged = true;
-      if (r.replaced) toast('「' + row.name + '」已同名替换为新版本 v' + r.asset.version, 'green');
+      if (r.replaced) toast(uiText("「{0}」已同名替换为新版本 v{1}", row.name, r.asset.version), 'green');
     } catch (e) {
       if (destroyed || row.removed) return;
       row.status = 'failed';
-      row.error = e.message || '上传失败';
+      row.error = e.message || uiText('上传失败');
       // 建集失败：其余待上传行一并标记失败（同一原因），避免逐份重复撞同一错误
       if (!setId) {
         liveRows().forEach(r => {
-          if (r.status === 'pending') { r.status = 'failed'; r.error = e.message || '上传失败'; }
+          if (r.status === 'pending') { r.status = 'failed'; r.error = e.message || uiText('上传失败'); }
         });
       }
     }
@@ -288,7 +288,7 @@ function designAssetsZone(opts) {
         staged = true;
       } catch (e) {
         row.purpose = old; // 失败回滚选择态
-        toast('用途标记修改失败：' + e.message, 'red');
+        toast(uiText("用途标记修改失败：{0}", e.message), 'red');
       }
     }
     renderRows();
@@ -307,7 +307,7 @@ function designAssetsZone(opts) {
         await API.deleteDesignAsset(setId, row.assetId); // draft 硬删 / bound tombstone（服务端语义）
         staged = true;
       } catch (e) {
-        toast('删除失败：' + e.message, 'red');
+        toast(uiText("删除失败：{0}", e.message), 'red');
         return; // 删除失败保留行，不造成本地/服务端不一致
       }
     }
@@ -337,7 +337,7 @@ function designAssetsZone(opts) {
       // 列表「修改」入口未携带详情 DTO：自行拉取补齐（失败仅提示，不阻塞五字段编辑）
       API.getRequirement(requirementId)
         .then(d => { if (!destroyed) { loadHint = ''; prefill(d && d.assets); } })
-        .catch(() => { if (!destroyed) { loadHint = '设计资料预填加载失败，可关闭弹窗后重试'; renderRows(); } });
+        .catch(() => { if (!destroyed) { loadHint = uiText('设计资料预填加载失败，可关闭弹窗后重试'); renderRows(); } });
     } else {
       prefill(opts.assets || null);
     }
@@ -369,9 +369,9 @@ function designAssetsZone(opts) {
 function assetShaChip(sha) {
   const full = String(sha || '');
   return h('span', {
-    class: 'mono', title: '点击复制完整 SHA-256：' + full,
+    class: 'mono', title: uiText("点击复制完整 SHA-256：{0}", full),
     style: 'display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:var(--ink2);font-size:12px',
-    onclick: () => copyText(full).then(ok => toast(ok ? '已复制完整 SHA-256' : '复制失败，请手动复制', ok ? 'green' : 'red')),
+    onclick: () => copyText(full).then(ok => toast(ok ? uiText('已复制完整 SHA-256') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red')),
   }, full.slice(0, 12) + '…', icon('copy', 13));
 }
 
@@ -385,7 +385,7 @@ async function downloadDesignAsset(req, item) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-  } catch (e) { toast('下载失败：' + e.message, 'red'); }
+  } catch (e) { toast(uiText("下载失败：{0}", e.message), 'red'); }
 }
 
 /** 预览（仅已验证位图 png/jpeg/webp；fetch Bearer → blob → objectURL → <img>，关闭即 revoke）。
@@ -395,12 +395,12 @@ async function openDesignAssetPreview(req, item) {
   try {
     const blob = await API.fetchDesignAssetContent(req.id, item.assetId, { version: item.version, disposition: 'inline' });
     url = URL.createObjectURL(blob);
-  } catch (e) { toast('预览失败：' + e.message, 'red'); return; }
+  } catch (e) { toast(uiText("预览失败：{0}", e.message), 'red'); return; }
   const mm = modal({
-    title: '预览 · ' + item.name + '（v' + item.version + '）', width: 720,
+    title: uiText("预览 · {0}（v{1}）", item.name, item.version), width: 720,
     body: h('div', { style: 'text-align:center' },
-      h('img', { src: url, alt: item.name + ' 预览', style: 'max-width:100%;max-height:60vh;border-radius:8px' })),
-    footer: [h('button', { class: 'btn', onclick: () => mm.close() }, '关闭')],
+      h('img', { src: url, alt: uiText("{0} 预览", item.name), style: 'max-width:100%;max-height:60vh;border-radius:8px' })),
+    footer: [h('button', { class: 'btn', onclick: () => mm.close() }, uiText('关闭'))],
     onClose: () => URL.revokeObjectURL(url),
   });
   // 视图切换走 closeAllModals 不触发 onClose：观察弹窗移除兜底 revoke（同创建弹窗 imageCleanupObserver 范式）
@@ -414,48 +414,48 @@ async function openDesignAssetPreview(req, item) {
 function assetReadBadge(it) {
   if (it.status === 'failed') {
     return h('span', { style: 'display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap' },
-      badge('读取失败', 'red'),
+      badge(uiText('读取失败'), 'red'),
       it.reason ? h('span', { class: 'da-err', style: 'flex-basis:auto;max-width:340px', title: it.reason }, it.reason) : null);
   }
   if (it.status === 'read') {
     const marks = [];
     if (it.sha256Match === false) {
-      marks.push(h('span', { style: 'color:var(--red);font-size:12px', title: '服务端复算：实际内容哈希与清单 SHA-256 不符' }, '哈希不符 ✗'));
+      marks.push(h('span', { style: 'color:var(--red);font-size:12px', title: uiText('服务端复算：实际内容哈希与清单 SHA-256 不符') }, uiText('哈希不符 ✗')));
     }
     if (it.versionMatch === false) {
-      marks.push(h('span', { style: 'color:var(--amber);font-size:12px', title: 'TL 回传版本与清单版本不符' }, '版本不符'));
+      marks.push(h('span', { style: 'color:var(--amber);font-size:12px', title: uiText('TL 回传版本与清单版本不符') }, uiText('版本不符')));
     }
     if (it.sha256Match !== false && it.versionMatch !== false) {
-      marks.push(h('span', { style: 'color:var(--green);font-size:12px' }, '校验一致 ✓'));
+      marks.push(h('span', { style: 'color:var(--green);font-size:12px' }, uiText('校验一致 ✓')));
     }
     return h('span', { style: 'display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap' },
-      badge('已读取 · ' + fmtReqTime(it.readAt), 'green'), ...marks);
+      badge(uiText("已读取 · {0}", fmtReqTime(it.readAt)), 'green'), ...marks);
   }
-  return badge('未读取', 'gray');
+  return badge(uiText('未读取'), 'gray');
 }
 
 /** 实际读取情况渲染（按团队执行逐块；初始渲染与轮询原地刷新共用，纯文本渲染禁 innerHTML） */
 function renderAssetReads(assets) {
   const reads = (assets && assets.reads) || [];
   if (!reads.length) {
-    return h('div', { class: 'dim', style: 'font-size:12.5px' }, '暂无团队派发记录；派发后此处展示各文件的实际读取情况。');
+    return h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('暂无团队派发记录；派发后此处展示各文件的实际读取情况。'));
   }
   return h('div', null,
-    h('div', { class: 'hint', style: 'margin-bottom:6px' }, '发送成功 ≠ 读取成功；读取状态以 TL 实际读取回传为准。'),
+    h('div', { class: 'hint', style: 'margin-bottom:6px' }, uiText('发送成功 ≠ 读取成功；读取状态以 TL 实际读取回传为准。')),
     reads.map(rd => h('div', { class: 'da-read-block' },
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px' },
-        badge('团队执行', 'purple'),
+        badge(uiText('团队执行'), 'purple'),
         copyChip(rd.taskId),
-        h('span', { class: 'dim', style: 'font-size:12px' }, '第 ' + rd.attempt + ' 次'),
-        h('span', { class: 'dim', style: 'font-size:12px' }, '发送于 ' + fmtReqTime(rd.sentAt)),
-        h('span', { class: 'dim', style: 'font-size:12px' }, '清单 v' + rd.manifestVersion)),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText("第 {0} 次", rd.attempt)),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText("发送于 {0}", fmtReqTime(rd.sentAt))),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText("清单 v{0}", rd.manifestVersion))),
       (rd.items || []).map(it => h('div', { class: 'da-read-row' },
         h('span', { class: 'da-name', title: it.name }, it.name),
         h('span', { class: 'dim mono', style: 'font-size:11.5px;flex:none' }, 'v' + it.version),
         assetReadBadge(it),
         it.evidence
           ? h('details', { style: 'flex-basis:100%' },
-              h('summary', { class: 'dim', style: 'cursor:pointer;font-size:12px' }, '读取证据'),
+              h('summary', { class: 'dim', style: 'cursor:pointer;font-size:12px' }, uiText('读取证据')),
               h('div', { class: 'da-evidence' }, it.evidence))
           : null)))));
 }
@@ -470,25 +470,21 @@ function designAssetsDetailPanel(req, assets) {
   const staged = assets.staged;
   const stagedBar = (staged && staged.changed && req.status === 'review')
     ? h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.6;padding:8px 10px;border:1px solid rgba(233,181,76,.28);border-radius:8px;background:rgba(233,181,76,.09);margin-bottom:10px' },
-        '有未保存的资料变更（新增 ' + ((staged.added || []).join('、') || '无')
-        + ' / 替换 ' + ((staged.replaced || []).join('、') || '无')
-        + ' / 删除 ' + ((staged.removed || []).join('、') || '无')
-        + '），保存需求后固定为新清单版本')
+        uiText("有未保存的资料变更（新增 {0} / 替换 {1} / 删除 {2}），保存需求后固定为新清单版本", ((staged.added || []).join(HDLocale.listSeparator) || uiText('无')), ((staged.replaced || []).join(HDLocale.listSeparator) || uiText('无')), ((staged.removed || []).join(HDLocale.listSeparator) || uiText('无'))))
     : null;
   return panel({
-    title: '设计资料', class: 'mt',
-    sub: '清单 v' + (mf.version || 1) + ' · ' + items.length + ' 份 · 合计 ' + fmtAssetSize(mf.totalBytes)
-      + ' · 固定于 ' + fmtReqTime(mf.pinnedAt) + ' by ' + (mf.pinnedBy || '—'),
+    title: uiText('设计资料'), class: 'mt',
+    sub: uiText("清单 v{0} · {1} 份 · 合计 {2} · 固定于 {3} by {4}", (mf.version || 1), items.length, fmtAssetSize(mf.totalBytes), fmtReqTime(mf.pinnedAt), (mf.pinnedBy || '—')),
     body: [
       stagedBar,
       table({
         cols: [
-          { label: '名称' }, { label: '用途', w: '64px' }, { label: '版本', w: '52px' },
-          { label: '大小', w: '76px' }, { label: 'SHA-256', w: '120px' },
-          { label: '上传人', w: '80px' }, { label: '上传时间', w: '128px' }, { label: '操作', w: '110px' },
+          { label: uiText('名称') }, { label: uiText('用途'), w: '64px' }, { label: uiText('版本'), w: '52px' },
+          { label: uiText('大小'), w: '76px' }, { label: 'SHA-256', w: '120px' },
+          { label: uiText('上传人'), w: '80px' }, { label: uiText('上传时间'), w: '128px' }, { label: uiText('操作'), w: '110px' },
         ],
         rows: items,
-        empty: '清单为空',
+        empty: uiText('清单为空'),
         render: it => [
           h('span', { class: 'da-name', style: 'max-width:180px', title: it.fileName || it.name }, it.name),
           badge(assetPurposeLabel(it.purpose), it.purpose === 'prototype' ? 'cyan' : it.purpose === 'bundle' ? 'purple' : 'gray'),
@@ -498,17 +494,17 @@ function designAssetsDetailPanel(req, assets) {
           h('span', { style: 'font-size:12.5px' }, it.uploadedBy || '—'),
           h('span', { class: 'mono', style: 'font-size:11.5px' }, fmtReqTime(it.uploadedAt)),
           h('span', { style: 'display:inline-flex;gap:6px' },
-            h('button', { class: 'btn sm', type: 'button', title: '下载该版本文件（受控资料，attachment）',
-              onclick: () => downloadDesignAsset(req, it) }, icon('hd-download', 16), '下载'),
+            h('button', { class: 'btn sm', type: 'button', title: uiText('下载该版本文件（受控资料，attachment）'),
+              onclick: () => downloadDesignAsset(req, it) }, icon('hd-download', 16), uiText('下载')),
             ASSET_PREVIEW_MIMES.indexOf(it.mime) >= 0
-              ? h('button', { class: 'btn sm', type: 'button', title: '预览已验证位图',
-                  onclick: () => openDesignAssetPreview(req, it) }, icon('hd-eye', 16), '预览')
+              ? h('button', { class: 'btn sm', type: 'button', title: uiText('预览已验证位图'),
+                  onclick: () => openDesignAssetPreview(req, it) }, icon('hd-eye', 16), uiText('预览'))
               : null),
         ],
       }),
       h('div', { class: 'hint', style: 'margin-top:8px' },
-        'SVG/HTML/CSS/ZIP 为受控资料，仅下载，不内联渲染；预览仅限已验证位图（PNG/JPEG/WebP）。'),
-      h('div', { style: 'margin-top:12px;font-size:13px;color:var(--ink2);font-weight:500' }, '实际读取情况'),
+        uiText('SVG/HTML/CSS/ZIP 为受控资料，仅下载，不内联渲染；预览仅限已验证位图（PNG/JPEG/WebP）。')),
+      h('div', { style: 'margin-top:12px;font-size:13px;color:var(--ink2);font-weight:500' }, uiText('实际读取情况')),
       h('div', { id: 'req-asset-reads' }, renderAssetReads(assets)),
     ],
   });

@@ -61,7 +61,7 @@ function readBodyImageBase64(file) {
       const i = s.indexOf(',');
       resolve(i >= 0 ? s.slice(i + 1) : '');
     };
-    reader.onerror = () => reject(new Error('图片读取失败，请重试'));
+    reader.onerror = () => reject(new Error(uiText('图片读取失败，请重试')));
     reader.readAsDataURL(file);
   });
 }
@@ -71,12 +71,12 @@ function readBodyImageBase64(file) {
     失败抛带中文 detail 的 Error（richText toast 且不插入，绝不静默内联兜底） */
 function reqBodyImageUploader(projectId) {
   return async file => {
-    if (!projectId) throw new Error('请先创建项目');
+    if (!projectId) throw new Error(uiText('请先创建项目'));
     const contentBase64 = await readBodyImageBase64(file);
-    if (!contentBase64) throw new Error('图片数据无效，请重试');
+    if (!contentBase64) throw new Error(uiText('图片数据无效，请重试'));
     const r = await API.uploadBodyImage(projectId, { contentBase64 });
     const image = r && r.image;
-    if (!image || !image.url) throw new Error('上传响应异常，请重试');
+    if (!image || !image.url) throw new Error(uiText('上传响应异常，请重试'));
     return { url: image.url, imageId: image.imageId };
   };
 }
@@ -111,7 +111,7 @@ function replaceEnvSegment(acceptEl, envHtml, baselineHtml, force) {
   if (!force && !cur.startsWith(envHtml)) return false;
   if (force) {
     revokeBodyImages(acceptEl);
-    const idx = cur.indexOf('【验收标准】');
+    const idx = HDLocale.criteriaIndex(cur);
     acceptEl.innerHTML = idx >= 0 ? baselineHtml + '\n\n' + cur.slice(idx) : baselineHtml;
     acceptEl.querySelectorAll('img[data-body-img]').forEach(img => { delete img.dataset.objectUrl; });
   } else {
@@ -193,14 +193,14 @@ async function pipelineAccessUrlSentence(pipes) {
         url = fid
           ? 'https://flow.aliyun.com/pipelines/' + encodeURIComponent(fid) + '/current?orgId=' + encodeURIComponent(orgId)
           : 'https://flow.aliyun.com/pipelines?orgId=' + encodeURIComponent(orgId);
-        label = '云效 Flow 中心版（实例 ' + instName + '，组织 ' + orgId + '）';
+        label = uiText("云效 Flow 中心版（实例 {0}，组织 {1}）", instName, orgId);
       } else {
         // Region 版：按实例 apiBaseUrl 推导，必须带 /flow 前缀（裸 /pipelines 形态为 notfound）
         const base = pipeUrlTrimBase(yi.apiBaseUrl);
         if (!pipeUrlIsHttp(base)) return;
         const fid = one ? pipeFlowIdOf(one) : '';
         url = fid ? base + '/flow/pipelines/' + encodeURIComponent(fid) + '/current' : base + '/flow/pipelines';
-        label = '云效 Flow（实例 ' + instName + '）';
+        label = uiText("云效 Flow（实例 {0}）", instName);
       }
     } else if (g.source === 'jenkins') {
       const dto = integByName.get(g.inst);
@@ -221,7 +221,7 @@ async function pipelineAccessUrlSentence(pipes) {
         if (!pipeUrlIsHttp(base)) return;
         url = base; // 多 Job：实例根地址聚合一次
       }
-      label = 'Jenkins（实例 ' + g.inst + '）';
+      label = uiText("Jenkins（实例 {0}）", g.inst);
     } else if (g.source === 'codearts') {
       const dto = integByName.get(g.inst);
       const region = dto && dto.config ? String(dto.config.region == null ? '' : dto.config.region).trim() : '';
@@ -234,7 +234,7 @@ async function pipelineAccessUrlSentence(pipes) {
       // 严禁当构建控制台地址；构建任务深链未核实 → 回落实例级地址 + 任务 ID
       if (f && f.kind !== 'build' && pipeUrlIsHttp(f.webUrl)) url = f.webUrl;
       else url = instUrl;
-      label = '华为 CodeArts（实例 ' + g.inst + '）';
+      label = uiText("华为 CodeArts（实例 {0}）", g.inst);
     } else {
       return; // 未知来源：不输出 URL
     }
@@ -242,7 +242,7 @@ async function pipelineAccessUrlSentence(pipes) {
     parts.push(label + '：' + url);
   });
   if (!parts.length) return '';
-  return '流水线平台访问地址：' + parts.join('；') + '。';
+  return uiText("流水线平台访问地址：{0}。", parts.join('；'));
 }
 
 /* ==================== 开发环境描述基线生成（创建/续轮共用，自 openCreateReq 纯搬移） ==================== */
@@ -253,7 +253,7 @@ async function pipelineAccessUrlSentence(pipes) {
 async function reqEnvBaseline() {
   // 系统生成「开发环境描述」：按当前项目代码库/流水线绑定状态生成
   // （无代码库 → 提示 Agent 自建；有 → 附仓库地址。流水线信息追加在代码库文案之后）
-  let envDesc = '当前项目没有创建代码库，请Agent自行创建代码库。';
+  let envDesc = uiText('当前项目没有创建代码库，请Agent自行创建代码库。');
   let hasBoundRepos = false;
   let envRepoList = [];
   try {
@@ -261,14 +261,14 @@ async function reqEnvBaseline() {
     const repos = projectFilter(DB.repos, 'repo');
     if (repos.length) {
       const urls = repos.map(r => String(r.webUrl || r.name || '')).filter(Boolean).join('；');
-      envDesc = '当前项目已经有代码库，源码请写入代码库：' + (urls || '（暂无地址）');
+      envDesc = uiText("当前项目已经有代码库，源码请写入代码库：{0}", (urls || uiText('（暂无地址）')));
       hasBoundRepos = true;
       envRepoList = repos;
     }
   } catch (e) { /* 快照读取失败时保守回落「未创建代码库」文案 */ }
 
   // 流水线部分：与代码库快照各自独立 try/catch，读取失败保守回落「未绑定流水线」文案，不阻塞弹窗
-  let pipeDesc = '当前项目没有绑定流水线，如需构建/部署请Agent自行创建流水线。';
+  let pipeDesc = uiText('当前项目没有绑定流水线，如需构建/部署请Agent自行创建流水线。');
   try {
     await loadPipelineSnapshot();
     const pipes = projectFilter(DB.pipelines, 'cicd');
@@ -283,11 +283,11 @@ async function reqEnvBaseline() {
         if (p.source === 'codearts') {
           const f = p.realCodeArts || {};
           const cid = String(p.id || '').replace(/^ca-[pb]-/, '');
-          return p.name + '（CodeArts ' + (f.kind === 'build' ? '构建任务' : '流水线') + ' id=' + cid + '）';
+          return p.name + '（CodeArts ' + (f.kind === 'build' ? uiText('构建任务') : uiText('流水线')) + ' id=' + cid + '）';
         }
         return p.name;
       }).join('；');
-      pipeDesc = '；已绑定流水线：' + entries + '，构建/部署请使用这些流水线，不要新建。';
+      pipeDesc = uiText("；已绑定流水线：{0}，构建/部署请使用这些流水线，不要新建。", entries);
       // REQ-2026-1715：条目拼接之后追加平台访问地址句（仅非密、按实例聚合一次）。
       // 内层独立 try/catch：富化任何异常只丢弃 URL 句，保留已拼好的现有文案，不阻塞弹窗；
       // 必须先于下方 acceptIn.textContent / acceptEnvBaseline 完成——首帧基线即含 URL 句，
@@ -342,12 +342,12 @@ function reqFootprintLocator(opts) {
   const fpStatus = h('div', { class: 'hint', role: 'status', 'aria-live': 'polite', style: 'display:none;margin-top:-4px' });
   const fpDetail = h('div', { style: 'display:none;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word' });
   const fpRetryBtn = h('button', { class: 'btn sm', type: 'button',
-    onclick: () => { fpLastText = ''; void runFootprint(true); } }, icon('refresh', 14), '重新定位');
+    onclick: () => { fpLastText = ''; void runFootprint(true); } }, icon('refresh', 14), uiText('重新定位'));
   const fpApplyBtn = h('button', { class: 'btn sm', type: 'button',
-    onclick: () => applyFootprint(fpResult, true) }, '应用系统定位结果');
+    onclick: () => applyFootprint(fpResult, true) }, uiText('应用系统定位结果'));
   const fpDetailBtn = h('button', { class: 'btn sm', type: 'button', onclick: () => {
     fpDetail.style.display = fpDetail.style.display === 'none' ? '' : 'none';
-  } }, '查看依据');
+  } }, uiText('查看依据'));
   const fpArea = h('div', null, fpStatus, fpDetail);
 
   function setFpStatus() {
@@ -376,25 +376,23 @@ function reqFootprintLocator(opts) {
     };
     const core = res.repos.filter(r => r.tier === 'core');
     const related = res.repos.filter(r => r.tier === 'related');
-    const head = '当前项目已经有代码库。根据代码图谱分析（索引时间 ' + indexTime(res.indexedAt) + ' UTC' + (res.stale ? '，可能滞后' : '') + '），';
+    const head = uiText("当前项目已经有代码库。根据代码图谱分析（索引时间 {0} UTC{1}），", indexTime(res.indexedAt), (res.stale ? uiText('，可能滞后') : ''));
     // 各段之间以「；」分隔；流水线段由调用方拼接（pipeDesc 自带开头的「；」）
     const parts = [];
     if (res.allInvolved) {
-      parts.push('本需求预计涉及' + (res.excluded && res.excluded.length ? '已纳入代码分析的' : '项目') + '全部 ' + res.repos.length + ' 个代码库，源码请写入对应代码库：'
-        + res.repos.map(r => label(r)).join('、'));
+      parts.push(uiText("本需求预计涉及{0}全部 {1} 个代码库，源码请写入对应代码库：{2}", (res.excluded && res.excluded.length ? uiText('已纳入代码分析的') : uiText('项目')), res.repos.length, res.repos.map(r => label(r)).join(HDLocale.listSeparator)));
     } else {
-      parts.push('本需求预计涉及 ' + res.repos.length + ' 个代码库，源码请写入对应代码库：'
-        + core.concat(related).map(r => label(r) + (r.tier === 'core' ? '，预计需要修改' : '，可能涉及，按需修改')).join('、'));
-      parts.push('项目其余 ' + (res.totalRepoCount - res.repos.length) + ' 个代码库本需求预计无需改动，如确需改动请先在需求中说明');
+      parts.push(uiText("本需求预计涉及 {0} 个代码库，源码请写入对应代码库：{1}", res.repos.length, core.concat(related).map(r => label(r) + (r.tier === 'core' ? uiText('，预计需要修改') : uiText('，可能涉及，按需修改'))).join(HDLocale.listSeparator)));
+      parts.push(uiText("项目其余 {0} 个代码库本需求预计无需改动，如确需改动请先在需求中说明", (res.totalRepoCount - res.repos.length)));
     }
     if (res.excluded && res.excluded.length) {
-      parts.push('另有 ' + res.excluded.length + ' 个代码库（' + res.excluded.map(x => x.name).join('、') + '）未纳入代码分析，未参与定位，请自行判断是否需要改动');
+      parts.push(uiText("另有 {0} 个代码库（{1}）未纳入代码分析，未参与定位，请自行判断是否需要改动", res.excluded.length, res.excluded.map(x => x.name).join(HDLocale.listSeparator)));
     }
     return head + parts.join('；');
   }
   /** 未能确定时的环境描述：现状全量文案 + 原因（原因由服务端给出；索引建立超时由前端给出） */
   function renderFallbackEnv(reason) {
-    return envDesc + '（创建需求时未能按代码图谱定位本需求涉及的代码库：' + reason + '，故列出全部代码库）' + pipeDesc;
+    return uiText("{0}（创建需求时未能按代码图谱定位本需求涉及的代码库：{1}，故列出全部代码库）{2}", envDesc, reason, pipeDesc);
   }
   /** 把定位结果写入环境描述。force=false 只在环境段未被改动时替换；force=true 为用户主动应用 */
   function applyFootprint(res, force) {
@@ -410,7 +408,7 @@ function reqFootprintLocator(opts) {
     // REQ-2026-1721（B）：环境段替换 + 参考图 objectURL 卫生经通用助手 replaceEnvSegment（创建/续轮共用）；
     // 返回 false = 环境段已被手动修改（前缀不匹配），只提示不覆盖
     if (!replaceEnvSegment(acceptIn, envHtml, esc, force)) {
-      setFpStatus(h('span', null, '已按代码图谱定位本需求涉及的代码库，但环境描述已被手动修改。'), fpApplyBtn, fpRetryBtn);
+      setFpStatus(h('span', null, uiText('已按代码图谱定位本需求涉及的代码库，但环境描述已被手动修改。')), fpApplyBtn, fpRetryBtn);
       return;
     }
     envHtml = esc;
@@ -419,25 +417,23 @@ function reqFootprintLocator(opts) {
     if (res.narrowed) {
       const names = res.repos.map(r => (envRepoList.find(x => x.id === r.repoId) || r).name);
       fpDetail.replaceChildren(
-        h('div', { class: 'dim' }, '索引时间 ' + indexTime(res.indexedAt) + ' UTC' + (res.stale ? '（可能滞后）' : '')),
+        h('div', { class: 'dim' }, uiText("索引时间 {0} UTC{1}", indexTime(res.indexedAt), (res.stale ? uiText('（可能滞后）') : ''))),
         ...res.repos.map(r => h('div', null,
-          h('div', null, (r.tier === 'core' ? '预计需要修改 · ' : '可能涉及 · ') + ((envRepoList.find(x => x.id === r.repoId) || r).name)
-            + '（命中 ' + r.fileCount + ' 个文件）'),
-          ...(r.topFiles || []).map(f => h('div', { class: 'dim', style: 'padding-left:12px' }, f.path + '（相关度 ' + f.score + '）')))),
+          h('div', null, uiText("{0}（命中 {1} 个文件）", (r.tier === 'core' ? uiText('预计需要修改 · ') : uiText('可能涉及 · ')) + ((envRepoList.find(x => x.id === r.repoId) || r).name), r.fileCount)),
+          ...(r.topFiles || []).map(f => h('div', { class: 'dim', style: 'padding-left:12px' }, uiText("{0}（相关度 {1}）", f.path, f.score))))),
       );
       fpDetail.style.display = 'none';
-      setFpStatus(h('span', null, '已按代码图谱定位：本需求预计涉及 ' + names.join('、')
-        + (res.allInvolved ? '' : '，其余 ' + (res.totalRepoCount - res.repos.length) + ' 个代码库预计无需改动') + '。'),
+      setFpStatus(h('span', null, uiText("已按代码图谱定位：本需求预计涉及 {0}{1}。", names.join(HDLocale.listSeparator), (res.allInvolved ? '' : uiText("，其余 {0} 个代码库预计无需改动", (res.totalRepoCount - res.repos.length))))),
       fpDetailBtn, fpRetryBtn);
     } else {
       fpDetail.style.display = 'none';
-      setFpStatus(h('span', null, '未能按代码图谱定位本需求涉及的代码库（' + res.reason + '），已列出全部代码库。'), fpRetryBtn);
+      setFpStatus(h('span', null, uiText("未能按代码图谱定位本需求涉及的代码库（{0}），已列出全部代码库。", res.reason)), fpRetryBtn);
     }
   }
   /** 索引建立 / 更新期间轮询索引状态，结束后按当前文本自动重新定位一次 */
   function waitForIndex(seq) {
     let polls = 0;
-    setFpStatus(spinner(), h('span', null, '正在建立或更新代码索引以覆盖项目全部代码库，完成后将自动定位本需求涉及的代码库（首次建立可能需要几分钟）…'));
+    setFpStatus(spinner(), h('span', null, uiText('正在建立或更新代码索引以覆盖项目全部代码库，完成后将自动定位本需求涉及的代码库（首次建立可能需要几分钟）…')));
     const poll = async () => {
       if (seq !== fpSeq || !m.overlay.isConnected) return;
       let st = null;
@@ -446,7 +442,7 @@ function reqFootprintLocator(opts) {
       polls++;
       if (!st || st.state === 'syncing') {
         if (polls >= FP_POLL_MAX) {
-          applyFootprint({ narrowed: false, reason: '代码索引正在建立或更新，尚未完成' }, false);
+          applyFootprint({ narrowed: false, reason: uiText('代码索引正在建立或更新，尚未完成') }, false);
           return;
         }
         fpPollTimer = setTimeout(poll, FP_POLL_MS);
@@ -468,7 +464,7 @@ function reqFootprintLocator(opts) {
     const ctrl = new AbortController();
     fpCtrl = ctrl;
     fpState = 'running';
-    setFpStatus(spinner(), h('span', null, '正在按代码图谱定位本需求涉及的代码库…'));
+    setFpStatus(spinner(), h('span', null, uiText('正在按代码图谱定位本需求涉及的代码库…')));
     let res;
     try {
       res = await API.analyzeRepoFootprint(cur.id, {
@@ -477,7 +473,7 @@ function reqFootprintLocator(opts) {
     } catch (e) {
       if (seq !== fpSeq) return;
       fpState = 'error';
-      if (!e.aborted) setFpStatus(h('span', null, '代码图谱定位未完成：' + (e.message || '网络错误') + '，已保留当前代码库清单。'), fpRetryBtn);
+      if (!e.aborted) setFpStatus(h('span', null, uiText("代码图谱定位未完成：{0}，已保留当前代码库清单。", (e.message || uiText('网络错误')))), fpRetryBtn);
       return;
     }
     if (seq !== fpSeq || !m.overlay.isConnected) return;
@@ -559,20 +555,20 @@ function reqDraftAssistant(opts) {
   const DRAFT_POLL_MAX_ERRORS = 5;             // 连续网络错误 ≥5 次收敛失败（成功一次即清零）
   // REQ-2026-1605（§4.1/§6.3）：执行阶段固定四段（顺序即执行序）；标签优先服务端 DTO label，本表兜底
   const DRAFT_PHASE_ORDER = ['precheck', 'context_fetch', 'agent_run', 'parse_fill'];
-  const DRAFT_PHASE_LABEL = { precheck: '预检', context_fetch: '上下文取数', agent_run: '智能体推理', parse_fill: '解析回填' };
+  const DRAFT_PHASE_LABEL = { precheck: uiText('预检'), context_fetch: uiText('上下文取数'), agent_run: uiText('智能体推理'), parse_fill: uiText('解析回填') };
   // REQ-2026-1441：想法输入为 ideaRichText 富文本控件（下方「想法富文本输入」节创建，口径常量经 opts 注入）
-  const draftBtn = h('button', { class: 'btn', type: 'button' }, icon('hd-ai-write', 16), 'AI 帮写');
+  const draftBtn = h('button', { class: 'btn', type: 'button' }, icon('hd-ai-write', 16), uiText('AI 帮写'));
   const draftHint = h('span', { class: 'hint', style: 'display:block', 'aria-live': 'polite' },
-    opts.hintText || '起草 Agent 将核实代码现状，生成标题/描述/验收标准/优先级草稿；回填后需人工确认创建，不会自动提交。');
+    opts.hintText || uiText('起草 Agent 将核实代码现状，生成标题/描述/验收标准/优先级草稿；回填后需人工确认创建，不会自动提交。'));
   // REQ-2026-1605（§6.5）：「取消起草」按钮——running（202 后）期间显示于 AI 帮写按钮旁，终态隐藏
   const draftCancelBtn = h('button', { class: 'btn sm', type: 'button', style: 'display:none',
-    title: '取消本次 AI 起草（取消后可立即重新发起）' }, icon('stop', 14), '取消起草');
+    title: uiText('取消本次 AI 起草（取消后可立即重新发起）') }, icon('stop', 14), uiText('取消起草'));
   // REQ-2026-1605（§6.3）：四阶段迷你进度条——done=✓+耗时 / running=spinner / pending=灰 /
   // failed=✕ / cancelled=⊘ / skipped=–；detail 仅作 title 提示（服务端已脱敏）
-  const draftPhasesEl = h('div', { 'aria-live': 'polite', 'aria-label': 'AI 起草执行阶段',
+  const draftPhasesEl = h('div', { 'aria-live': 'polite', 'aria-label': uiText('AI 起草执行阶段'),
     style: 'display:none;margin-top:6px;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px' });
   // REQ-2026-1605（§6.4）：一键重试区——404（重启/过期）或轮询超上限时显示；点击 = 以当前想法/图片重新发起
-  const draftRetryBtn = h('button', { class: 'btn sm', type: 'button' }, icon('refresh', 14), '重新发起 AI 帮写');
+  const draftRetryBtn = h('button', { class: 'btn sm', type: 'button' }, icon('refresh', 14), uiText('重新发起 AI 帮写'));
   const draftRetryArea = h('div', { style: 'display:none;margin-top:6px' }, draftRetryBtn);
   // REQ-2026-1440（方案D §4.1）：重合提示区容器——帮写成功时整体重建（幂等不累积），仅提示不阻断创建；
   // 位置：AI 帮写 label 块末尾（drafterGuide 之后）、需求标题字段之前
@@ -601,7 +597,7 @@ function reqDraftAssistant(opts) {
   function draftBtnIdle() {
     draftBtn.disabled = false;
     draftBtn.innerHTML = '';
-    draftBtn.append(icon('hd-ai-write', 16), 'AI 帮写');
+    draftBtn.append(icon('hd-ai-write', 16), uiText('AI 帮写'));
     idea.setBusy(false); // contenteditable 恢复可编辑（REQ-2026-1441 等价禁用手段）
     setImageBusy(false); // 恢复图片增删控件（起草/读图期间禁用，见 startDraft）
     draftCancelBtn.style.display = 'none';
@@ -615,8 +611,8 @@ function reqDraftAssistant(opts) {
   function draftFail(detail) {
     stopDraftPoll();
     draftBtnIdle();
-    draftHint.textContent = '起草未完成，已填内容已保留；可调整想法后重试（将重新发起起草）。';
-    toast('AI 帮写失败：' + detail, 'red');
+    draftHint.textContent = uiText('起草未完成，已填内容已保留；可调整想法后重试（将重新发起起草）。');
+    toast(uiText("AI 帮写失败：{0}", detail), 'red');
   }
   /** REQ-2026-1605（§6.3）：渲染四阶段迷你进度——数据源 DTO phases（固定四项按序）；
       旧后端无 phases 时隐藏进度条（主提示回落旧文案）；detail 仅作 title 提示（服务端已脱敏） */
@@ -669,7 +665,7 @@ function reqDraftAssistant(opts) {
     draftCurrentId = null;
     draftLastStatus = null;
     draftBtnIdle();
-    draftHint.textContent = detail || '草稿不存在或已过期（服务可能已重启），请重新发起 AI 帮写';
+    draftHint.textContent = detail || uiText('草稿不存在或已过期（服务可能已重启），请重新发起 AI 帮写');
     draftRetryArea.style.display = '';
   }
   /** REQ-2026-1605（§6.4/§6.5）：best-effort 取消——fire-and-forget、失败静默（取消端点幂等；
@@ -693,8 +689,8 @@ function reqDraftAssistant(opts) {
     // 标题 / 描述已由草稿回填：按新文本重新定位涉及的代码库（环境段基于最新基线重建，前缀仍可替换）
     if (opts.onFootprintRefill) opts.onFootprintRefill();
     draftBtnIdle();
-    draftHint.textContent = opts.fillText || '草稿已回填，请核对编辑后点「创建需求」；也可修改想法再次帮写（验收标准块会重建，不累积）。';
-    toast(opts.fillToast || 'AI 草稿已回填，请核对后创建', 'green');
+    draftHint.textContent = opts.fillText || uiText('草稿已回填，请核对编辑后点「创建需求」；也可修改想法再次帮写（验收标准块会重建，不累积）。');
+    toast(opts.fillToast || uiText('AI 草稿已回填，请核对后创建'), 'green');
   }
   /** REQ-2026-1440（方案D §4，契约 docs/design/2026-12-11-req-2026-1440-draft-overlap.md）：
    *  渲染重合提示区与建议写法——仅提示不阻断、不自动提交/下发、不自动写入描述/验收。
@@ -708,30 +704,30 @@ function reqDraftAssistant(opts) {
     const list = Array.isArray(d.overlap) ? d.overlap : [];
     if (list.length > 0) {
       overlapArea.append(h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.6' },
-        '发现 ' + list.length + ' 条可能重合的既有需求（仅提示，不阻断创建；请确认差异化或合并后再创建）'));
+        uiText("发现 {0} 条可能重合的既有需求（仅提示，不阻断创建；请确认差异化或合并后再创建）", list.length)));
       list.forEach(o => {
         const st = formatReqStatus(o.status);
-        const reasonIn = textarea({ rows: 2, placeholder: '重合点说明（可编辑）' });
+        const reasonIn = textarea({ rows: 2, placeholder: uiText('重合点说明（可编辑）') });
         reasonIn.value = String(o.reason == null ? '' : o.reason);
-        reasonIn.setAttribute('aria-label', '重合需求 ' + o.code + ' 的理由（可编辑）');
+        reasonIn.setAttribute('aria-label', uiText("重合需求 {0} 的理由（可编辑）", o.code));
         overlapArea.append(h('div', { style: 'margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg2)' },
           h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px' },
             h('strong', { style: 'font-family:var(--mono);font-size:12.5px' }, String(o.code == null ? '' : o.code)),
-            badge('重合 ' + o.overlap + '%', 'amber'),
+            badge(uiText("重合 {0}%", o.overlap), 'amber'),
             badge(st.label, st.tone)),
           reasonIn));
       });
     } else {
-      overlapArea.append(h('div', { class: 'hint' }, '未发现相似需求'));
+      overlapArea.append(h('div', { class: 'hint' }, uiText('未发现相似需求')));
     }
     // 建议写法：非空才展示（无重合分支也防御式保留，§4.1）；可编辑、仅供参考，不自动写入描述/验收
     if (String(d.suggestion || '').trim()) {
-      const suggIn = textarea({ rows: 3, placeholder: '建议的需求写法（可编辑，仅供参考）' });
+      const suggIn = textarea({ rows: 3, placeholder: uiText('建议的需求写法（可编辑，仅供参考）') });
       suggIn.value = String(d.suggestion);
-      suggIn.setAttribute('aria-label', '建议写法（可编辑，仅供参考，不会自动写入描述）');
+      suggIn.setAttribute('aria-label', uiText('建议写法（可编辑，仅供参考，不会自动写入描述）'));
       overlapArea.append(h('div', { style: 'margin-top:8px' },
         h('span', { style: 'display:block;font-size:12.5px;color:var(--ink2);margin-bottom:6px' },
-          '建议写法（可编辑，仅供参考，不会自动写入描述）'),
+          uiText('建议写法（可编辑，仅供参考，不会自动写入描述）')),
         suggIn));
     }
   }
@@ -743,7 +739,7 @@ function reqDraftAssistant(opts) {
     if (Date.now() - draftStartedAt > draftTimeoutMs + DRAFT_POLL_GRACE_MS) {
       // 上限与后端超时对齐：best-effort 取消释放后端单飞占用，再收敛失败 + 一键重试
       cancelDraftSilent(draftId);
-      draftFail('等待超过上限，请重试');
+      draftFail(uiText('等待超过上限，请重试'));
       draftRetryArea.style.display = '';
       return;
     }
@@ -762,11 +758,11 @@ function reqDraftAssistant(opts) {
       if (e.status == null || e.status >= 500) {
         draftConsecErrors++;
         if (draftConsecErrors >= DRAFT_POLL_MAX_ERRORS) {
-          draftFail('网络多次重试失败，请检查连接后重试');
+          draftFail(uiText('网络多次重试失败，请检查连接后重试'));
           return;
         }
         const delay = Math.min(DRAFT_POLL_MS * Math.pow(2, draftConsecErrors - 1), DRAFT_POLL_BACKOFF_MAX_MS);
-        draftHint.textContent = '网络波动，正在重试（第 ' + draftConsecErrors + ' 次）…';
+        draftHint.textContent = uiText("网络波动，正在重试（第 {0} 次）…", draftConsecErrors);
         draftPollTimer = setTimeout(() => pollDraft(seq, draftId), delay);
         return;
       }
@@ -775,20 +771,20 @@ function reqDraftAssistant(opts) {
       return;
     }
     if (!draftAlive(seq)) return;
-    if (!rec) { draftFail('草稿状态响应异常，请重试'); return; }
+    if (!rec) { draftFail(uiText('草稿状态响应异常，请重试')); return; }
     draftConsecErrors = 0; // 成功一次即清零退避计数
     if (typeof rec.timeoutMs === 'number' && rec.timeoutMs > 0) draftTimeoutMs = rec.timeoutMs;
     draftLastStatus = rec.status;
     if (rec.status === 'success' && rec.draft) { draftFill(rec.draft); return; }
-    if (rec.status === 'error') { draftFail((rec.error && rec.error.detail) || '起草失败，请重试'); return; }
-    if (rec.status === 'cancelled') { draftCancelledView('本次起草已取消，可修改想法后重新发起'); return; }
+    if (rec.status === 'error') { draftFail((rec.error && rec.error.detail) || uiText('起草失败，请重试')); return; }
+    if (rec.status === 'cancelled') { draftCancelledView(uiText('本次起草已取消，可修改想法后重新发起')); return; }
     // running：阶段进度 + 主提示（旧后端无 phases 时回落旧文案），3s 后下一轮
     renderDraftPhases(rec);
     const label = draftPhaseLabel(rec);
     const waited = Math.round((Date.now() - draftStartedAt) / 1000);
     draftHint.textContent = label
-      ? 'AI 起草中…当前阶段：' + label + '（已等待 ' + waited + ' 秒）'
-      : 'AI 起草中…已等待 ' + waited + ' 秒（预计 1–3 分钟），期间可继续编辑其他字段。';
+      ? uiText("AI 起草中…当前阶段：{0}（已等待 {1} 秒）", label, waited)
+      : uiText("AI 起草中…已等待 {0} 秒（预计 1–3 分钟），期间可继续编辑其他字段。", waited);
     draftPollTimer = setTimeout(() => pollDraft(seq, draftId), DRAFT_POLL_MS);
   }
   /** 点「AI 帮写」：校验想法或图片 → POST 发起（202+draftId）→ 每 3s 轮询；重试 = 重新 POST 新 draftId */
@@ -796,10 +792,10 @@ function reqDraftAssistant(opts) {
     // REQ-2026-1441：想法取富文本框纯文本（确定性 DOM 遍历器提取 + trim，单行场景与原 input.value.trim() 逐字符相同）
     const ideaText = idea.text().trim();
     // REQ-2026-1030：想法非空校验放宽为「想法或图片至少其一」（仅图可发起；文案与后端 EMPTY_INPUT 口径一致）
-    if (!ideaText && !idea.count()) { toast('想法与图片不能同时为空：请输入想法或至少上传一张图片', 'red'); return; }
+    if (!ideaText && !idea.count()) { toast(uiText('想法与图片不能同时为空：请输入想法或至少上传一张图片'), 'red'); return; }
     // REQ-2026-1441：≤2000 字预校验前移（口径 = 后端 zod .trim().max(2000)），超限中文 toast 拦截不发 POST
-    if (ideaText.length > 2000) { toast('想法过长（最多 2000 字），请精简后重试', 'red'); return; }
-    if (!cur) { toast('请先创建项目', 'red'); return; }
+    if (ideaText.length > 2000) { toast(uiText('想法过长（最多 2000 字），请精简后重试'), 'red'); return; }
+    if (!cur) { toast(uiText('请先创建项目'), 'red'); return; }
     stopDraftPoll();
     const seq = ++draftSeq;
     draftStartedAt = Date.now();
@@ -811,10 +807,10 @@ function reqDraftAssistant(opts) {
     draftRetryArea.style.display = 'none';
     draftBtn.disabled = true;
     draftBtn.innerHTML = '';
-    draftBtn.append(spinner(), ' AI 起草中…');
+    draftBtn.append(spinner(), uiText(' AI 起草中…'));
     idea.setBusy(true); // 起草中/读图期间想法框不可编辑（contenteditable=false 等价禁用）
     setImageBusy(true); // 上传中/起草中禁止增删图片（draftBtnIdle 统一恢复）
-    draftHint.textContent = 'AI 起草中…（预计 1–3 分钟），期间可继续编辑其他字段。';
+    draftHint.textContent = uiText('AI 起草中…（预计 1–3 分钟），期间可继续编辑其他字段。');
     // REQ-2026-1605（§6.2/§6.3）：点击 1s 内同步反馈 = 上方按钮态 + 本提示（与 POST 时延无关）；
     // 阶段条先乐观展示「预检」running，202 后首轮轮询以 DTO phases 校正（旧后端无 phases 则隐藏）
     renderDraftPhases({ phases: DRAFT_PHASE_ORDER.map((p, i) => ({ phase: p, status: i === 0 ? 'running' : 'pending' })) });
@@ -828,7 +824,7 @@ function reqDraftAssistant(opts) {
       // 覆盖无反馈长等待窗口；一次性定时器，202/失败即 clear（关闭时 stopDraftPoll 统一清理）
       draftPrecheckTimer = setTimeout(() => {
         draftPrecheckTimer = null;
-        if (draftAlive(seq)) draftHint.textContent = 'AI 起草中…正在预检起草服务就绪状态…';
+        if (draftAlive(seq)) draftHint.textContent = uiText('AI 起草中…正在预检起草服务就绪状态…');
       }, 1000);
       draftId = (await API.draftRequirement(cur.id, ideaText, images,
         opts.mode === 'continue' ? { mode: 'continue', requirementId: opts.requirementId } : undefined)).draftId;
@@ -853,7 +849,7 @@ function reqDraftAssistant(opts) {
     draftCurrentId = draftId;
     draftLastStatus = 'running';
     draftCancelBtn.style.display = '';
-    draftHint.textContent = 'AI 起草中…（预计 1–3 分钟），期间可继续编辑其他字段。';
+    draftHint.textContent = uiText('AI 起草中…（预计 1–3 分钟），期间可继续编辑其他字段。');
     draftPollTimer = setTimeout(() => pollDraft(seq, draftId), DRAFT_POLL_MS);
   }
   draftBtn.addEventListener('click', startDraft);
@@ -868,10 +864,10 @@ function reqDraftAssistant(opts) {
     try {
       await API.cancelRequirementDraft(id);
       if (seq !== draftSeq || !m.overlay.isConnected) return;
-      draftCancelledView('已取消本次起草，可重新发起');
+      draftCancelledView(uiText('已取消本次起草，可重新发起'));
     } catch (e) {
       if (seq !== draftSeq || !m.overlay.isConnected) return;
-      toast('取消失败：' + (e.message || '请稍后重试'), 'red');
+      toast(uiText("取消失败：{0}", (e.message || uiText('请稍后重试'))), 'red');
     } finally {
       draftCancelBusy = false;
       draftCancelBtn.disabled = false;
@@ -900,9 +896,9 @@ function reqDraftAssistant(opts) {
 
   const imageInput = h('input', { type: 'file', accept: DRAFT_IMAGE_MIMES.join(','), multiple: '',
     tabindex: '-1', 'aria-hidden': 'true', style: 'display:none' });
-  const addImageBtn = h('button', { class: 'btn sm', type: 'button' }, icon('hd-image', 16), '添加图片');
+  const addImageBtn = h('button', { class: 'btn sm', type: 'button' }, icon('hd-image', 16), uiText('添加图片'));
   const imageCount = h('span', { class: 'hint', style: 'flex:none' }, '0/' + DRAFT_IMAGE_MAX_COUNT);
-  const IMAGE_TIP_DEFAULT = 'PNG/JPEG/WebP · 最多 4 张 · 长边超 2048px 自动等比降尺寸（长截图建议先裁剪关键区域）· 在想法框内直接粘贴截图，图片顺序即「图 N」指代序';
+  const IMAGE_TIP_DEFAULT = uiText('PNG/JPEG/WebP · 最多 4 张 · 长边超 2048px 自动等比降尺寸（长截图建议先裁剪关键区域）· 在想法框内直接粘贴截图，图片顺序即「图 N」指代序');
   const imageTip = h('span', { class: 'hint' }, IMAGE_TIP_DEFAULT);
 
   /** N/4 计数 + 「添加图片」禁用态与提示语（想法控件 onCount 回调：每次增删后刷新） */
@@ -910,15 +906,15 @@ function reqDraftAssistant(opts) {
     imageCount.textContent = n + '/' + DRAFT_IMAGE_MAX_COUNT;
     const full = n >= DRAFT_IMAGE_MAX_COUNT;
     addImageBtn.disabled = imageBusy || full;
-    addImageBtn.title = full ? '最多上传 4 张图片，请先删除后再添加' : '选择本地图片（PNG/JPEG/WebP，长边超 2048px 自动降尺寸）';
+    addImageBtn.title = full ? uiText('最多上传 4 张图片，请先删除后再添加') : uiText('选择本地图片（PNG/JPEG/WebP，长边超 2048px 自动降尺寸）');
     // 达 4 张：禁用按钮 pointer-events:none 无法悬停 title，改用行内可见提示（沿用 REQ-2026-1030 §8.2 交互）
-    imageTip.textContent = full ? '已达 4 张上限，删除一张后可继续添加' : IMAGE_TIP_DEFAULT;
+    imageTip.textContent = full ? uiText('已达 4 张上限，删除一张后可继续添加') : IMAGE_TIP_DEFAULT;
     imageTip.style.color = full ? 'var(--amber)' : '';
   }
 
   // 想法富文本控件（REQ-2026-1441）：文字+内联图片混排；「选择图片」入口保留，插入目标为想法框光标处
   const idea = ideaRichText({
-    placeholder: opts.ideaPlaceholder || '描述你的想法，可换行、可在文字间粘贴/插入图片（最多 4 张）…',
+    placeholder: opts.ideaPlaceholder || uiText('描述你的想法，可换行、可在文字间粘贴/插入图片（最多 4 张）…'),
     id: opts.ideaId || 'nreq-idea',
     maxCount: DRAFT_IMAGE_MAX_COUNT, mimes: DRAFT_IMAGE_MIMES, maxB64: DRAFT_IMAGE_MAX_B64,
     maxFileBytes: DRAFT_IMAGE_MAX_FILE_BYTES, // REQ-2026-1717（§2.3）：插入大小门后移为原始文件口径
@@ -939,7 +935,7 @@ function reqDraftAssistant(opts) {
         const dataUrl = String(reader.result || '');
         resolve(dataUrl.slice(dataUrl.indexOf(',') + 1));
       };
-      reader.onerror = () => reject(new Error('第 ' + no + ' 张图片读取失败，请删除后重试'));
+      reader.onerror = () => reject(new Error(uiText("第 {0} 张图片读取失败，请删除后重试", no)));
       reader.readAsDataURL(file);
     });
   }
@@ -950,11 +946,11 @@ function reqDraftAssistant(opts) {
     return new Promise((resolve, reject) => {
       if (img.complete) {
         if (img.naturalWidth) resolve();
-        else reject(new Error('图片解码失败'));
+        else reject(new Error(uiText('图片解码失败')));
         return;
       }
       img.onload = () => resolve();
-      img.onerror = () => reject(new Error('图片解码失败'));
+      img.onerror = () => reject(new Error(uiText('图片解码失败')));
     });
   }
 
@@ -977,7 +973,7 @@ function reqDraftAssistant(opts) {
       } else {
         await waitDraftImageLoad(img);
       }
-      if (!img.naturalWidth || !img.naturalHeight) throw new Error('图片解码失败');
+      if (!img.naturalWidth || !img.naturalHeight) throw new Error(uiText('图片解码失败'));
       return { source: img, width: img.naturalWidth, height: img.naturalHeight, release: () => URL.revokeObjectURL(url) };
     } catch (e) {
       URL.revokeObjectURL(url);
@@ -1064,9 +1060,9 @@ function reqDraftAssistant(opts) {
           data = await readDraftFileBase64(im.file, no);
           mimeType = im.mimeType;
         }
-        if (!data) throw new Error('第 ' + no + ' 张图片数据无效（须为裸 base64，不含 data: 前缀）');
+        if (!data) throw new Error(uiText("第 {0} 张图片数据无效（须为裸 base64，不含 data: 前缀）", no));
         // 处理后大小兜底复核（文案逐字不变）：超限走既有拒绝路径，不做无限降质/降尺寸循环
-        if (data.length > DRAFT_IMAGE_MAX_B64) throw new Error('第 ' + no + ' 张图片超出大小限制（单图 base64 不超过 4MB）');
+        if (data.length > DRAFT_IMAGE_MAX_B64) throw new Error(uiText("第 {0} 张图片超出大小限制（单图 base64 不超过 4MB）", no));
         out.push(meta ? { data, mimeType, meta } : { data, mimeType });
       } finally {
         if (decoded) decoded.release(); // bitmap.close() / revokeObjectURL 及时释放（红线 R6）
@@ -1097,13 +1093,13 @@ function reqDraftAssistant(opts) {
 
   // 降级原因兜底文案（设计 §3.5 定稿；后端 degradedReasons[].detail 优先）
   const DEGRADE_TEXT = {
-    MCP_UNAVAILABLE: '目标工作空间缺少代码调查所需的 MCP 服务，自动创建失败',
-    MCP_CREATE_FAILED: '代码调查 MCP 自动创建失败',
-    CREDENTIAL_UNAVAILABLE: '缺少 GIT_PAT 凭证：平台未配置共享云效凭证或不可解密',
-    CREDENTIAL_CREATE_FAILED: 'GIT_PAT 凭证自动创建失败',
+    MCP_UNAVAILABLE: uiText('目标工作空间缺少代码调查所需的 MCP 服务，自动创建失败'),
+    MCP_CREATE_FAILED: uiText('代码调查 MCP 自动创建失败'),
+    CREDENTIAL_UNAVAILABLE: uiText('缺少 GIT_PAT 凭证：平台未配置共享云效凭证或不可解密'),
+    CREDENTIAL_CREATE_FAILED: uiText('GIT_PAT 凭证自动创建失败'),
   };
 
-  const provisionBtn = h('button', { class: 'btn sm', type: 'button' }, icon('rocket', 14), '一键创建起草 Agent');
+  const provisionBtn = h('button', { class: 'btn sm', type: 'button' }, icon('rocket', 14), uiText('一键创建起草 Agent'));
   const provHint = h('span', { class: 'hint', style: 'display:block;margin-top:6px;white-space:pre-line' });
   const drafterGuide = h('div', { class: 'hint', style: 'display:none;margin-top:8px;line-height:1.8', 'aria-live': 'polite' });
 
@@ -1123,24 +1119,24 @@ function reqDraftAssistant(opts) {
   function provisionBtnIdle() {
     provisionBtn.disabled = false;
     provisionBtn.innerHTML = '';
-    provisionBtn.append(icon('rocket', 14), '一键创建起草 Agent');
+    provisionBtn.append(icon('rocket', 14), uiText('一键创建起草 Agent'));
   }
   /** DRAFTER_MISSING 引导块：admin 显示一键创建入口；非 admin 仅显示联系管理员引导（无按钮） */
   function showDrafterGuide(errorInfo) {
     stopDraftPoll();
     draftBtnIdle();
-    draftHint.textContent = 'AI 帮写暂不可用：当前项目工作空间缺少起草 Agent（见下方引导），已填内容已保留。';
+    draftHint.textContent = uiText('AI 帮写暂不可用：当前项目工作空间缺少起草 Agent（见下方引导），已填内容已保留。');
     drafterGuide.innerHTML = '';
     drafterGuide.style.display = '';
     drafterGuide.append(h('div', { style: 'color:var(--amber)' },
-      '⚠ 当前项目工作空间（' + maskWsId(errorInfo && errorInfo.workspaceId) + '）尚无起草 Agent。'));
+      uiText("⚠ 当前项目工作空间（{0}）尚无起草 Agent。", maskWsId(errorInfo && errorInfo.workspaceId))));
     if (Auth.isAdmin()) {
       // 创建进行中时保留按钮加载态与进度提示（重渲染只搬移持久元素，不重置状态）
       if (!provBusy) { provisionBtnIdle(); provHint.textContent = ''; }
       drafterGuide.append(h('div', { style: 'margin-top:6px' }, provisionBtn), provHint);
     } else {
       drafterGuide.append(h('div', { style: 'margin-top:6px' },
-        '请联系管理员在创建需求弹窗一键创建起草 Agent。'));
+        uiText('请联系管理员在创建需求弹窗一键创建起草 Agent。')));
     }
   }
   /** 一键创建失败（error 终态 / 404 / 预检 4xx / 网络错误 / 轮询超限）：toast + 引导块保留可重试 */
@@ -1148,8 +1144,8 @@ function reqDraftAssistant(opts) {
     stopProvPoll();
     provBusy = false;
     provisionBtnIdle();
-    provHint.textContent = '创建未完成，可重试（将收编既有实例，不会重复创建）；已填内容已保留。';
-    toast('一键创建失败：' + detail, 'red');
+    provHint.textContent = uiText('创建未完成，可重试（将收编既有实例，不会重复创建）；已填内容已保留。');
+    toast(uiText("一键创建失败：{0}", detail), 'red');
   }
   /** 一键创建成功（含 adopted 收编）：full/lite 区分告知 + notices 降级提示 + 用保留的想法/图片自动重试一次 AI 帮写 */
   function provisionDone(rec) {
@@ -1165,17 +1161,17 @@ function reqDraftAssistant(opts) {
     const notices = Array.isArray(rec.notices) ? rec.notices.filter(n => typeof n === 'string' && n.trim()) : [];
     if (lite) {
       // 降级不得静默：toast + 引导块保留能力差异文案与逐条降级原因（自动重试期间持续可见）
-      const capText = '已创建基础起草 Agent（无代码调查能力）：草稿将基于想法文本生成，不包含代码现状核实（文件:行号）。';
+      const capText = uiText('已创建基础起草 Agent（无代码调查能力）：草稿将基于想法文本生成，不包含代码现状核实（文件:行号）。');
       toast(capText, 'amber');
       const reasons = (rec.degradedReasons || []).map(r => '· ' + (r.detail || DEGRADE_TEXT[r.code] || r.code));
       drafterGuide.innerHTML = '';
       drafterGuide.style.display = '';
       drafterGuide.append(
         h('div', { style: 'color:var(--amber)' }, '⚠ ' + capText),
-        reasons.length ? h('div', { style: 'margin-top:4px;white-space:pre-line' }, '降级原因：\n' + reasons.join('\n')) : null,
-        h('div', { style: 'margin-top:4px' }, hasIdea ? '正在自动重试 AI 帮写…' : '请填写想法或添加图片后点「AI 帮写」重试。'));
+        reasons.length ? h('div', { style: 'margin-top:4px;white-space:pre-line' }, uiText("降级原因：\n{0}", reasons.join('\n'))) : null,
+        h('div', { style: 'margin-top:4px' }, hasIdea ? uiText('正在自动重试 AI 帮写…') : uiText('请填写想法或添加图片后点「AI 帮写」重试。')));
     } else {
-      toast('已创建完整起草 Agent（含代码调查能力）', 'green');
+      toast(uiText('已创建完整起草 Agent（含代码调查能力）'), 'green');
       drafterGuide.style.display = 'none';
     }
     // REQ-2026-1560：notices 非空 → amber toast 提示首条 + 引导块逐条展示（与 lite 降级块可共存：追加其后；
@@ -1190,13 +1186,13 @@ function reqDraftAssistant(opts) {
     // 设计定稿：创建闭环后自动重试一次，无需用户手工再点；自动重试失败仍走既有 draftFail（保留字段可重试）；
     // 想法与图片在等待期间均被清空时提示手工重试（REQ-2026-1030：仅图保留也可自动重试）
     if (hasIdea) startDraft();
-    else toast('想法与图片均为空，请填写想法或添加图片后点「AI 帮写」重试', 'amber');
+    else toast(uiText('想法与图片均为空，请填写想法或添加图片后点「AI 帮写」重试'), 'amber');
   }
   /** 轮询创建进度：success 区分告知+自动重试 / error 与 404 失败提示 / running 显示已等待时长与当前步骤 */
   async function pollProvision(seq, provisionId) {
     if (!provAlive(seq)) { stopProvPoll(); return; }
     if (Date.now() - provStartedAt > PROVISION_POLL_LIMIT_MS) {
-      provisionFail('轮询超过 16 分钟仍未完成，请稍后重试（系统将收编既有实例，不会重复创建）');
+      provisionFail(uiText('轮询超过 16 分钟仍未完成，请稍后重试（系统将收编既有实例，不会重复创建）'));
       return;
     }
     let rec;
@@ -1208,26 +1204,25 @@ function reqDraftAssistant(opts) {
       return;
     }
     if (!provAlive(seq)) return;
-    if (!rec) { provisionFail('创建状态响应异常，请重试'); return; }
+    if (!rec) { provisionFail(uiText('创建状态响应异常，请重试')); return; }
     if (rec.status === 'success') { provisionDone(rec); return; }
-    if (rec.status === 'error') { provisionFail((rec.error && rec.error.detail) || '创建失败，请重试'); return; }
+    if (rec.status === 'error') { provisionFail((rec.error && rec.error.detail) || uiText('创建失败，请重试')); return; }
     // running：已等待时长 + 当前步骤（steps 中 running 项的 label）
     const step = (rec.steps || []).find(s => s.status === 'running');
-    provHint.textContent = '创建中…已等待 ' + Math.round((Date.now() - provStartedAt) / 1000) + ' 秒'
-      + (step ? ' · 当前步骤：' + step.label : '');
+    provHint.textContent = uiText("创建中…已等待 {0} 秒{1}", Math.round((Date.now() - provStartedAt) / 1000), (step ? uiText(" · 当前步骤：{0}", step.label) : ''));
     provPollTimer = setTimeout(() => pollProvision(seq, provisionId), PROVISION_POLL_MS);
   }
   /** 点「一键创建起草 Agent」：确认框列资源清单 → POST（202+provisionId）→ 每 3s 轮询 */
   async function startProvision() {
     if (provBusy) return;
-    if (!cur) { toast('请先创建项目', 'red'); return; }
+    if (!cur) { toast(uiText('请先创建项目'), 'red'); return; }
     const seq = ++provSeq;
     provBusy = true;
     provStartedAt = Date.now();
     provisionBtn.disabled = true;
     provisionBtn.innerHTML = '';
-    provisionBtn.append(spinner(), ' 创建中…');
-    provHint.textContent = '正在提交创建请求…';
+    provisionBtn.append(spinner(), uiText(' 创建中…'));
+    provHint.textContent = uiText('正在提交创建请求…');
     let r;
     try {
       r = await API.provisionDrafter(cur.id);
@@ -1237,7 +1232,7 @@ function reqDraftAssistant(opts) {
       return;
     }
     if (!provAlive(seq)) return; // 弹窗已关闭：创建后台继续跑完，前端不再轮询
-    if (r.reused) provHint.textContent = '已有创建进行中，继续跟踪进度…';
+    if (r.reused) provHint.textContent = uiText('已有创建进行中，继续跟踪进度…');
     provPollTimer = setTimeout(() => pollProvision(seq, r.provisionId), PROVISION_POLL_MS);
   }
   /** 一键创建确认框（设计 §8.3 定稿文案）：列出将创建/复用的资源清单 + 预告自动降级。
@@ -1245,16 +1240,16 @@ function reqDraftAssistant(opts) {
       （违反字段保留契约）；沿用 openMcpSetupModal 先例以 modal() 建堆叠确认框，仅关闭自身 */
   function openProvisionConfirm() {
     const mm = modal({
-      title: '一键创建起草 Agent', width: 520,
+      title: uiText('一键创建起草 Agent'), width: 520,
       body: h('div', { style: 'font-size:13px;color:var(--ink2);line-height:1.8' },
-        h('div', null, '将在当前项目工作空间创建起草 Agent「hd-drafter」（qwenpaw / STANDARD / API_KEY 端点）。'),
-        h('div', null, '按需创建或复用：代码调查所需的仓库和环境检查 MCP 服务、GIT_PAT 凭证（复用平台已存云效凭证，不新增明文）。'),
-        h('div', { style: 'color:var(--amber)' }, '前置不齐时将自动降级为基础版（无代码调查能力），结果会明确告知。'),
-        h('div', null, '部署约需数分钟。确认创建？')),
+        h('div', null, uiText('将在当前项目工作空间创建起草 Agent「hd-drafter」（qwenpaw / STANDARD / API_KEY 端点）。')),
+        h('div', null, uiText('按需创建或复用：代码调查所需的仓库和环境检查 MCP 服务、GIT_PAT 凭证（复用平台已存云效凭证，不新增明文）。')),
+        h('div', { style: 'color:var(--amber)' }, uiText('前置不齐时将自动降级为基础版（无代码调查能力），结果会明确告知。')),
+        h('div', null, uiText('部署约需数分钟。确认创建？'))),
       footer: [
-        h('button', { class: 'btn', onclick: () => mm.close() }, '取消'),
+        h('button', { class: 'btn', onclick: () => mm.close() }, uiText('取消')),
         h('button', { class: 'btn primary', onclick: () => { mm.close(); startProvision(); } },
-          icon('rocket', 14), '确认创建'),
+          icon('rocket', 14), uiText('确认创建')),
       ],
     });
   }
@@ -1264,8 +1259,8 @@ function reqDraftAssistant(opts) {
     // label 的隐式控件会落到首个可标记后代（draftBtn），点击想法框/空白处将被浏览器合成为
     // 「AI 帮写」点击而误触发起草（冒烟实测缺陷）；改用 div.f[role=group] + aria-label 保持分组语义，
     // 想法框自身已有 aria-label 可访问名
-    h('div', { class: 'f', role: 'group', 'aria-label': 'AI 帮写' },
-      h('span', { class: 'fl' }, 'AI 帮写'),
+    h('div', { class: 'f', role: 'group', 'aria-label': uiText('AI 帮写') },
+      h('span', { class: 'fl' }, uiText('AI 帮写')),
       // 想法富文本框（多行文字+内联图片混排）替代单行 input；按钮顶对齐适配多行形态
       // REQ-2026-1605（§6.5）：「取消起草」按钮位于 AI 帮写按钮旁（running 期间显示，终态隐藏）
       h('div', { style: 'display:flex;gap:8px;align-items:flex-start' },

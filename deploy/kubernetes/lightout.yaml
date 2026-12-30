@@ -81,7 +81,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: init
-          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.2
           command:
             - node
             - -e
@@ -181,7 +181,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.2
           ports:
             - containerPort: 8080
           env:
@@ -285,7 +285,7 @@ spec:
             optional: true
       initContainers:
         - name: wait-db
-          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.2
           command:
             - node
             - -e

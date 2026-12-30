@@ -49,8 +49,8 @@ function rvSecTitle(text, ic) {
 /** 段全文提示：瀑布流窄段 title 兜底（「等待段 第k轮 · 起 → 止 · 时长」） */
 function rvSegText(kindLabel, round, seg) {
   const start = seg.start ? fmtReqTime(seg.start) : '—';
-  const end = seg.end ? fmtReqTime(seg.end) : '未闭合';
-  return kindLabel + ' 第' + round + '轮 · ' + start + ' → ' + end + ' · ' + rvFmtDur(seg.durationMs);
+  const end = seg.end ? fmtReqTime(seg.end) : uiText('未闭合');
+  return uiText("{0} 第{1}轮 · {2} → {3} · {4}", kindLabel, round, start, end, rvFmtDur(seg.durationMs));
 }
 
 /** ① 元信息卡（设计 §5.3）：3 列 × 2 行，任务号/开始/结束/总耗时/节点完成数 n/m/阻塞次数 */
@@ -70,18 +70,18 @@ function rvMetaCard(meta) {
   const nDone = meta.nodeCompleted != null ? meta.nodeCompleted : '—';
   const nTotal = meta.nodeTotal != null ? meta.nodeTotal : '—';
   return h('div', { class: 'rv-meta' },
-    item('任务号', idNode),
-    item('开始时间', h('span', { class: 'mono' }, fmtReqTime(meta.startedAt))),
-    item('结束时间', h('span', { class: 'mono' }, fmtReqTime(meta.endedAt))),
-    item('总耗时', h('span', { class: 'mono' }, rvFmtDur(meta.durationMs))),
-    item('节点完成数', h('span', { class: 'mono' }, nDone + '/' + nTotal)),
-    item('阻塞次数', h('span', { class: 'mono' }, String(blocked)), blocked > 0 ? 'warn' : ''));
+    item(uiText('任务号'), idNode),
+    item(uiText('开始时间'), h('span', { class: 'mono' }, fmtReqTime(meta.startedAt))),
+    item(uiText('结束时间'), h('span', { class: 'mono' }, fmtReqTime(meta.endedAt))),
+    item(uiText('总耗时'), h('span', { class: 'mono' }, rvFmtDur(meta.durationMs))),
+    item(uiText('节点完成数'), h('span', { class: 'mono' }, nDone + '/' + nTotal)),
+    item(uiText('阻塞次数'), h('span', { class: 'mono' }, String(blocked)), blocked > 0 ? 'warn' : ''));
 }
 
 /** 收集节点全部已闭合段（附轮次/类别）；未闭合段（end=null）不参与瀑布流定位（设计 §5.3） */
 function rvClosedSegs(node) {
   const out = [];
-  const kinds = [['wait', 'wait', '等待段'], ['execute', 'exec', '执行段'], ['accept', 'accept', '验收段']];
+  const kinds = [['wait', 'wait', uiText('等待段')], ['execute', 'exec', uiText('执行段')], ['accept', 'accept', uiText('验收段')]];
   (Array.isArray(node.rounds) ? node.rounds : []).forEach(r => {
     kinds.forEach(([key, cls, label]) => {
       const seg = r[key];
@@ -105,9 +105,9 @@ function rvWaterfall(tl) {
   const t1 = Date.parse(meta.endedAt);
   const globalOk = !isNaN(t0) && !isNaN(t1) && typeof meta.durationMs === 'number' && meta.durationMs > 0;
   const legend = h('div', { class: 'rv-legend' },
-    h('span', { class: 'rv-legend-item' }, h('span', { class: 'rv-swatch wait' }), '等待'),
-    h('span', { class: 'rv-legend-item' }, h('span', { class: 'rv-swatch exec' }), '执行'),
-    h('span', { class: 'rv-legend-item' }, h('span', { class: 'rv-swatch accept' }), '验收'));
+    h('span', { class: 'rv-legend-item' }, h('span', { class: 'rv-swatch wait' }), uiText('等待')),
+    h('span', { class: 'rv-legend-item' }, h('span', { class: 'rv-swatch exec' }), uiText('执行')),
+    h('span', { class: 'rv-legend-item' }, h('span', { class: 'rv-swatch accept' }), uiText('验收')));
   const rows = nodes.map(n => {
     const segs = rvClosedSegs(n);
     let w0 = t0;
@@ -120,7 +120,7 @@ function rvWaterfall(tl) {
     }
     const track = h('div', { class: 'rv-track' });
     if (!wspan) {
-      track.append(h('span', { class: 'rv-track-empty' }, '无时间数据'));
+      track.append(h('span', { class: 'rv-track-empty' }, uiText('无时间数据')));
     } else {
       segs.forEach(s => {
         let left = ((s.startMs - w0) / wspan) * 100;
@@ -139,28 +139,28 @@ function rvWaterfall(tl) {
     }
     return h('div', { class: 'rv-wf-row' },
       h('div', { class: 'rv-wf-label' },
-        h('div', { class: 'rv-wf-name', title: n.title || '' }, n.title || '（未命名）'),
+        h('div', { class: 'rv-wf-name', title: n.title || '' }, n.title || uiText('（未命名）')),
         h('div', { class: 'rv-wf-badges' },
           n.role ? badge(n.role, 'gray') : null,
-          badge(n.status || '未知', rvStatusTone(n.status))),
+          badge(n.status || uiText('未知'), rvStatusTone(n.status))),
         h('div', { class: 'rv-wf-id' }, n.shortId || '')),
       track);
   });
   const wrap = h('div', null, legend,
     rows.length ? h('div', { class: 'rv-wf' }, rows)
-      : h('div', { class: 'dim', style: 'font-size:12.5px' }, '无节点数据'));
+      : h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无节点数据')));
   if (tl.degraded) {
     wrap.append(h('div', { class: 'rv-degraded', title: (Array.isArray(tl.notes) ? tl.notes : []).join('\n') },
-      '部分时间数据由任务时间戳推导（事件证据缺失），详见节点明细'));
+      uiText('部分时间数据由任务时间戳推导（事件证据缺失），详见节点明细')));
   }
   return wrap;
 }
 
 /** REQ-2026-1686 证据列数值展示（契约 §6.2）：null/非有限数 → 「未知」（绝不记 0）；真实 0 → 「0」。
     与执行时长列 rvFmtDur 的「—」口径区分：证据未知用中文「未知」（占位符契约锁定） */
-function rvEvNum(v) { return (typeof v === 'number' && Number.isFinite(v)) ? String(v) : '未知'; }
+function rvEvNum(v) { return (typeof v === 'number' && Number.isFinite(v)) ? String(v) : uiText('未知'); }
 function rvEvDur(v) {
-  if (typeof v !== 'number' || !Number.isFinite(v)) return '未知';
+  if (typeof v !== 'number' || !Number.isFinite(v)) return uiText('未知');
   if (v >= 0 && v < 1000) return Math.round(v) + 'ms'; // 亚秒级保留 ms 精度，避免抹成 0s 误读为零
   return rvFmtDur(v);
 }
@@ -172,7 +172,7 @@ function rvEvDur(v) {
     缺省（undefined）时五列布局/文案/占比条逐字节不变（AC5）。无匹配证据行的成员三列显「未知」 */
 function rvWorkers(tl, evidenceRows) {
   const workers = Array.isArray(tl.workers) ? tl.workers : [];
-  if (!workers.length) return h('div', { class: 'dim', style: 'font-size:12.5px' }, '无 worker 数据');
+  if (!workers.length) return h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无 worker 数据'));
   const withEv = Array.isArray(evidenceRows);
   const evByUser = new Map();
   const evByRole = new Map();
@@ -188,7 +188,7 @@ function rvWorkers(tl, evidenceRows) {
     h('col', { style: 'width:17%' }), h('col', { style: 'width:23%' }),
     h('col', { style: 'width:18%' }),
   ];
-  const heads = ['角色', '节点', '执行时长', '占比', '最长单节点'];
+  const heads = [uiText('角色'), uiText('节点'), uiText('执行时长'), uiText('占比'), uiText('最长单节点')];
   if (withEv) {
     // 八列宽度：五列基础等比压缩，证据三列合计 26%，总和仍 100%
     cols.splice(0, cols.length,
@@ -197,7 +197,7 @@ function rvWorkers(tl, evidenceRows) {
       h('col', { style: 'width:13%' }),
       h('col', { style: 'width:9%' }), h('col', { style: 'width:9%' }),
       h('col', { style: 'width:8%' }));
-    heads.push('调用次数', '调用耗时', '失败数');
+    heads.push(uiText('调用次数'), uiText('调用耗时'), uiText('失败数'));
   }
   return h('table', { class: 'rv-workers' },
     h('colgroup', null, cols),
@@ -206,8 +206,8 @@ function rvWorkers(tl, evidenceRows) {
       const zero = !(w.nodeCount > 0);
       const pct = typeof w.sharePct === 'number' ? Math.max(0, Math.min(100, w.sharePct)) : 0;
       const tr = h('tr', { class: zero ? 'zero' : '' },
-        h('td', { title: w.role || '' }, w.role || '其它'),
-        h('td', null, (w.nodeCount || 0) + ' 个节点'),
+        h('td', { title: w.role || '' }, w.role || uiText('其它')),
+        h('td', null, uiText("{0} 个节点", (w.nodeCount || 0))),
         h('td', { class: 'mono' }, rvFmtDur(w.executeMs || 0)),
         h('td', null, h('div', { class: 'rv-share' },
           h('span', { class: 'rv-share-num' }, rvPct(w.sharePct)),
@@ -229,20 +229,20 @@ function rvWorkers(tl, evidenceRows) {
     end=null → 未闭合；basis=none → 无事件证据；basis=subtask → 行尾（推导）+ title 兜底说明 */
 function rvRoundLine(kindLabel, round, seg) {
   if (!seg || seg.basis === 'none' || (!seg.start && !seg.end)) {
-    return h('div', { class: 'rv-round-line none' }, kindLabel + ' 第' + round + '轮 · 无事件证据');
+    return h('div', { class: 'rv-round-line none' }, uiText("{0} 第{1}轮 · 无事件证据", kindLabel, round));
   }
   const start = seg.start ? fmtReqTime(seg.start) : '—';
-  const end = seg.end ? fmtReqTime(seg.end) : '未闭合';
+  const end = seg.end ? fmtReqTime(seg.end) : uiText('未闭合');
   const inferred = seg.basis === 'subtask';
   return h('div', {
     class: 'rv-round-line',
-    title: inferred ? '该段事件证据缺失，端点由任务时间戳推导（执行段含验收时间）' : null,
+    title: inferred ? uiText('该段事件证据缺失，端点由任务时间戳推导（执行段含验收时间）') : null,
   },
-    h('span', null, kindLabel + ' 第' + round + '轮 · '),
+    h('span', null, uiText("{0} 第{1}轮 · ", kindLabel, round)),
     h('span', { class: 'mono' }, start + ' → ' + end),
     h('span', null, ' · '),
     h('span', { class: 'mono' }, rvFmtDur(seg.durationMs)),
-    inferred ? h('span', { class: 'infer' }, '（推导）') : null);
+    inferred ? h('span', { class: 'infer' }, uiText('（推导）')) : null);
 }
 
 /** ④ 节点明细卡片（设计 §5.3）：头部名称 + 完整 ID（copyChip）；
@@ -253,13 +253,13 @@ function rvNodeCard(n) {
   idChip.style.color = 'var(--ink3)';
   if (idChip.firstChild && idChip.firstChild.style) idChip.firstChild.style.maxWidth = 'none'; // 完整 ID 展示
   const parts = [
-    badge(n.status || '未知', rvStatusTone(n.status)),
+    badge(n.status || uiText('未知'), rvStatusTone(n.status)),
     n.role ? badge(n.role, 'gray') : null,
-    h('span', null, '创建 ' + fmtReqTime(n.createdAt)),
-    h('span', null, '更新 ' + fmtReqTime(n.updatedAt)),
-    h('span', null, '事件 ' + (n.eventCount || 0) + ' 条'),
+    h('span', null, uiText("创建 {0}", fmtReqTime(n.createdAt))),
+    h('span', null, uiText("更新 {0}", fmtReqTime(n.updatedAt))),
+    h('span', null, uiText("事件 {0} 条", (n.eventCount || 0))),
   ];
-  if (n.blockedCount > 0) parts.push(h('span', { class: 'warn' }, '阻塞 ' + n.blockedCount + ' 次'));
+  if (n.blockedCount > 0) parts.push(h('span', { class: 'warn' }, uiText("阻塞 {0} 次", n.blockedCount)));
   const metaRow = h('div', { class: 'rv-node-meta' });
   parts.forEach(p => {
     if (!p) return;
@@ -269,12 +269,12 @@ function rvNodeCard(n) {
   });
   const rounds = (Array.isArray(n.rounds) ? n.rounds : []).map(r =>
     h('div', { class: 'rv-round' },
-      rvRoundLine('等待段', r.round, r.wait),
-      rvRoundLine('执行段', r.round, r.execute),
-      rvRoundLine('验收段', r.round, r.accept)));
+      rvRoundLine(uiText('等待段'), r.round, r.wait),
+      rvRoundLine(uiText('执行段'), r.round, r.execute),
+      rvRoundLine(uiText('验收段'), r.round, r.accept)));
   return h('div', { class: 'rv-node' },
     h('div', { class: 'rv-node-h' },
-      h('span', { class: 'rv-node-name' }, n.title || '（未命名）'),
+      h('span', { class: 'rv-node-name' }, n.title || uiText('（未命名）')),
       idChip),
     metaRow,
     rounds.length ? h('div', { class: 'rv-rounds' }, rounds) : null);
@@ -288,10 +288,10 @@ function rvNodeCard(n) {
 function renderReviewTimeline(tl, evidenceRows) {
   const nodes = Array.isArray(tl.nodes) ? tl.nodes : [];
   return h('div', { class: 'rv-report' },
-    h('section', null, rvSecTitle('任务概况'), rvMetaCard(tl.meta || {})),
-    h('section', null, rvSecTitle('时间瀑布流', 'hd-waterfall'), rvWaterfall(tl)),
-    h('section', null, rvSecTitle('Worker 汇总'), rvWorkers(tl, evidenceRows)),
-    h('section', null, rvSecTitle('节点明细'),
+    h('section', null, rvSecTitle(uiText('任务概况')), rvMetaCard(tl.meta || {})),
+    h('section', null, rvSecTitle(uiText('时间瀑布流'), 'hd-waterfall'), rvWaterfall(tl)),
+    h('section', null, rvSecTitle(uiText('Worker 汇总')), rvWorkers(tl, evidenceRows)),
+    h('section', null, rvSecTitle(uiText('节点明细')),
       nodes.length ? h('div', null, nodes.map(rvNodeCard))
-        : h('div', { class: 'dim', style: 'font-size:12.5px' }, '无节点数据')));
+        : h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无节点数据'))));
 }

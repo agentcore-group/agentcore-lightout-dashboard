@@ -10,25 +10,22 @@ async function transitionReq(req, to, label) {
   if (!req.localId) return;
   try {
     await API.transitionRequirement(req.localId, to);
-    toast('需求已流转为「' + label + '」', 'green');
+    toast(uiText("需求已流转为「{0}」", label), 'green');
     render();
-  } catch (e) { toast('流转失败：' + e.message, 'red'); }
+  } catch (e) { toast(uiText("流转失败：{0}", e.message), 'red'); }
 }
 
 /** 删除需求：确认后调用后端删除（任务记录保留，时间线级联删除）；afterDelete 缺省回落需求列表 */
 function deleteReq(req, afterDelete) {
   confirmDlg({
-    title: '删除需求', danger: true, okText: '确认删除',
-    text: '将删除需求「' + req.id + '」及其操作记录（Agent 任务历史保留）。'
-      + (req.source !== 'local' && req.externalId ? '该需求来自外部需求平台，删除后加入本产线排除清单，后续重复推送不再入库；不影响源系统。' : '')
-      + ((req.forwards || []).length ? '该需求已转发到外部需求平台，删除本地需求不会影响外部平台中已创建的工作项。' : '')
-      + ' 此操作不可恢复。',
+    title: uiText('删除需求'), danger: true, okText: uiText('确认删除'),
+    text: uiText("将删除需求「{0}」及其操作记录（Agent 任务历史保留）。{1}{2} 此操作不可恢复。", req.id, (req.source !== 'local' && req.externalId ? uiText('该需求来自外部需求平台，删除后加入本产线排除清单，后续重复推送不再入库；不影响源系统。') : ''), ((req.forwards || []).length ? uiText('该需求已转发到外部需求平台，删除本地需求不会影响外部平台中已创建的工作项。') : '')),
     onOk: async () => {
       try {
         await API.deleteRequirement(req.localId);
-        toast('需求 ' + req.id + ' 已删除', 'green');
+        toast(uiText("需求 {0} 已删除", req.id), 'green');
         if (afterDelete) afterDelete(); else navigate(reqListPath(req));
-      } catch (e) { toast('删除失败：' + e.message, 'red'); }
+      } catch (e) { toast(uiText("删除失败：{0}", e.message), 'red'); }
     },
   });
 }
@@ -36,14 +33,14 @@ function deleteReq(req, afterDelete) {
 /** 未配置 Agent 团队的提示弹框 */
 function noAgentTeamDialog(projectId) {
   modal({
-    title: '请先配置 Agent 团队', width: 440,
+    title: uiText('请先配置 Agent 团队'), width: 440,
     body: h('div', { style: 'font-size:13.5px;color:var(--ink2);line-height:1.7' },
-      '当前产线尚未导入 Agent 团队，无法发送需求。请先在「Agent 团队」中导入团队并完成账号验证。'),
+      uiText('当前产线尚未导入 Agent 团队，无法发送需求。请先在「Agent 团队」中导入团队并完成账号验证。')),
     footer: [
-      h('button', { class: 'btn', onclick: () => closeAllModals() }, '取消'),
+      h('button', { class: 'btn', onclick: () => closeAllModals() }, uiText('取消')),
       projectId
         ? h('button', { class: 'btn primary', onclick: () => { closeAllModals(); navigate('/projects/' + projectId + '/agentcore'); } },
-          icon('core', 14), '去配置')
+          icon('core', 14), uiText('去配置'))
         : null,
     ].filter(Boolean),
   });
@@ -52,16 +49,16 @@ function noAgentTeamDialog(projectId) {
 /** 发送当前需求：进入项目需求队列并做依赖分析；无未完成的前序依赖（或依赖已满足）时立即发送给团队 TL */
 async function sendReqToAgent(req, btn) {
   const projectId = req.projectId || (currentProject() || {}).id;
-  if (!projectId) { toast('请先选择产线', 'amber'); return; }
-  if (!req.localId) { toast('该需求尚未入库，无法发送', 'amber'); return; }
+  if (!projectId) { toast(uiText('请先选择产线'), 'amber'); return; }
+  if (!req.localId) { toast(uiText('该需求尚未入库，无法发送'), 'amber'); return; }
   const restore = () => {
     btn.disabled = false;
     btn.innerHTML = '';
-    btn.append(icon('hd-dispatch', 16), '发送需求队列');
+    btn.append(icon('hd-dispatch', 16), uiText('发送需求队列'));
   };
   btn.disabled = true;
   btn.innerHTML = '';
-  btn.append(spinner(), ' 入队中…');
+  btn.append(spinner(), uiText(' 入队中…'));
   try {
     const tr = await API.listProjectAgentTeams(projectId);
     if (!(tr.teams || []).length) { restore(); noAgentTeamDialog(projectId); return; }
@@ -70,46 +67,46 @@ async function sendReqToAgent(req, btn) {
     const waiting = (entry.deps || []).filter(d => d.state === 'pending' && !d.satisfied);
     // REQ-2026-1589（设计 §3.2）：status-first 分流（sent > failed > 排队）；位次子句仅 pending 且
     // pendingRank 有效时渲染，缺失整句省略（不再回落 '?'）；位次口径不含已完成历史（REQ-2026-1444）
-    const rankClause = (entry.status === 'pending' && entry.pendingRank) ? '（第 ' + entry.pendingRank + ' 位）' : '';
+    const rankClause = (entry.status === 'pending' && entry.pendingRank) ? uiText("（第 {0} 位）", entry.pendingRank) : '';
     if (entry.status === 'sent' || r.forwarded) {
       // 派发窗口（sent 但任务号未回写）省略任务号子句，不得出现 taskId=undefined
-      toast(r.taskId ? '已加入队列并已发送至团队 TL（taskId=' + r.taskId + '）' : '已加入队列并已发送至团队 TL', 'green');
+      toast(r.taskId ? uiText("已加入队列并已发送至团队 TL（taskId={0}）", r.taskId) : uiText('已加入队列并已发送至团队 TL'), 'green');
     } else if (entry.status === 'failed' || r.error) {
-      const err = entry.error || r.error || '未知错误';
-      toast('已加入队列，但发送失败：' + err, 'red');
+      const err = entry.error || r.error || uiText('未知错误');
+      toast(uiText("已加入队列，但发送失败：{0}", err), 'red');
       queueErrorDialog(projectId, err);
     } else if (entry.depStatus === 'analyzing') {
       // 首次建索引等耗时场景：分析在后台继续，结果见「需求队列」弹框
-      toast('已加入需求队列' + rankClause + '，正在分析对前序需求的依赖…', 'green');
+      toast(uiText("已加入需求队列{0}，正在分析对前序需求的依赖…", rankClause), 'green');
     } else if (waiting.length) {
-      toast('已加入需求队列' + rankClause + '：等待 ' + waiting.length + ' 个前序需求完成后自动派发', 'amber');
+      toast(uiText("已加入需求队列{0}：等待 {1} 个前序需求完成后自动派发", rankClause, waiting.length), 'amber');
     } else {
-      toast('已加入需求队列' + rankClause + '，满足派发条件后自动发送给团队', 'green');
+      toast(uiText("已加入需求队列{0}，满足派发条件后自动发送给团队", rankClause), 'green');
     }
     render();
   } catch (e) {
     restore();
     if (/请先配置 Agent 团队/.test(e.message)) { noAgentTeamDialog(projectId); return; }
     if (/已在需求队列/.test(e.message)) { toast(e.message, 'amber'); return; }
-    toast('入队失败：' + e.message, 'red');
+    toast(uiText("入队失败：{0}", e.message), 'red');
   }
 }
 
 /** 条目发送失败：弹窗给出原因并提供查看队列入口 */
 function queueErrorDialog(projectId, error) {
   modal({
-    title: '需求已入队，但发送失败', width: 480,
+    title: uiText('需求已入队，但发送失败'), width: 480,
     body: [
       h('div', { class: 'hint', style: 'line-height:1.7;font-size:13px' },
-        '该需求已加入队列，但发送给 Agent 团队失败，条目已标记为失败（不影响其它已满足条件的条目）。原因：'),
-      h('div', { class: 'log sm', style: 'margin-top:8px;white-space:pre-wrap' }, error || '未知错误'),
+        uiText('该需求已加入队列，但发送给 Agent 团队失败，条目已标记为失败（不影响其它已满足条件的条目）。原因：')),
+      h('div', { class: 'log sm', style: 'margin-top:8px;white-space:pre-wrap' }, error || uiText('未知错误')),
       h('div', { class: 'dim', style: 'margin-top:12px;font-size:12.5px' },
-        '请点「查看实时需求队列」按钮查看队列详情、跳转 AgentCore 控制台或移除/重试后，队列将自动推进。'),
+        uiText('请点「查看实时需求队列」按钮查看队列详情、跳转 AgentCore 控制台或移除/重试后，队列将自动推进。')),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => closeAllModals() }, '关闭'),
+      h('button', { class: 'btn', onclick: () => closeAllModals() }, uiText('关闭')),
       h('button', { class: 'btn primary', onclick: () => { closeAllModals(); openQueueModal(); } },
-        icon('hd-queue', 16), '查看实时需求队列'),
+        icon('hd-queue', 16), uiText('查看实时需求队列')),
     ],
   });
 }
@@ -119,13 +116,13 @@ function queueErrorDialog(projectId, error) {
     auto 不传目标键（后端 resolveAgent 权威解析）；团队模式不传 timeoutMs（现状保留）。
     release/baseline-trim：流程执行选项随流程编排基线裁剪删除。 */
 function dispatchSelectionBody(sel, inst, timeoutMs) {
-  if (!sel || typeof sel !== 'object') throw new Error('请选择下发目标');
+  if (!sel || typeof sel !== 'object') throw new Error(uiText('请选择下发目标'));
   const body = { instance: inst };
   if (sel.kind === 'team') {
-    if (!sel.teamId) throw new Error('请选择团队');
+    if (!sel.teamId) throw new Error(uiText('请选择团队'));
     body.teamId = sel.teamId;
   } else if (sel.kind === 'agent') {
-    if (!sel.agentId) throw new Error('请选择智能体');
+    if (!sel.agentId) throw new Error(uiText('请选择智能体'));
     body.agentId = sel.agentId;
     body.timeoutMs = timeoutMs;
   }
@@ -142,12 +139,12 @@ function openDispatchReq(req) {
   const cur = currentProject();
   const projectId = req.projectId || (cur || {}).id;
   const inst = (cur && cur.sources && cur.sources.agent && cur.sources.agent.provider) || 'agentcore';
-  const hintEl = h('span', { class: 'hint' }, '正在加载项目已导入团队成员…');
+  const hintEl = h('span', { class: 'hint' }, uiText('正在加载项目已导入团队成员…'));
   const timeoutSel = select({
     options: [
-      { value: '120000', label: '2 分钟' },
-      { value: '300000', label: '5 分钟' },
-      { value: '600000', label: '10 分钟' },
+      { value: '120000', label: uiText('2 分钟') },
+      { value: '300000', label: uiText('5 分钟') },
+      { value: '600000', label: uiText('10 分钟') },
     ], value: '600000',
   });
 
@@ -214,7 +211,7 @@ function openDispatchReq(req) {
     if (!importedTeams) { mcpHintEl.innerHTML = ''; return; }
     const seq = ++mcpSeq;
     mcpHintEl.innerHTML = '';
-    mcpHintEl.append(spinner(), ' 正在校验 Agent 的 Codeup 访问能力…');
+    mcpHintEl.append(spinner(), uiText(' 正在校验 Agent 的 Codeup 访问能力…'));
     try {
       const c = await API.checkAgentMcp(projectId, sel.kind === 'agent' ? sel.agentId : undefined);
       if (seq !== mcpSeq) return; // 已有更新的选择，丢弃过期结果
@@ -227,19 +224,19 @@ function openDispatchReq(req) {
           mcpHintEl.append(h('button', {
             class: 'btn sm', style: 'margin-left:8px;vertical-align:middle',
             onclick: () => openMcpSetupModal(c),
-          }, '一键配置'));
+          }, uiText('一键配置')));
         }
       }
     } catch (e) {
       if (seq !== mcpSeq) return;
       mcpHintEl.innerHTML = '';
-      mcpHintEl.append(h('span', null, 'Codeup 能力校验失败：' + e.message + '（不阻塞下发）'));
+      mcpHintEl.append(h('span', null, uiText("Codeup 能力校验失败：{0}（不阻塞下发）", e.message)));
     }
   }
   /* 模式相关控件：团队模式隐藏执行超时与 MCP 校验，展示入队语义说明；单兵模式维持现状 */
-  const timeoutField = field({ label: [icon('hd-schedule', 16), '执行超时'], control: timeoutSel, hint: '后台执行，HTTP 会立即返回；超时后任务标记失败' });
+  const timeoutField = field({ label: [icon('hd-schedule', 16), uiText('执行超时')], control: timeoutSel, hint: uiText('后台执行，HTTP 会立即返回；超时后任务标记失败') });
   const teamHintEl = h('div', { class: 'hint', style: 'display:none;margin-top:6px;line-height:1.9' });
-  const agentHintEl = h('div', { class: 'hint' }, '下发会自动把需求状态置为「研发中」，并把 Agent 回复与耗时写入操作记录。');
+  const agentHintEl = h('div', { class: 'hint' }, uiText('下发会自动把需求状态置为「研发中」，并把 Agent 回复与耗时写入操作记录。'));
 
   function applyDispatchMode() {
     const team = isTeamTarget();
@@ -253,10 +250,10 @@ function openDispatchReq(req) {
       const tName = (t && t.teamName) || '';
       teamHintEl.innerHTML = '';
       teamHintEl.append(
-        h('div', null, '将创建 Agent 团队任务' + (tName ? '（团队「' + tName + '」）' : '') + '，经需求队列按依赖关系派发：'),
-        h('div', null, '· 不依赖未完成的前序需求 → 立即转发（可与其它需求并行），需求置为「已发送」，详情页实时展示团队任务进度；'),
-        h('div', null, '· 依赖未完成的前序需求 → 先入队等待，所依赖的需求全部完成后自动转发（每 30s 推进队列）。'),
-        h('div', { class: 'dim' }, '团队任务无执行超时概念，Codeup MCP 前置校验不适用。'));
+        h('div', null, uiText("将创建 Agent 团队任务{0}，经需求队列按依赖关系派发：", (tName ? uiText("（团队「{0}」）", tName) : ''))),
+        h('div', null, uiText('· 不依赖未完成的前序需求 → 立即转发（可与其它需求并行），需求置为「已发送」，详情页实时展示团队任务进度；')),
+        h('div', null, uiText('· 依赖未完成的前序需求 → 先入队等待，所依赖的需求全部完成后自动转发（每 30s 推进队列）。')),
+        h('div', { class: 'dim' }, uiText('团队任务无执行超时概念，Codeup MCP 前置校验不适用。')));
     } else {
       refreshMcpCheck();
     }
@@ -265,34 +262,34 @@ function openDispatchReq(req) {
   /** 一键配置确认弹窗：明示凭证去向与重新部署影响，确认后才执行 */
   function openMcpSetupModal(check) {
     const mm = modal({
-      title: '一键配置 · 云效 MCP', width: 520,
+      title: uiText('一键配置 · 云效 MCP'), width: 520,
       body: [
         h('div', { style: 'font-size:13px;color:var(--ink2);line-height:1.8' },
-          h('div', null, '将执行以下动作：'),
+          h('div', null, uiText('将执行以下动作：')),
           h('ol', { style: 'margin:6px 0 0 18px;padding:0' },
             h('li', null, check.workspaceMcp
-              ? '复用工作空间云效 MCP 服务「' + check.workspaceMcp.name + '」（如 PAT 已变化会刷新其认证）'
-              : '在工作空间创建 MCP 服务「yunxiao-devops」（云效官方托管地址，仅暴露代码管理工具集）'),
-            h('li', null, '把当前全局云效 PAT 写入该 MCP 服务的认证配置（存于 AgentCore 平台侧，不进任务 prompt）'),
-            h('li', null, '将该 MCP 挂载到 Agent「' + check.agentName + '」并触发重新部署')),
+              ? uiText("复用工作空间云效 MCP 服务「{0}」（如 PAT 已变化会刷新其认证）", check.workspaceMcp.name)
+              : uiText('在工作空间创建 MCP 服务「yunxiao-devops」（云效官方托管地址，仅暴露代码管理工具集）')),
+            h('li', null, uiText('把当前全局云效 PAT 写入该 MCP 服务的认证配置（存于 AgentCore 平台侧，不进任务 prompt）')),
+            h('li', null, uiText("将该 MCP 挂载到 Agent「{0}」并触发重新部署", check.agentName))),
           h('div', { class: 'hint', style: 'margin-top:10px;color:var(--amber)' },
-            '⚠ 重新部署会中断该 Agent 正在执行的任务；全程可能耗时 1~3 分钟，期间请勿关闭页面。')),
+            uiText('⚠ 重新部署会中断该 Agent 正在执行的任务；全程可能耗时 1~3 分钟，期间请勿关闭页面。'))),
       ],
       footer: [
-        h('button', { class: 'btn', onclick: () => mm.close() }, '取消'),
+        h('button', { class: 'btn', onclick: () => mm.close() }, uiText('取消')),
         h('button', { class: 'btn primary', onclick: async ev => {
           const btn = ev.currentTarget;
-          btn.disabled = true; btn.innerHTML = ''; btn.append(spinner(), ' 配置中…');
+          btn.disabled = true; btn.innerHTML = ''; btn.append(spinner(), uiText(' 配置中…'));
           try {
             const r = await API.setupAgentMcp(projectId, check.agentId);
             mm.close();
-            toast('云效 MCP 配置完成：' + r.detail, 'green');
+            toast(uiText("云效 MCP 配置完成：{0}", r.detail), 'green');
             refreshMcpCheck();
           } catch (e) {
-            toast('配置失败：' + e.message, 'red');
-            btn.disabled = false; btn.innerHTML = ''; btn.append('确认配置');
+            toast(uiText("配置失败：{0}", e.message), 'red');
+            btn.disabled = false; btn.innerHTML = ''; btn.append(uiText('确认配置'));
           }
-        } }, '确认配置'),
+        } }, uiText('确认配置')),
       ],
     });
   }
@@ -302,7 +299,7 @@ function openDispatchReq(req) {
   const radioGroupName = 'dispatch-target-' + openDispatchReq._seq;
   const targetRows = []; // { el, radio }：选中态外观同步
   const targetPanel = h('div', {
-    class: 'pick-list', role: 'radiogroup', 'aria-label': '目标智能体',
+    class: 'pick-list', role: 'radiogroup', 'aria-label': uiText('目标智能体'),
     style: 'max-height:300px;gap:5px',
   });
   function syncTargetRows() {
@@ -332,7 +329,7 @@ function openDispatchReq(req) {
     return h('div', { style: 'font-size:11.5px;font-weight:600;color:var(--ink-3);margin:' + (first ? '2px' : '8px') + ' 0 0' }, text);
   }
   // 初始态（团队信息加载中）：仅一条自动选择行，与原下拉初始项语义一致
-  targetPanel.append(makeTargetRow({ kind: 'auto' }, ['自动选择'], true));
+  targetPanel.append(makeTargetRow({ kind: 'auto' }, [uiText('自动选择')], true));
 
   // 团队信息就绪后构建分组面板（REQ-2026-1495 空集降级逐字保留）：
   // 分区 A = 全部团队 TL 整组选择（团队执行，整体置顶于普通成员之前）；分区 B = 普通成员按团队分组（单兵可选，不重复 TL）
@@ -346,10 +343,10 @@ function openDispatchReq(req) {
       // 未导入团队/加载失败：空集降级，不列任何工作空间智能体；禁用下发并给「Agent 团队」导入引导
       const radio = h('input', { type: 'radio', name: radioGroupName, checked: '', disabled: '' });
       targetPanel.append(h('label', { class: 'pick-item', style: 'padding:4px 6px;opacity:.65;cursor:not-allowed' },
-        radio, teamLoadError ? '自动选择（团队加载失败）' : '自动选择（需先导入团队）'));
+        radio, teamLoadError ? uiText('自动选择（团队加载失败）') : uiText('自动选择（需先导入团队）')));
       hintEl.textContent = teamLoadError
-        ? '团队列表加载失败：' + teamLoadError.message + '。请刷新重试，或到「Agent 团队」检查。'
-        : '本产线尚未导入 Agent 团队，请先到「Agent 团队」导入团队后再下发。';
+        ? uiText("团队列表加载失败：{0}。请刷新重试，或到「Agent 团队」检查。", teamLoadError.message)
+        : uiText('本产线尚未导入 Agent 团队，请先到「Agent 团队」导入团队后再下发。');
       timeoutField.style.display = 'none';
       teamHintEl.style.display = 'none';
       agentHintEl.style.display = 'none';
@@ -361,21 +358,21 @@ function openDispatchReq(req) {
         if (footerEl) footerEl.append(h('button', {
           class: 'btn primary',
           onclick: () => { closeAllModals(); navigate('/projects/' + projectId + '/agentcore'); },
-        }, icon('core', 14), '去导入'));
+        }, icon('core', 14), uiText('去导入')));
       }
       return;
     }
     // 自动选择 label（设计 §3.4：项目绑定优先语义保留）
     const boundTeam = leaderTeamOf(boundAgentId);
-    const autoLabel = boundTeam ? '自动选择（项目绑定 TL · 团队执行）'
-      : boundAgentId ? '自动选择（项目绑定 · 单兵执行）'
-        : (teams[0] && teams[0].leader) ? '自动选择（默认团队 TL · 团队执行）'
-          : '自动选择（项目绑定 / 团队内唯一可调用）';
+    const autoLabel = boundTeam ? uiText('自动选择（项目绑定 TL · 团队执行）')
+      : boundAgentId ? uiText('自动选择（项目绑定 · 单兵执行）')
+        : (teams[0] && teams[0].leader) ? uiText('自动选择（默认团队 TL · 团队执行）')
+          : uiText('自动选择（项目绑定 / 团队内唯一可调用）');
     targetPanel.append(makeTargetRow({ kind: 'auto' }, [autoLabel], true));
     // 分区 A：组头整组选择 = 该团队 TL·团队执行（下发只传 teamId，后端取该团队 TL）；无 LEADER 的团队不渲染
     const leaderTeams = teams.filter(t => t.leader);
     if (leaderTeams.length) {
-      targetPanel.append(panelSectionHead('团队执行（整组选择）', true));
+      targetPanel.append(panelSectionHead(uiText('团队执行（整组选择）'), true));
       leaderTeams.forEach(t => {
         const row = makeTargetRow({ kind: 'team', teamId: t.teamId }, [
           h('span', { style: 'color:var(--ink);font-weight:550' }, t.teamName || t.teamId),
@@ -383,17 +380,16 @@ function openDispatchReq(req) {
           // REQ-2026-1563（D4）：ws 非空时第三节点行内脱敏标识（dim mono，与成员行 agentId 后缀同款），
           // 跨 ws 同名团队可区分；无 ws 回落现状纯团队名 + TL 名
           t.workspaceId ? h('span', { class: 'mono', style: 'color:var(--ink-3)' }, ' · ' + maskWsId(t.workspaceId)) : null,
-        ], false, badge('团队执行', 'purple'));
+        ], false, badge(uiText('团队执行'), 'purple'));
         // REQ-2026-1563（D4）：title 追加完整 ws（既有整组选择说明前缀逐字保留）
-        row.title = '整组选择：由该团队 TL ' + t.leader.agentId + ' 团队执行'
-          + (t.workspaceId ? ' · ' + t.workspaceId : '');
+        row.title = uiText("整组选择：由该团队 TL {0} 团队执行{1}", t.leader.agentId, (t.workspaceId ? ' · ' + t.workspaceId : ''));
         targetPanel.append(row);
       });
     }
     // 分区 B：普通成员按团队分组（团队按 id 序、组内按成员数组序），单兵可选；多团队同 agentId 各带所属团队上下文
     const workerTeams = teams.filter(t => t.workers.length);
     if (workerTeams.length) {
-      targetPanel.append(panelSectionHead('单兵执行（选择团队成员）', !leaderTeams.length));
+      targetPanel.append(panelSectionHead(uiText('单兵执行（选择团队成员）'), !leaderTeams.length));
       workerTeams.forEach(t => {
         // REQ-2026-1563（D4）：组头文本追加行内脱敏 ws 标识，title 挂「团队名 · 完整 ws」；无 ws 回落现状纯团队名
         targetPanel.append(h('div', {
@@ -410,7 +406,7 @@ function openDispatchReq(req) {
     }
     // 计数口径（设计 §3.6）：M = 各团队成员数之和（同 agentId 跨团队按条目分别计，与面板行数一致）
     const totalMembers = teams.reduce((n, t) => n + (t.leader ? 1 : 0) + t.workers.length, 0);
-    hintEl.textContent = '本产线已导入 ' + importedTeams + ' 个 Agent 团队，共 ' + totalMembers + ' 名成员智能体可选（含团队 TL）。';
+    hintEl.textContent = uiText("本产线已导入 {0} 个 Agent 团队，共 {1} 名成员智能体可选（含团队 TL）。", importedTeams, totalMembers);
     syncTargetRows();
     applyDispatchMode();
   });
@@ -419,7 +415,7 @@ function openDispatchReq(req) {
   const dispatchBtn = h('button', { class: 'btn primary', onclick: async ev => {
     const btn = ev.currentTarget;
     btn.disabled = true;
-    btn.textContent = '下发中…';
+    btn.textContent = uiText('下发中…');
     try {
       // 设计 §3.6：整组选择只传 teamId（后端取该团队 TL，团队模式不传 timeoutMs）；
       // 普通成员传 agentId + timeoutMs（单兵现状保留）；auto 不传 agentId/teamId，由后端 resolveAgent 权威解析
@@ -434,46 +430,46 @@ function openDispatchReq(req) {
       if (r.mode === 'team') {
         const e = r.entry || {};
         // REQ-2026-1589（设计 §3.2）：status-first 分流；位次子句仅 pending 且 pendingRank 有效时渲染，缺失省略（不再回落 '?'）
-        const rankClause = (e.status === 'pending' && e.pendingRank) ? '（第 ' + e.pendingRank + ' 位）' : '';
+        const rankClause = (e.status === 'pending' && e.pendingRank) ? uiText("（第 {0} 位）", e.pendingRank) : '';
         if (e.status === 'sent' || r.forwarded) {
           // 派发窗口（sent 但任务号未回写）省略任务号子句
-          toast(r.taskId ? '已创建团队任务（taskId=' + r.taskId + '），需求已置「已发送」' : '已发送至团队 TL，需求已置「已发送」', 'green');
+          toast(r.taskId ? uiText("已创建团队任务（taskId={0}），需求已置「已发送」", r.taskId) : uiText('已发送至团队 TL，需求已置「已发送」'), 'green');
           render();
         } else if (e.status === 'failed') {
-          toast('已入队，但创建团队任务失败：' + (e.error || '未知错误'), 'red');
+          toast(uiText("已入队，但创建团队任务失败：{0}", (e.error || uiText('未知错误'))), 'red');
           render();
-          queueErrorDialog(projectId, e.error || '未知错误');
+          queueErrorDialog(projectId, e.error || uiText('未知错误'));
         } else {
-          toast('已加入需求队列' + rankClause + '，依赖满足后自动发送给团队', 'green');
+          toast(uiText("已加入需求队列{0}，依赖满足后自动发送给团队", rankClause), 'green');
           render();
         }
       } else {
-        toast('已下发：任务 #' + r.taskId + '（后台执行中）', 'cyan');
+        toast(uiText("已下发：任务 #{0}（后台执行中）", r.taskId), 'cyan');
         render();
       }
     } catch (e) {
       btn.disabled = false;
-      btn.textContent = '下发执行';
+      btn.textContent = uiText('下发执行');
       btn.prepend(icon('hd-dispatch', 16));
       // E1（未导入团队）与 sendReqToAgent 同一处理范式：弹导入引导而非仅 toast（REQ-2026-1495）
       if (/请先配置 Agent 团队/.test(e.message)) { noAgentTeamDialog(projectId); return; }
-      toast('下发失败：' + e.message, 'red');
+      toast(uiText("下发失败：{0}", e.message), 'red');
     }
-  } }, icon('hd-dispatch', 16), '下发执行');
+  } }, icon('hd-dispatch', 16), uiText('下发执行'));
 
   // REQ-2026-1603（契约①，设计 §2.2.1）：下发弹窗执行模式切换区（含 multi 只读徽标分支与范围/授权子区）
   // 整体移除——下发不再预选/切换单多轮，弹窗 DOM 恢复 1569 之前形态（目标智能体面板/超时/MCP 校验逐字保留）；
   // 已完成需求的后续修改经详情页「继续修改」入口发起（openContinueModifyReq）
 
   const m = modal({
-    title: '下发执行 · ' + req.id, width: 560,
+    title: uiText("下发执行 · {0}", req.id), width: 560,
     body: [
       h('div', { style: 'font-size:13px;color:var(--ink2);line-height:1.7;margin-bottom:12px' },
-        h('div', null, h('span', { class: 'dim' }, '需求：'), req.title),
-        h('div', null, h('span', { class: 'dim' }, '验收：'), req.accept || '（未填写）')),
+        h('div', null, h('span', { class: 'dim' }, uiText('需求：')), req.title),
+        h('div', null, h('span', { class: 'dim' }, uiText('验收：')), req.accept || uiText('（未填写）'))),
       // 用 div 而非 label 包裹面板：避免外层 label 关联首个 radio，点提示文字误改选择
       h('div', { class: 'f' },
-        h('span', { class: 'fl' }, '目标智能体'),
+        h('span', { class: 'fl' }, uiText('目标智能体')),
         targetPanel,
         h('span', { class: 'hint' }, hintEl)),
       mcpHintEl,
@@ -482,7 +478,7 @@ function openDispatchReq(req) {
       agentHintEl,
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       dispatchBtn,
     ],
   });

@@ -10,12 +10,12 @@
 window.Views = window.Views || {};
 
 const CG_KIND_LABEL = {
-  class: '类', struct: '结构体', interface: '接口', trait: '特征', protocol: '协议', union: '联合类型',
-  enum: '枚举', type_alias: '类型别名', function: '函数', method: '方法', route: '路由', component: '组件',
+  class: uiText('类'), struct: uiText('结构体'), interface: uiText('接口'), trait: uiText('特征'), protocol: uiText('协议'), union: uiText('联合类型'),
+  enum: uiText('枚举'), type_alias: uiText('类型别名'), function: uiText('函数'), method: uiText('方法'), route: uiText('路由'), component: uiText('组件'),
 };
 const CG_TYPE_KINDS = ['class', 'struct', 'interface', 'trait', 'protocol', 'union', 'enum', 'type_alias'];
 const CG_EDGE_LABEL = {
-  calls: '调用', references: '引用', instantiates: '实例化', imports: '导入', extends: '继承', implements: '实现', overrides: '重写',
+  calls: uiText('调用'), references: uiText('引用'), instantiates: uiText('实例化'), imports: uiText('导入'), extends: uiText('继承'), implements: uiText('实现'), overrides: uiText('重写'),
 };
 const CG_HUES = [197, 168, 222, 262, 292, 330, 182, 238, 275, 312];
 /** 节点不超过这个数量时全部显示名称，否则只给关系最多的节点显示 */
@@ -132,12 +132,12 @@ function cgFileModel(data, dir, colorOf) {
       label: c.name,
       // REQ-2026-1706 D2：小标签优先用与符号列表同口径的 symbolCount，旧数据无该字段时回落 nodeCount；
       // 节点半径仍用 nodeCount（下方 r 计算），SVG 布局不变
-      sub: isDir ? c.fileCount + ' 个文件' : (c.symbolCount ?? c.nodeCount) + ' 个符号',
+      sub: isDir ? uiText("{0} 个文件", c.fileCount) : uiText("{0} 个符号", (c.symbolCount ?? c.nodeCount)),
       kind: c.kind,
       hollow: isDir,
       r: isDir ? cgClamp(9 + Math.sqrt(c.fileCount) * 2.4, 10, 26) : cgClamp(5 + Math.sqrt(c.nodeCount), 6, 13),
       color: isDir ? colorOf(dir ? dir + '/' + c.name : c.name) : cgFileColor(c.name),
-      colorLabel: isDir ? (dir ? dir.split('/')[0] + ' 下的目录' : c.name) : (c.name.includes('.') ? '.' + c.name.split('.').pop().toLowerCase() + ' 文件' : '文件'),
+      colorLabel: isDir ? (dir ? uiText("{0} 下的目录", dir.split('/')[0]) : c.name) : (c.name.includes('.') ? uiText(".{0} 文件", c.name.split('.').pop().toLowerCase()) : uiText('文件')),
       data: c,
     };
   });
@@ -181,7 +181,7 @@ function cgSymbolModel(data, mode) {
     return {
       id: n.id,
       label: n.name,
-      sub: (n.outside ? '其它代码库 · ' : '') + cgFileName(n.filePath) + ':' + n.startLine,
+      sub: (n.outside ? uiText('其它代码库 · ') : '') + cgFileName(n.filePath) + ':' + n.startLine,
       kind: n.kind,
       r: isType ? 13 : cgClamp(7 + (n.endLine - n.startLine) / 30, 8, 15),
       tier,
@@ -232,9 +232,9 @@ Views.codeGraph = function (repo) {
 
   const bar = h('div', { class: 'cg-bar' });
   const note = h('div', { class: 'cg-note', role: 'status', 'aria-live': 'polite' });
-  const svg = cgSvg('svg', { class: 'cg-svg', role: 'group', 'aria-label': '代码图谱' });
+  const svg = cgSvg('svg', { class: 'cg-svg', role: 'group', 'aria-label': uiText('代码图谱') });
   const canvas = h('div', { class: 'cg-canvas' }, svg);
-  const side = h('aside', { class: 'cg-side', 'aria-label': '节点详情' });
+  const side = h('aside', { class: 'cg-side', 'aria-label': uiText('节点详情') });
   const wrap = h('div', { class: 'cg' }, bar, note, h('div', { class: 'cg-body' }, canvas, side));
 
   let model = null;
@@ -249,7 +249,7 @@ Views.codeGraph = function (repo) {
   function run(loader) {
     const id = ++requestId;
     note.innerHTML = '';
-    note.append(spinner(), ' 正在读取代码索引…');
+    note.append(spinner(), uiText(' 正在读取代码索引…'));
     return loader()
       .then(next => { if (id === requestId) present(next); })
       .catch(e => { if (id === requestId) showError(e); });
@@ -287,11 +287,11 @@ Views.codeGraph = function (repo) {
         actions.push(h('button', {
           class: 'btn primary sm',
           onclick: () => afterIndex(API.setCodeIndexRepos(projectId, [{ provider, repoId: rid, enabled: true }])),
-        }, icon('check', 13), '纳入分析并建立索引'));
+        }, icon('check', 13), uiText('纳入分析并建立索引')));
       }
     }
     bar.innerHTML = '';
-    renderBarStatic('代码图谱');
+    renderBarStatic(uiText('代码图谱'));
     side.innerHTML = '';
     svg.replaceChildren();
     note.innerHTML = '';
@@ -318,7 +318,7 @@ Views.codeGraph = function (repo) {
     model = null;
     wrap.classList.add('is-error');
     bar.innerHTML = '';
-    renderBarStatic('代码图谱');
+    renderBarStatic(uiText('代码图谱'));
     side.innerHTML = '';
     svg.replaceChildren();
     note.innerHTML = '';
@@ -342,16 +342,16 @@ Views.codeGraph = function (repo) {
     const phase = progress && CODE_INDEX_PHASE_LABEL[progress.phase];
     const step = progress && progress.total ? '（' + progress.current + '/' + progress.total + '）' : '';
     showStateView(h('div', { class: 'cg-empty' }, spinner(),
-      h('div', null, '正在建立代码索引' + (phase ? '：' + phase : '') + step + '…'),
-      h('div', { class: 'dim' }, '代码库较大时需要一两分钟，完成后将自动展示图谱，无需手动刷新。')));
+      h('div', null, uiText("正在建立代码索引{0}{1}…", (phase ? '：' + phase : ''), step)),
+      h('div', { class: 'dim' }, uiText('代码库较大时需要一两分钟，完成后将自动展示图谱，无需手动刷新。'))));
   }
 
   /** CodeGraph 组件不可用：原因（unavailableReason）+ 处理建议；不提供建立入口 */
   function showUnavailableView(st) {
     showStateView(stateBox(icon('alert', 24), [
-      'CodeGraph 组件不可用，暂时无法建立或查看代码图谱。',
+      uiText('CodeGraph 组件不可用，暂时无法建立或查看代码图谱。'),
       h('div', { class: 'dim' }, codeGraphUnavailableReason(st.unavailableReason)),
-      h('div', { class: 'dim' }, '组件恢复后，重新进入本页即可。'),
+      h('div', { class: 'dim' }, uiText('组件恢复后，重新进入本页即可。')),
     ], []));
   }
 
@@ -363,26 +363,26 @@ Views.codeGraph = function (repo) {
     if (st.state === 'error') {
       // lastError 由后端分类脱敏后落库，这里直接展示分类文案，不再拼接原始错误
       showStateView(stateBox(icon('alert', 24), [
-        '代码索引建立失败：' + (st.lastError || '未知原因'),
-        h('div', { class: 'dim' }, '已导入的代码库与既有索引不受影响，可重新建立索引。'),
-      ], [buildIndexBtn('重新建立索引')].filter(Boolean)));
+        uiText("代码索引建立失败：{0}", (st.lastError || uiText('未知原因'))),
+        h('div', { class: 'dim' }, uiText('已导入的代码库与既有索引不受影响，可重新建立索引。')),
+      ], [buildIndexBtn(uiText('重新建立索引'))].filter(Boolean)));
       return;
     }
     // empty：尚未建立
     const canDevelop = canDevelopProject(project);
     showStateView(stateBox(icon('hd-graph', 24), [
-      '暂未建立代码索引',
+      uiText('暂未建立代码索引'),
       h('div', { class: 'dim' }, canDevelop
-        ? '建立索引后即可查看文件依赖、调用关系与类关系图谱。'
-        : '建立索引需要开发者及以上权限，请联系项目开发者或负责人建立后查看。'),
-    ], [buildIndexBtn('立即建立索引')].filter(Boolean)));
+        ? uiText('建立索引后即可查看文件依赖、调用关系与类关系图谱。')
+        : uiText('建立索引需要开发者及以上权限，请联系项目开发者或负责人建立后查看。')),
+    ], [buildIndexBtn(uiText('立即建立索引'))].filter(Boolean)));
   }
 
   /** 建立/更新索引后轮询状态（进页 syncing 态复用同一轮询）：ready 自动出图，失败展示分类原因 */
   function afterIndex(promise) {
     stopIndexPoll();
     showSyncingView(null);
-    promise.catch(e => { toast('操作失败：' + e.message, 'red'); boot(); });
+    promise.catch(e => { toast(uiText("操作失败：{0}", e.message), 'red'); boot(); });
     pollIndexState();
   }
 
@@ -398,14 +398,14 @@ Views.codeGraph = function (repo) {
       if (!wrap.isConnected) { stopIndexPoll(); return; }
       if (st && st.state !== 'syncing') {
         stopIndexPoll();
-        if (st.available !== false && st.state === 'ready') { toast('代码索引已就绪', 'green'); showFiles(''); }
+        if (st.available !== false && st.state === 'ready') { toast(uiText('代码索引已就绪'), 'green'); showFiles(''); }
         else renderIndexState(st);
         return;
       }
       if (st) showSyncingView(st.progress);
       if (tries > 100) {
         stopIndexPoll();
-        toast('建立索引耗时较长，稍后可在「代码分析」中查看进度', 'amber');
+        toast(uiText('建立索引耗时较长，稍后可在「代码分析」中查看进度'), 'amber');
       }
     }, 3000);
     // REQ-2026-1747（FE-3，design §8.2 迁移清单 3）：disposer 兜底——切换即停（不等下一拍）；
@@ -418,15 +418,15 @@ Views.codeGraph = function (repo) {
     const id = ++stateRequestId;
     stopIndexPoll();
     note.innerHTML = '';
-    note.append(spinner(), ' 正在读取代码索引状态…');
+    note.append(spinner(), uiText(' 正在读取代码索引状态…'));
     let st = null;
     try {
       st = await API.getCodeIndex(projectId);
     } catch (e) {
       if (id !== stateRequestId || !wrap.isConnected) return;
       showStateView(stateBox(icon('alert', 24),
-        ['代码索引状态加载失败：' + e.message],
-        [h('button', { class: 'btn sm', onclick: () => boot() }, icon('hd-refresh', 16), '重试')]));
+        [uiText("代码索引状态加载失败：{0}", e.message)],
+        [h('button', { class: 'btn sm', onclick: () => boot() }, icon('hd-refresh', 16), uiText('重试'))]));
       return;
     }
     if (id !== stateRequestId || !wrap.isConnected) return;
@@ -457,37 +457,37 @@ Views.codeGraph = function (repo) {
     const m = model;
     const left = h('div', { class: 'cg-crumb' });
     if (m.mode === 'files') {
-      left.append(h('span', { class: 'cg-title' }, '文件依赖图'));
+      left.append(h('span', { class: 'cg-title' }, uiText('文件依赖图')));
       const parts = m.dir ? m.dir.split('/') : [];
-      left.append(crumbLink('全部文件', () => showFiles('')));
+      left.append(crumbLink(uiText('全部文件'), () => showFiles('')));
       parts.forEach((part, i) => {
         left.append(h('span', { class: 'dim' }, '/'), crumbLink(part, () => showFiles(parts.slice(0, i + 1).join('/'))));
       });
     } else {
-      left.append(crumbLink('文件依赖图', () => showFiles('')), h('span', { class: 'dim' }, '/'),
-        h('span', { class: 'cg-title' }, m.mode === 'call' ? '调用关系' : '类关系'),
+      left.append(crumbLink(uiText('文件依赖图'), () => showFiles('')), h('span', { class: 'dim' }, '/'),
+        h('span', { class: 'cg-title' }, m.mode === 'call' ? uiText('调用关系') : uiText('类关系')),
         h('span', { class: 'dim' }, '·'), h('span', { class: 'mono' }, m.nodes.find(n => n.id === m.centerId).label));
     }
     const right = h('div', { class: 'cg-controls' });
     if (m.mode === 'call') {
       const depthSel = select({
-        options: [{ value: '1', label: '展开 1 层' }, { value: '2', label: '展开 2 层' }, { value: '3', label: '展开 3 层' }],
+        options: [{ value: '1', label: uiText('展开 1 层') }, { value: '2', label: uiText('展开 2 层') }, { value: '3', label: uiText('展开 3 层') }],
         value: String(m.depth || 1),
         onChange: v => showCalls(m.centerId, Number(v), m.direction || 'both'),
       });
-      depthSel.setAttribute('aria-label', '调用关系展开的层数');
+      depthSel.setAttribute('aria-label', uiText('调用关系展开的层数'));
       const directionSel = select({
-        options: [{ value: 'both', label: '调用者与被调用者' }, { value: 'callers', label: '只看调用它的' }, { value: 'callees', label: '只看它调用的' }],
+        options: [{ value: 'both', label: uiText('调用者与被调用者') }, { value: 'callers', label: uiText('只看调用它的') }, { value: 'callees', label: uiText('只看它调用的') }],
         value: m.direction || 'both',
         onChange: v => showCalls(m.centerId, m.depth || 1, v),
       });
-      directionSel.setAttribute('aria-label', '调用关系显示的方向');
+      directionSel.setAttribute('aria-label', uiText('调用关系显示的方向'));
       right.append(depthSel, directionSel);
     }
     right.append(
-      h('button', { class: 'btn sm ghost', onclick: () => zoomAtCenter(1 / 1.25) }, icon('hd-zoom-out', 16), '缩小'),
-      h('button', { class: 'btn sm ghost', onclick: () => zoomAtCenter(1.25) }, icon('hd-zoom-in', 16), '放大'),
-      h('button', { class: 'btn sm ghost', onclick: resetZoom }, icon('hd-reset', 16), '复位视图'));
+      h('button', { class: 'btn sm ghost', onclick: () => zoomAtCenter(1 / 1.25) }, icon('hd-zoom-out', 16), uiText('缩小')),
+      h('button', { class: 'btn sm ghost', onclick: () => zoomAtCenter(1.25) }, icon('hd-zoom-in', 16), uiText('放大')),
+      h('button', { class: 'btn sm ghost', onclick: resetZoom }, icon('hd-reset', 16), uiText('复位视图')));
     bar.append(left, h('div', { class: 'spacer' }), searchBox(), right);
   }
 
@@ -498,9 +498,9 @@ Views.codeGraph = function (repo) {
 
   let searchTimer = null;
   function searchBox() {
-    const inputEl = input({ placeholder: '搜索符号，如 queueHead' });
+    const inputEl = input({ placeholder: uiText('搜索符号，如 queueHead') });
     inputEl.classList.add('cg-search');
-    inputEl.setAttribute('aria-label', '搜索本代码库中的函数、类等符号');
+    inputEl.setAttribute('aria-label', uiText('搜索本代码库中的函数、类等符号'));
     inputEl.setAttribute('name', 'code-graph-search');
     inputEl.setAttribute('autocomplete', 'off');
     inputEl.style.paddingLeft = '32px'; // ICON-01（I144）：符号搜索框内放大镜
@@ -526,7 +526,7 @@ Views.codeGraph = function (repo) {
           h('span', { class: 'mono cg-search-name' }, s.name),
           h('span', { class: 'dim' }, cgFileName(s.filePath))));
         });
-        if (!items.length) list.append(h('div', { class: 'cg-search-empty' }, '没有找到同名符号'));
+        if (!items.length) list.append(h('div', { class: 'cg-search-empty' }, uiText('没有找到同名符号')));
       }, 300);
     });
     return box;
@@ -590,7 +590,7 @@ Views.codeGraph = function (repo) {
       if (dash) e.el.setAttribute('stroke-dasharray', dash);
       if (e.count) e.el.setAttribute('stroke-width', String(1 + Math.min(5, Math.log2(e.count + 1))));
       const title = cgSvg('title');
-      title.textContent = e.kind ? CG_EDGE_LABEL[e.kind] || e.kind : (e.count ? e.count + ' 处依赖' : '依赖');
+      title.textContent = e.kind ? CG_EDGE_LABEL[e.kind] || e.kind : (e.count ? uiText("{0} 处依赖", e.count) : uiText('依赖'));
       e.el.append(title);
       edgesG.append(e.el);
     }
@@ -599,7 +599,7 @@ Views.codeGraph = function (repo) {
       node.degree = degree.get(node.id) || 0;
       const g = cgSvg('g', {
         class: 'cg-node', tabindex: '0', role: 'button',
-        'aria-label': (node.kind === 'dir' ? '目录 ' : node.kind === 'file' ? '文件 ' : cgKindLabel(node.kind) + ' ') + node.label + '，' + node.sub,
+        'aria-label': (node.kind === 'dir' ? uiText('目录 ') : node.kind === 'file' ? uiText('文件 ') : cgKindLabel(node.kind) + ' ') + node.label + '，' + node.sub,
       });
       const ring = cgSvg('circle', { class: 'cg-ring', r: node.r + 7 });
       // 目录画成空心圆，文件和符号画成实心圆
@@ -749,31 +749,31 @@ Views.codeGraph = function (repo) {
   function renderNote() {
     const m = model;
     note.innerHTML = '';
-    const parts = [m.nodes.length + ' 个节点', m.edges.length + ' 条关系'];
-    if (m.hidden) parts.push('另有 ' + m.hidden + ' 个节点未展示');
-    if (m.truncated) parts.push('相邻符号过多，部分已省略');
+    const parts = [uiText("{0} 个节点", m.nodes.length), uiText("{0} 条关系", m.edges.length)];
+    if (m.hidden) parts.push(uiText("另有 {0} 个节点未展示", m.hidden));
+    if (m.truncated) parts.push(uiText('相邻符号过多，部分已省略'));
     // REQ-2026-1706 D3：totals.files 是递归总数（含子目录、仅已索引代码文件），措辞与真实口径一致
-    if (m.mode === 'files' && m.totals) parts.push('目录内共 ' + m.totals.files + ' 个已索引代码文件（含子目录）');
-    if (m.mode === 'files' && !m.edges.length && m.nodes.length > 1) parts.push('这些子项之间没有直接的文件依赖，点开目录可以看内部的依赖');
-    const ext = (m.external || []).map(x => x.target + ' ' + x.count + ' 处').join('，');
+    if (m.mode === 'files' && m.totals) parts.push(uiText("目录内共 {0} 个已索引代码文件（含子目录）", m.totals.files));
+    if (m.mode === 'files' && !m.edges.length && m.nodes.length > 1) parts.push(uiText('这些子项之间没有直接的文件依赖，点开目录可以看内部的依赖'));
+    const ext = (m.external || []).map(x => uiText("{0} {1} 处", x.target, x.count)).join('，');
     note.append(parts.join('，'));
-    if (ext) note.append(h('span', { class: 'dim' }, '；指向当前目录之外的依赖：' + ext));
+    if (ext) note.append(h('span', { class: 'dim' }, uiText("；指向当前目录之外的依赖：{0}", ext)));
   }
   function renderSide() {
     side.innerHTML = '';
     const node = selected;
     if (!node || !model) {
-      side.append(h('div', { class: 'cg-side-title' }, '节点详情'));
-      side.append(h('p', { class: 'hint' }, '点击图中的节点查看详情。双击目录进入下一层，双击函数查看调用关系，双击类查看继承与实现关系。'));
+      side.append(h('div', { class: 'cg-side-title' }, uiText('节点详情')));
+      side.append(h('p', { class: 'hint' }, uiText('点击图中的节点查看详情。双击目录进入下一层，双击函数查看调用关系，双击类查看继承与实现关系。')));
       if (model && model.mode === 'files' && model.external.length) {
-        side.append(h('div', { class: 'cg-side-title' }, '指向当前目录之外的依赖'));
-        side.append(h('div', { class: 'cg-ext' }, ...model.external.map(x => h('div', null, x.target + ' ', h('span', { class: 'num mono' }, x.count + ' 处')))));
+        side.append(h('div', { class: 'cg-side-title' }, uiText('指向当前目录之外的依赖')));
+        side.append(h('div', { class: 'cg-ext' }, ...model.external.map(x => h('div', null, x.target + ' ', h('span', { class: 'num mono' }, uiText("{0} 处", x.count))))));
       }
       if (model && model.mode === 'files') {
         // 颜色含义：目录对应所在的一级目录，文件对应扩展名
         const seen = new Map();
         model.nodes.forEach(n => { const key = (n.hollow ? 'd' : 'f') + n.color; if (!seen.has(key)) seen.set(key, n); });
-        side.append(h('div', { class: 'cg-side-title' }, '颜色含义'));
+        side.append(h('div', { class: 'cg-side-title' }, uiText('颜色含义')));
         side.append(h('div', { class: 'cg-ext' }, ...[...seen.values()].map(n => h('div', { class: 'cg-legend-row' },
           h('i', { class: 'cg-swatch' + (n.hollow ? ' is-hollow' : ''), style: (n.hollow ? 'border-color:' : 'background:') + n.color }),
           n.colorLabel))));
@@ -781,36 +781,36 @@ Views.codeGraph = function (repo) {
     } else if (node.kind === 'dir') {
       side.append(h('div', { class: 'cg-side-title' }, node.data.path));
       // REQ-2026-1706 D2：目录无符号列表，去掉误导性的「M 个符号」；fileCount 本就是递归口径，补「含子目录」
-      side.append(h('div', { class: 'hint' }, node.data.fileCount + ' 个文件（含子目录）'));
-      side.append(h('button', { class: 'btn primary sm', onclick: () => showFiles(node.data.path) }, icon('arrow', 13), '进入目录'));
+      side.append(h('div', { class: 'hint' }, uiText("{0} 个文件（含子目录）", node.data.fileCount)));
+      side.append(h('button', { class: 'btn primary sm', onclick: () => showFiles(node.data.path) }, icon('arrow', 13), uiText('进入目录')));
     } else if (node.kind === 'file') {
       side.append(h('div', { class: 'cg-side-title mono' }, node.data.path));
       // REQ-2026-1706 D2：计数以实际加载的符号列表条数为准（恒等于列表条数），
       // 初始「正在读取符号…」，由 loadFileSymbols 加载完成后回写定稿文案
-      const hint = h('div', { class: 'hint' }, '正在读取符号…');
+      const hint = h('div', { class: 'hint' }, uiText('正在读取符号…'));
       side.append(hint);
-      const list = h('div', { class: 'cg-symbols' }, spinner(), ' 正在读取符号…');
-      side.append(h('div', { class: 'cg-side-title' }, '符号'));
+      const list = h('div', { class: 'cg-symbols' }, spinner(), uiText(' 正在读取符号…'));
+      side.append(h('div', { class: 'cg-side-title' }, uiText('符号')));
       side.append(list);
       loadFileSymbols(node, list, hint);
     } else {
       const s = node.data;
       side.append(h('div', { class: 'cg-side-title' }, h('span', { class: 'bdg t-gray' }, cgKindLabel(s.kind)), ' ', h('span', { class: 'mono' }, s.name)));
-      if (s.outside) side.append(h('p', { class: 'hint' }, '该符号不在当前代码库中，来自项目索引里的其它代码库。'));
+      if (s.outside) side.append(h('p', { class: 'hint' }, uiText('该符号不在当前代码库中，来自项目索引里的其它代码库。')));
       if (s.signature) side.append(h('pre', { class: 'cg-sign' }, cgShort(s.signature, 200)));
       if (s.doc) side.append(h('p', { class: 'hint' }, s.doc));
       side.append(h('div', { class: 'cg-loc dim' }, cgFileName(s.filePath) + ':' + s.startLine + (s.endLine > s.startLine ? '-' + s.endLine : '')));
       side.append(h('div', { class: 'cg-side-actions' },
-        h('button', { class: 'btn sm', onclick: () => showCalls(node.id, 1, 'both') }, '调用关系'),
-        CG_TYPE_KINDS.includes(s.kind) ? h('button', { class: 'btn sm', onclick: () => showTypes(node.id) }, '类关系') : null,
-        h('button', { class: 'btn sm ghost', onclick: () => toggleSource(node) }, '源码')));
+        h('button', { class: 'btn sm', onclick: () => showCalls(node.id, 1, 'both') }, uiText('调用关系')),
+        CG_TYPE_KINDS.includes(s.kind) ? h('button', { class: 'btn sm', onclick: () => showTypes(node.id) }, uiText('类关系')) : null,
+        h('button', { class: 'btn sm ghost', onclick: () => toggleSource(node) }, uiText('源码'))));
       const src = symbolCache.get('src:' + node.id);
       if (src != null) {
         // REQ-2026-1706 D1：截断时在源码框上方给出诚实提示条（含真实总行数）；未截断不渲染
         if (src.truncated) {
           side.append(h('div', { class: 'cg-trunc', role: 'note' }, src.shownLines > 0
-            ? '源码共 ' + src.totalLines + ' 行，此处显示前 ' + src.shownLines + ' 行，其余已省略。完整源码请在代码库中查看。'
-            : '源码内容过长已截断显示（共 ' + src.totalLines + ' 行）。完整源码请在代码库中查看。'));
+            ? uiText("源码共 {0} 行，此处显示前 {1} 行，其余已省略。完整源码请在代码库中查看。", src.totalLines, src.shownLines)
+            : uiText("源码内容过长已截断显示（共 {0} 行）。完整源码请在代码库中查看。", src.totalLines)));
         }
         side.append(h('pre', { class: 'cg-code' }, src.code));
       }
@@ -826,17 +826,17 @@ Views.codeGraph = function (repo) {
       const items = r.items || [];
       if (hintEl && hintEl.isConnected) {
         hintEl.textContent = r.truncated
-          ? items.length + ' 个符号（共 ' + r.total + ' 个，已省略其余）'
-          : items.length + ' 个符号';
+          ? uiText("{0} 个符号（共 {1} 个，已省略其余）", items.length, r.total)
+          : uiText("{0} 个符号", items.length);
       }
       if (!target || !target.isConnected) return;
       target.innerHTML = '';
-      if (!items.length) { target.append(h('span', { class: 'dim' }, '这个文件里没有可展示的符号')); return; }
+      if (!items.length) { target.append(h('span', { class: 'dim' }, uiText('这个文件里没有可展示的符号'))); return; }
       items.forEach(s => {
         target.append(h('button', {
           class: 'cg-symbol', type: 'button',
           onclick: () => openSymbol(s),
-          title: cgKindLabel(s.kind) + ' · 第 ' + s.startLine + ' 行',
+          title: uiText("{0} · 第 {1} 行", cgKindLabel(s.kind), s.startLine),
         },
         h('span', { class: 'bdg t-gray' }, cgKindLabel(s.kind)),
         h('span', { class: 'cg-symbol-name' }, s.name),
@@ -851,8 +851,8 @@ Views.codeGraph = function (repo) {
         symbolCache.set(key, v); paint(v);
       })
       .catch(e => {
-        if (hintEl && hintEl.isConnected) hintEl.textContent = '符号读取失败';
-        if (target && target.isConnected) { target.innerHTML = ''; target.append(h('span', { style: 'color:var(--red)' }, '读取失败：' + e.message)); }
+        if (hintEl && hintEl.isConnected) hintEl.textContent = uiText('符号读取失败');
+        if (target && target.isConnected) { target.innerHTML = ''; target.append(h('span', { style: 'color:var(--red)' }, uiText("读取失败：{0}", e.message))); }
       });
   }
 
@@ -866,14 +866,14 @@ Views.codeGraph = function (repo) {
           // REQ-2026-1706 D1：缓存整个源码结果对象（含截断元信息），code 缺失沿用既有兜底文案；
           // 旧响应无截断字段时 truncated 视为 false（不渲染提示条，行为同今）
           symbolCache.set(key, {
-            code: r.code || '（没有读取到源码）',
+            code: r.code || uiText('（没有读取到源码）'),
             truncated: !!r.truncated,
             totalLines: r.totalLines || 0,
             shownLines: r.shownLines || 0,
           });
           if (selected === node) renderSide();
         })
-        .catch(e => { symbolCache.delete(key); toast('读取源码失败：' + e.message, 'red'); });
+        .catch(e => { symbolCache.delete(key); toast(uiText("读取源码失败：{0}", e.message), 'red'); });
     }
   }
 

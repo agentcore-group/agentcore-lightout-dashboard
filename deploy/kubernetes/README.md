@@ -28,7 +28,7 @@ docker buildx build --platform linux/amd64 -f Dockerfile \
 
 集群需要能拉取你推送的 Dashboard 镜像。使用私有仓库时，先确认集群已获得拉取权限。详见 [ACS 镜像网络要求](https://help.aliyun.com/zh/cs/user-guide/container-mirror)。
 
-首次部署时，在 YAML 里将 `registry.example.com/your-team/lightout-dashboard:v0.1.1` 全部替换为实际镜像地址，共 3 处。
+首次部署时，在 YAML 里将 `registry.example.com/your-team/lightout-dashboard:v0.1.2` 全部替换为实际镜像地址，共 3 处。
 
 ### 自动替换镜像地址
 

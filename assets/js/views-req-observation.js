@@ -11,16 +11,16 @@
     仅 state=expired 才显示「已过期」（后端判定权威，前端绝不自行按时间推断）；ok 数据直出无提示。
     色调：正常绿 / 已过期·暂无记录灰（中性历史态）/ 未配置·连接异常琥珀（可恢复）/ 权限不足红（需管理员介入） */
 const OBS_STATE_META = {
-  ok:           { label: '正常',     tone: 'green', text: '' },
-  expired:      { label: '已过期',   tone: 'gray',  text: '日志已过期：原环境日志已超出 SLS 保留期被自然清理；已保存的结果与用量仍可查看' },
-  empty:        { label: '暂无记录', tone: 'gray',  text: '暂无记录：原环境中未找到该任务的日志或用量（采集尽力而为，在途/刚结束任务请稍后查看）' },
-  unconfigured: { label: '未配置',   tone: 'amber', text: '未配置：原工作空间观测未配置或凭证缺失，请联系管理员配置共享凭证或导入原团队' },
-  forbidden:    { label: '权限不足', tone: 'red',   text: '权限不足：当前凭证缺少原环境日志读取权限，请联系管理员授予 SLS 读权限' },
-  unreachable:  { label: '连接异常', tone: 'amber', text: '连接异常：无法连接原环境观测服务，请稍后重试（不会自动改查当前环境）' },
+  ok:           { label: uiText('正常'),     tone: 'green', text: '' },
+  expired:      { label: uiText('已过期'),   tone: 'gray',  text: uiText('日志已过期：原环境日志已超出 SLS 保留期被自然清理；已保存的结果与用量仍可查看') },
+  empty:        { label: uiText('暂无记录'), tone: 'gray',  text: uiText('暂无记录：原环境中未找到该任务的日志或用量（采集尽力而为，在途/刚结束任务请稍后查看）') },
+  unconfigured: { label: uiText('未配置'),   tone: 'amber', text: uiText('未配置：原工作空间观测未配置或凭证缺失，请联系管理员配置共享凭证或导入原团队') },
+  forbidden:    { label: uiText('权限不足'), tone: 'red',   text: uiText('权限不足：当前凭证缺少原环境日志读取权限，请联系管理员授予 SLS 读权限') },
+  unreachable:  { label: uiText('连接异常'), tone: 'amber', text: uiText('连接异常：无法连接原环境观测服务，请稍后重试（不会自动改查当前环境）') },
 };
 
 /** 用量未知 tooltip：逐字沿用列表 tokens 行既有文案（REQ-2026-1509/1546 口径），不另造一套 */
-const OBS_USAGE_NULL_TIP = '暂无用量数据：该执行未采集到 token 用量（采集尽力而为，失败或超出日志可查窗口时不造数）；单兵执行无用量记录时同样显 —';
+const OBS_USAGE_NULL_TIP = uiText('暂无用量数据：该执行未采集到 token 用量（采集尽力而为，失败或超出日志可查窗口时不造数）；单兵执行无用量记录时同样显 —');
 
 /** 观测数值展示：仅有限数字直出，其余一律「—」（U+2014）——未知用量绝不硬编码 0（AC5） */
 function obsNum(v) { return (typeof v === 'number' && Number.isFinite(v)) ? String(v) : '—'; }
@@ -32,20 +32,20 @@ function obsUsageTable(items) {
   const sum = sumExecUsage(rows);
   return h('div', { class: 'obs-usage record-list' },
     sum && h('div', { style: 'display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px;font-size:12.5px' },
-      h('span', { class: 'dim' }, '合计'),
+      h('span', { class: 'dim' }, uiText('合计')),
       h('span', { class: 'mono' }, String(sum.total)),
       h('span', { class: 'dim', style: 'font-size:11.5px' },
-        '输入 ' + String(sum.input) + ' / 输出 ' + String(sum.output) + ' / 缓存命中 ' + String(sum.cached))),
+        uiText("输入 {0} / 输出 {1} / 缓存命中 {2}", String(sum.input), String(sum.output), String(sum.cached)))),
     table({
       cols: [
-        { label: '模型' }, { label: '提供商' },
-        { label: '输入', w: '80px', cls: 'mono' }, { label: '输出', w: '80px', cls: 'mono' },
-        { label: '缓存命中', w: '80px', cls: 'mono' }, { label: '总量', w: '80px', cls: 'mono' },
+        { label: uiText('模型') }, { label: uiText('提供商') },
+        { label: uiText('输入'), w: '80px', cls: 'mono' }, { label: uiText('输出'), w: '80px', cls: 'mono' },
+        { label: uiText('缓存命中'), w: '80px', cls: 'mono' }, { label: uiText('总量'), w: '80px', cls: 'mono' },
       ],
       rows,
       render: u => [u.model || '—', u.provider || '—',
         obsNum(u.inputTokens), obsNum(u.outputTokens), obsNum(u.cachedInputTokens), obsNum(u.totalTokens)],
-      empty: '暂无用量记录',
+      empty: uiText('暂无用量记录'),
     }));
 }
 
@@ -114,7 +114,7 @@ function obsErrNorm(s) {
 function obsErrSig(x) { return ((x && x.errorKind) || 'unknown') + '|' + obsErrNorm((x && x.errorMessage) || ''); }
 
 /** 回落条目 kind → 中文徽标标签（设计 §4.2：阻塞/子任务异常/任务失败/执行错误） */
-const OBS_ERR_KIND_LABEL = { blocked: '阻塞', stalled: '子任务异常', failed: '任务失败', agent_error: '执行错误' };
+const OBS_ERR_KIND_LABEL = { blocked: uiText('阻塞'), stalled: uiText('子任务异常'), failed: uiText('任务失败'), agent_error: uiText('执行错误') };
 
 /** span 错误行按签名分组（设计 §1.6）：仅 isError===true 入组（缺失/false 一律非错误，绝不造错）；
     count=组内行数（当前返回日志窗 ≤200 条口径，非全历史总量）；lastTime=组内最大 time（Date.parse 防御无效值）；
@@ -161,15 +161,15 @@ function obsFallbackEntries(req, taskId) {
         const ts = Date.parse(s.updatedAt);
         if (Number.isFinite(ts) && ts > bestTs) { bestTs = ts; stage = s.stage || null; }
       });
-      out.push({ kind: 'blocked', message: tt.blockedReason || '团队任务等待人工介入', time: tt.blockedAt || null, stage, source: 'tt' });
+      out.push({ kind: 'blocked', message: tt.blockedReason || uiText('团队任务等待人工介入'), time: tt.blockedAt || null, stage, source: 'tt' });
     }
     (Array.isArray(tt.stalledSubtasks) ? tt.stalledSubtasks : []).forEach(s => {
       if (!s || typeof s !== 'object') return;
       const match = subTasks.find(x => x && x.subTaskId === s.subTaskId);
-      out.push({ kind: 'stalled', message: s.reason || '执行异常', time: s.referenceAt || null, stage: (match && match.stage) || null, source: 'tt' });
+      out.push({ kind: 'stalled', message: s.reason || uiText('执行异常'), time: s.referenceAt || null, stage: (match && match.stage) || null, source: 'tt' });
     });
     if (tt.status === 'failed') {
-      out.push({ kind: 'failed', message: '团队任务执行失败', time: null, stage: null, source: 'tt' });
+      out.push({ kind: 'failed', message: uiText('团队任务执行失败'), time: null, stage: null, source: 'tt' });
     }
   }
   ((req && req.events) || []).forEach(ev => {
@@ -210,7 +210,7 @@ function obsRecentProgress(req, taskId) {
       if (Number.isFinite(ts) && ts > bestTs) { bestTs = ts; best = { s, ts, iso }; }
     });
     if (best) {
-      const text = '子任务「' + (best.s.title || best.s.subTaskId || '') + '」' + (best.s.statusLabel || best.s.status || '');
+      const text = uiText("子任务「{0}」{1}", (best.s.title || best.s.subTaskId || ''), (best.HDLocale.label(s.statusLabel) || best.s.status || ''));
       p1 = { text, time: best.iso, title: text };
     }
   }
@@ -224,7 +224,7 @@ function obsRecentProgress(req, taskId) {
     }
   }
   const pick = (p1 && p2) ? (Date.parse(p2.time) > Date.parse(p1.time) ? p2 : p1) : (p1 || p2);
-  return pick || { text: '暂无进展记录', time: null, title: null };
+  return pick || { text: uiText('暂无进展记录'), time: null, title: null };
 }
 
 /** 展开态剪除（设计 §4.3）：当前数据中不存在的展开键（行标识/签名）渲染时从 Set 剪除，防无界增长；
@@ -254,12 +254,12 @@ function obsCtxBlock(r, label) {
       h('span', { class: 'mono' }, fmtReqTime(r.time)),
       h('span', null, r.service || '—'),
       h('span', null, r.spanName || '—'),
-      h('span', { class: 'dim' }, '模型 ' + (r.model || '—')),
-      h('span', { class: 'mono dim' }, '输入 ' + obsNum(r.inputTokens) + ' / 输出 ' + obsNum(r.outputTokens))),
+      h('span', { class: 'dim' }, uiText("模型 {0}", (r.model || '—'))),
+      h('span', { class: 'mono dim' }, uiText("输入 {0} / 输出 {1}", obsNum(r.inputTokens), obsNum(r.outputTokens)))),
     (r.rawAttributes != null && r.rawAttributes !== '')
       ? obsTextBlock(r.rawAttributes)
       : h('div', { class: 'dim', style: 'font-size:11.5px;margin-top:2px' },
-          r.isError === true ? '（该行无原始文本）' : '非错误行无原始文本'));
+          r.isError === true ? uiText('（该行无原始文本）') : uiText('非错误行无原始文本')));
 }
 
 /** 错误详情内容（设计 §4.2/§4.4，摘要条目与全量错误行展开共用）：完整 errorMessage（服务端已 ≤8000 截断，
@@ -268,20 +268,20 @@ function obsCtxBlock(r, label) {
 function obsErrDetailContent(row, rows) {
   const i = (rows || []).indexOf(row);
   const nodes = [];
-  nodes.push(h('div', { class: 'dim', style: 'font-size:11.5px;margin-top:6px' }, '错误消息'));
-  nodes.push(obsTextBlock(row.errorMessage != null ? row.errorMessage : '（无错误消息）', row.errorMessage == null));
-  nodes.push(h('div', { class: 'dim', style: 'font-size:11.5px;margin-top:6px' }, '原始日志文本'));
+  nodes.push(h('div', { class: 'dim', style: 'font-size:11.5px;margin-top:6px' }, uiText('错误消息')));
+  nodes.push(obsTextBlock(row.errorMessage != null ? row.errorMessage : uiText('（无错误消息）'), row.errorMessage == null));
+  nodes.push(h('div', { class: 'dim', style: 'font-size:11.5px;margin-top:6px' }, uiText('原始日志文本')));
   const raw = row.rawAttributes;
   if (raw != null && raw !== '') {
     if (String(raw).length >= 20000) {
-      nodes.push(h('div', { class: 'dim', style: 'font-size:11.5px' }, '原文超长已截取前 20000 字符'));
+      nodes.push(h('div', { class: 'dim', style: 'font-size:11.5px' }, uiText('原文超长已截取前 20000 字符')));
     }
     nodes.push(obsTextBlock(raw));
   } else {
-    nodes.push(h('div', { class: 'dim', style: 'font-size:12px' }, '（该行无原始文本）'));
+    nodes.push(h('div', { class: 'dim', style: 'font-size:12px' }, uiText('（该行无原始文本）')));
   }
-  if (i > 0) nodes.push(obsCtxBlock(rows[i - 1], '上一条（更新）'));
-  if (i >= 0 && i + 1 < rows.length) nodes.push(obsCtxBlock(rows[i + 1], '下一条（更旧）'));
+  if (i > 0) nodes.push(obsCtxBlock(rows[i - 1], uiText('上一条（更新）')));
+  if (i >= 0 && i + 1 < rows.length) nodes.push(obsCtxBlock(rows[i + 1], uiText('下一条（更旧）')));
   return h('div', null, ...nodes);
 }
 
@@ -294,10 +294,10 @@ function obsStageEntryBtn(taskId, stage) {
   const hostReady = typeof spSetStageFilter === 'function' && typeof spFilter !== 'undefined'
     && spFilter.taskId === taskId && tt && Array.isArray(tt.stages) && Array.isArray(tt.subTasks);
   if (!hostReady) return null;
-  const label = ((tt.stages.find(s => s && s.key === stage) || {}).label || stage) + '阶段';
+  const label = uiText("{0}阶段", ((tt.stages.find(s => s && s.key === stage) || {}).label || stage));
   return h('button', {
     class: 'btn sm ghost', style: 'border:1px solid var(--line2)',
-    title: '跳转到阶段流水线并过滤该阶段（与点击阶段段同语义）',
+    title: uiText('跳转到阶段流水线并过滤该阶段（与点击阶段段同语义）'),
     onclick: () => spSetStageFilter(taskId, stage),
   }, label);
 }
@@ -310,26 +310,26 @@ function obsErrEntryNode(e, rows, taskId, st, rerender) {
   const expanded = st.expanded.has(e.sig);
   const msg = e.message;
   const head = h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
-    badge(e.kindLabel, 'red'),
+    badge(HDLocale.label(e.kindLabel), 'red'),
     h('span', { class: 'mono', style: 'font-size:12px',
-      title: e.row ? '次数口径：当前返回日志窗（≤200 条）' : null }, '发生 ' + e.count + ' 次'),
-    h('span', { class: 'dim', style: 'font-size:12px' }, '最近 ' + fmtReqTime(e.time)),
-    e.sourceLabel && h('span', { class: 'dim', style: 'font-size:11.5px' }, e.sourceLabel),
+      title: e.row ? uiText('次数口径：当前返回日志窗（≤200 条）') : null }, uiText("发生 {0} 次", e.count)),
+    h('span', { class: 'dim', style: 'font-size:12px' }, uiText("最近 {0}", fmtReqTime(e.time))),
+    e.sourceLabel && h('span', { class: 'dim', style: 'font-size:11.5px' }, HDLocale.label(e.sourceLabel)),
     obsStageEntryBtn(taskId, e.stage),
     h('button', {
       class: 'btn sm ghost', 'aria-expanded': expanded ? 'true' : 'false',
       onclick: () => { if (expanded) st.expanded.delete(e.sig); else st.expanded.add(e.sig); rerender(); },
-    }, expanded ? '收起' : '详情'));
+    }, expanded ? uiText('收起') : uiText('详情')));
   const preview = h('div', {
     class: msg == null ? 'dim' : null,
     style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;margin-top:4px' +
       (msg != null ? ';color:var(--ink2)' : ''),
     title: msg != null ? String(msg).slice(0, 2000) : null,
-  }, msg != null ? (String(msg).length > 200 ? String(msg).slice(0, 200) + '…' : String(msg)) : '（无错误消息）');
+  }, msg != null ? (String(msg).length > 200 ? String(msg).slice(0, 200) + '…' : String(msg)) : uiText('（无错误消息）'));
   const nodes = [head, preview];
   if (expanded) {
     if (e.row) nodes.push(obsErrDetailContent(e.row, rows));
-    else nodes.push(obsTextBlock(msg != null ? String(msg) : '（无错误消息）', msg == null));
+    else nodes.push(obsTextBlock(msg != null ? String(msg) : uiText('（无错误消息）'), msg == null));
   }
   return h('div', { 'data-obs-sig': e.sig, style: 'padding:8px 0;border-bottom:1px dashed var(--line)' }, ...nodes);
 }
@@ -338,7 +338,7 @@ function obsErrEntryNode(e, rows, taskId, st, rerender) {
 function obsProgressNode(req, taskId) {
   const p = obsRecentProgress(req, taskId);
   return h('div', { style: 'display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:12.5px;margin-top:8px;color:var(--ink2)' },
-    h('span', { style: 'flex:none;font-weight:600' }, '最近进展：'),
+    h('span', { style: 'flex:none;font-weight:600' }, uiText('最近进展：')),
     h('span', { style: 'min-width:0;word-break:break-all', title: p.title || null }, p.text),
     h('span', { class: 'mono', style: 'flex:none;font-size:11.5px' }, '· ' + fmtReqTime(p.time)));
 }
@@ -363,23 +363,23 @@ function obsLogsSummaryNodes(req, taskId, sec, rows, st, rerender) {
     : fallbackAll.slice(0, 3).map(f => ({
         sig: f.sig, kindLabel: OBS_ERR_KIND_LABEL[f.kind] || f.kind, count: 1, time: f.time,
         message: f.message || null, stage: f.stage || null,
-        sourceLabel: f.source === 'event' ? '来自操作记录' : '来自任务进度', row: null,
+        sourceLabel: f.source === 'event' ? uiText('来自操作记录') : uiText('来自任务进度'), row: null,
       }));
   const totalKinds = useSpan ? groups.length : fallbackAll.length;
   const ok = !!(sec && sec.state === 'ok');
   const nodes = [
     h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px' },
-      h('span', { style: 'font-weight:600;font-size:13px' }, '异常摘要'),
-      totalKinds > 0 && badge(totalKinds + ' 类错误', 'red'),
+      h('span', { style: 'font-weight:600;font-size:13px' }, uiText('异常摘要')),
+      totalKinds > 0 && badge(uiText("{0} 类错误", totalKinds), 'red'),
       h('span', { class: 'spacer' }),
       ok && rows.length > 0 && h('button', {
         class: 'btn sm ghost', onclick: () => { st.view = 'full'; rerender(); },
-      }, '展开全量日志')),
+      }, uiText('展开全量日志'))),
   ];
   if (entries.length) {
     entries.forEach(e => nodes.push(obsErrEntryNode(e, rows, taskId, st, rerender)));
   } else {
-    nodes.push(h('div', { style: 'display:flex;align-items:center;gap:8px;padding:6px 0' }, badge('无异常', 'green')));
+    nodes.push(h('div', { style: 'display:flex;align-items:center;gap:8px;padding:6px 0' }, badge(uiText('无异常'), 'green')));
   }
   nodes.push(obsProgressNode(req, taskId));
   return nodes;
@@ -398,7 +398,7 @@ function obsLogsNonOkBlock(req, taskId) {
     const nodes = fallback.slice(0, 3).map(f => obsErrEntryNode({
       sig: f.sig, kindLabel: OBS_ERR_KIND_LABEL[f.kind] || f.kind, count: 1, time: f.time,
       message: f.message || null, stage: f.stage || null,
-      sourceLabel: f.source === 'event' ? '来自操作记录' : '来自任务进度', row: null,
+      sourceLabel: f.source === 'event' ? uiText('来自操作记录') : uiText('来自任务进度'), row: null,
     }, [], taskId, st, render));
     nodes.push(obsProgressNode(req, taskId));
     host.replaceChildren(...nodes);
@@ -461,13 +461,13 @@ function obsLogsTable(items, taskId, onBack) {
     const errRows = pageRows.filter(x => x.isError === true);
     const tbl = table({
       cols: [
-        { label: '时间', w: '150px', cls: 'mono' }, { label: '服务' }, { label: 'Span' },
-        { label: '模型' }, { label: '输入', w: '80px', cls: 'mono' }, { label: '输出', w: '80px', cls: 'mono' },
+        { label: uiText('时间'), w: '150px', cls: 'mono' }, { label: uiText('服务') }, { label: 'Span' },
+        { label: uiText('模型') }, { label: uiText('输入'), w: '80px', cls: 'mono' }, { label: uiText('输出'), w: '80px', cls: 'mono' },
       ],
       rows: pageRows,
       render: x => [fmtReqTime(x.time), x.service || '—', x.spanName || '—', x.model || '—',
         obsNum(x.inputTokens), obsNum(x.outputTokens)],
-      empty: '暂无日志记录',
+      empty: uiText('暂无日志记录'),
       // 1678 additive：仅当前页含错误行时传 onRow（tr 经 table() 既有机制自带 class 'click'+tabindex+Enter）；
       // 非错误行点击/Enter no-op；展开态键=行标识，toggle 后原位重渲染（零请求零定时器）
       onRow: errRows.length ? (x => {
@@ -484,9 +484,9 @@ function obsLogsTable(items, taskId, onBack) {
     // 全量视图工具行（表格上方）：「返回异常摘要」＋错误行操作提示（仅当前页含错误行时渲染）
     if (onBack) {
       nodes.push(h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px' },
-        h('button', { class: 'btn sm ghost', onclick: onBack }, '返回异常摘要'),
+        h('button', { class: 'btn sm ghost', onclick: onBack }, uiText('返回异常摘要')),
         errRows.length > 0 && h('span', { class: 'dim', style: 'font-size:12px' },
-          '点击错误行可展开原始日志与上下文（本页 ' + errRows.length + ' 条错误）')));
+          uiText("点击错误行可展开原始日志与上下文（本页 {0} 条错误）", errRows.length))));
     }
     nodes.push(tbl);
     // 展开详情块：表格下方、分页条上方（每展开行一块，含行标识 time/service/spanName；不插入表格行、不增列）
@@ -494,7 +494,7 @@ function obsLogsTable(items, taskId, onBack) {
       if (x.isError !== true || !st.expanded.has(obsRowKey(x))) return;
       nodes.push(h('div', { style: 'margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:6px' },
         h('div', { class: 'dim', style: 'font-size:11.5px' },
-          '展开行：' + fmtReqTime(x.time) + ' · ' + (x.service || '—') + ' · ' + (x.spanName || '—')),
+          uiText("展开行：{0} · {1} · {2}", fmtReqTime(x.time), (x.service || '—'), (x.spanName || '—'))),
         obsErrDetailContent(x, rows)));
     });
     // 仅 ok 且有数据渲染分页条（非 ok 不会进入本函数；N=0 只渲染空态表格，设计 §2.2）
@@ -534,26 +534,26 @@ function obsLogsPager(total, page, totalPages, pageSize, cb) {
     }
     nums.append(h('button', {
       class: 'btn sm ' + (n === page ? 'primary' : 'ghost'),
-      'aria-label': '第 ' + n + ' 页',
+      'aria-label': uiText("第 {0} 页", n),
       'aria-current': n === page ? 'page' : null,
       onclick: () => go(n),
     }, String(n)));
   });
   const sizeSel = select({
-    options: [{ value: 10, label: '10 条/页' }, { value: 20, label: '20 条/页' }, { value: 50, label: '50 条/页' }],
+    options: [{ value: 10, label: uiText('10 条/页') }, { value: 20, label: uiText('20 条/页') }, { value: 50, label: uiText('50 条/页') }],
     value: pageSize, // select() 严格相等判定选中（数值）；onChange 回传字符串须 Number()
     onChange: v => cb.onPageSize(Number(v)),
   });
-  sizeSel.setAttribute('aria-label', '每页条数'); // select() 不透传 aria，先例 :853 补法
-  return h('div', { role: 'navigation', 'aria-label': '日志分页',
+  sizeSel.setAttribute('aria-label', uiText('每页条数')); // select() 不透传 aria，先例 :853 补法
+  return h('div', { role: 'navigation', 'aria-label': uiText('日志分页'),
     style: 'display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap' },
-    h('span', { style: 'font-size:12.5px;color:var(--ink2)' }, '共 ' + total + ' 条'),
+    h('span', { style: 'font-size:12.5px;color:var(--ink2)' }, uiText("共 {0} 条", total)),
     h('div', { style: 'flex:1' }),
     h('button', { class: 'btn sm ghost', disabled: page <= 1 ? true : null,
-      onclick: () => go(page - 1) }, icon('hd-previous', 16), '上一页'),
+      onclick: () => go(page - 1) }, icon('hd-previous', 16), uiText('上一页')),
     nums,
     h('button', { class: 'btn sm ghost', disabled: page >= totalPages ? true : null,
-      onclick: () => go(page + 1) }, icon('hd-chevron-right', 16), '下一页'),
+      onclick: () => go(page + 1) }, icon('hd-chevron-right', 16), uiText('下一页')),
     h('div', { style: 'width:110px;flex:none' }, sizeSel));
 }
 
@@ -561,13 +561,13 @@ function obsLogsPager(total, page, totalPages, pageSize, cb) {
 function obsTraceTable(items) {
   return table({
     cols: [
-      { label: 'Trace ID', cls: 'mono' }, { label: '开始时间', w: '150px', cls: 'mono' },
-      { label: '结束时间', w: '150px', cls: 'mono' }, { label: 'Span 数', w: '80px', cls: 'mono' },
+      { label: 'Trace ID', cls: 'mono' }, { label: uiText('开始时间'), w: '150px', cls: 'mono' },
+      { label: uiText('结束时间'), w: '150px', cls: 'mono' }, { label: uiText('Span 数'), w: '80px', cls: 'mono' },
     ],
     rows: (items || []).filter(x => x && typeof x === 'object'),
     render: x => [h('span', { style: 'word-break:break-all' }, x.traceId || '—'),
       fmtReqTime(x.startTime), fmtReqTime(x.endTime), obsNum(x.spanCount)],
-    empty: '暂无 Trace 记录',
+    empty: uiText('暂无 Trace 记录'),
   });
 }
 
@@ -581,7 +581,7 @@ function obsTraceTable(items) {
 function obsSectionBlock(title, sec, renderData, nullNode, nonOkExtra) {
   const state = (sec && sec.state) || 'unreachable';
   const meta = OBS_STATE_META[state] || OBS_STATE_META.unreachable;
-  const detail = (sec && sec.detail) || meta.text;
+  const detail = HDLocale.label(sec && sec.detail) || meta.text;
   const nodes = [
     h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px' },
       h('span', { style: 'font-weight:600;font-size:13px' }, title),
@@ -627,7 +627,7 @@ function obsTraceSectionBlock(sec, taskId) {
     if (typeof x.spanCount === 'number' && Number.isFinite(x.spanCount)) { spanSum += x.spanCount; spanKnown = true; }
   }
   const meta = OBS_STATE_META[state] || OBS_STATE_META.unreachable;
-  const agg = rows.length + ' 条 trace' + (rows.length ? ' · Span 合计 ' + (spanKnown ? String(spanSum) : '—') : '');
+  const agg = uiText("{0} 条 trace{1}", rows.length, (rows.length ? uiText(" · Span 合计 {0}", (spanKnown ? String(spanSum) : '—')) : ''));
   const key = String(taskId || '');
   const host = h('div', null); // 展开宿主：收起时为空不占位
   const nameEl = h('span', { style: 'font-weight:600' }, 'Trace');
@@ -639,7 +639,7 @@ function obsTraceSectionBlock(sec, taskId) {
   };
   // 胶囊元素常驻（切换不重建，键盘焦点不丢失）；展开态边框/文字提亮青色系，收起态中性色（1507 同款）
   const cap = h('span', {
-    role: 'button', tabindex: '0', 'aria-expanded': 'false', title: '展开/收起 Trace 全量表',
+    role: 'button', tabindex: '0', 'aria-expanded': 'false', title: uiText('展开/收起 Trace 全量表'),
     'data-obs-trace': '1',
     style: 'display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg1);font-size:12px;cursor:pointer;white-space:nowrap',
     onclick: toggle,
@@ -670,18 +670,18 @@ function renderExecObservationFast(dto) {
   const b = dto && dto.binding;
   if (b && String(b.source || '').startsWith('legacy-')) {
     nodes.push(h('div', { class: 'hint', style: 'color:var(--amber);margin-bottom:8px' },
-      '历史数据未绑定环境，正按项目当前环境查询（待核对）'));
+      uiText('历史数据未绑定环境，正按项目当前环境查询（待核对）')));
   }
   if (b) {
     nodes.push(h('div', { class: 'dim', style: 'font-size:12px;line-height:1.7;margin-bottom:4px;word-break:break-all' },
-      '原环境：实例 ' + (b.acInstance || '—') + ' · 工作空间 ' + (b.workspaceId || '—') + ' · 团队 ' + (b.teamName || '—')));
+      uiText("原环境：实例 {0} · 工作空间 {1} · 团队 {2}", (b.acInstance || '—'), (b.workspaceId || '—'), (b.teamName || '—'))));
   }
   if (dto && dto.window) {
     nodes.push(h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:4px' },
-      '观测窗口：' + fmtReqTime(dto.window.from) + ' ~ ' + fmtReqTime(dto.window.to)));
+      uiText("观测窗口：{0} ~ {1}", fmtReqTime(dto.window.from), fmtReqTime(dto.window.to))));
   }
   const usageNull = h('span', { class: 'dim', style: 'font-size:13px', title: OBS_USAGE_NULL_TIP }, '—');
-  nodes.push(obsSectionBlock('Token 用量', dto && dto.usage, obsUsageTable, usageNull));
+  nodes.push(obsSectionBlock(uiText('Token 用量'), dto && dto.usage, obsUsageTable, usageNull));
   return nodes;
 }
 
@@ -741,7 +741,7 @@ function renderExecObservation(dto, req, taskId) {
   const logsSec = dto && dto.logs;
   return [
     ...renderExecObservationFast(dto),
-    obsSectionBlock('日志', logsSec,
+    obsSectionBlock(uiText('日志'), logsSec,
       () => obsLogsDataArea(req, taskId, logsSec), null,
       (logsSec && logsSec.state !== 'ok') ? obsLogsNonOkBlock(req, taskId) : null),
     // REQ-2026-1699：Trace 专用胶囊包装（双路径之一：full DTO 兼容路径）
@@ -788,14 +788,14 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
   let fastHasContent = false, logsHasContent = false, traceHasContent = false;
   let failBanner = null; // 1678 §5.5：刷新失败横幅单例（重复失败更新同一条；成功后移除）
   const refreshBtn = h('button', {
-    class: 'btn sm', type: 'button', title: '按任务绑定重新查询用量/日志/Trace（只读，不推进队列）',
+    class: 'btn sm', type: 'button', title: uiText('按任务绑定重新查询用量/日志/Trace（只读，不推进队列）'),
     onclick: () => { if (!fastLoading && !logsLoading && !traceLoading) loadFast(); },
-  }, icon('hd-refresh', 16), '刷新');
+  }, icon('hd-refresh', 16), uiText('刷新'));
   const syncRefresh = () => { refreshBtn.disabled = fastLoading || logsLoading || traceLoading; };
   const spinText = t => h('div', { class: 'dim', style: 'font-size:13px' }, spinner(), ' ' + t);
   const slowSpinners = () => {
-    logsHost.replaceChildren(spinText('日志加载中…'));
-    traceHost.replaceChildren(spinText('Trace 加载中…'));
+    logsHost.replaceChildren(spinText(uiText('日志加载中…')));
+    traceHost.replaceChildren(spinText(uiText('Trace 加载中…')));
   };
 
   /** 非破坏性失败横幅（1678 §5.5）：bodyHost 顶部单例，重复失败更新同一条不堆叠；retryFn 记住失败操作
@@ -806,13 +806,13 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
       bodyHost.prepend(failBanner);
     }
     failBanner.replaceChildren(msg + ' ',
-      h('button', { class: 'btn sm', type: 'button', onclick: retryFn }, '重试'));
+      h('button', { class: 'btn sm', type: 'button', onclick: retryFn }, uiText('重试')));
   }
   function clearFailBanner() { if (failBanner) { failBanner.remove(); failBanner = null; } }
 
   /** 分段重试按钮（非 ok/错误段内，§6.2.4）：仅重拉本段；重试期间本段旗标置位防重入 */
   function retryBtn(key) {
-    return h('button', { class: 'btn sm', type: 'button', style: 'margin-top:6px', onclick: () => retrySection(key) }, '重试');
+    return h('button', { class: 'btn sm', type: 'button', style: 'margin-top:6px', onclick: () => retrySection(key) }, uiText('重试'));
   }
   /** 单慢段渲染：五状态徽标 + detail（后端优先 fallback 逐字）+ 数据区；非 ok 段内追加分段重试。
       日志段承载 1678 双视图（ok → obsLogsDataArea 摘要/全量保态；非 ok → obsLogsNonOkBlock 回落层）；
@@ -823,7 +823,7 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
     const tid = slowTaskId || taskId;
     const anchor = key === 'logs' ? obsCaptureAnchor(host, tid) : null;
     const block = key === 'logs'
-      ? obsSectionBlock('日志', sec,
+      ? obsSectionBlock(uiText('日志'), sec,
           () => obsLogsDataArea(req, tid, sec), null,
           (sec && sec.state !== 'ok') ? obsLogsNonOkBlock(req, tid) : null)
       // REQ-2026-1699：Trace 专用胶囊包装（双路径之二：分段路径 paintSection）
@@ -836,7 +836,7 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
   /** 请求级失败（无内容，§6.2.3）：琥珀错误 + 分段重试（422 等后端 detail 原样透传，前端不覆盖后端 message） */
   function paintSectionError(host, key, msg) {
     host.replaceChildren(h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
-      '观测查询失败：' + msg + ' ', retryBtn(key)));
+      uiText("观测查询失败：{0} ", msg), retryBtn(key)));
   }
   /** 超时收敛（无内容，§6.2.3）：unreachable 文案逐字（OBS_STATE_META fallback）+ 分段重试 */
   function paintSectionTimeout(host, key) {
@@ -862,7 +862,7 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
   async function loadFast() {
     if (fastLoading) return;
     fastLoading = true; syncRefresh();
-    if (!fastHasContent) fastHost.replaceChildren(spinText('观测数据加载中…'));
+    if (!fastHasContent) fastHost.replaceChildren(spinText(uiText('观测数据加载中…')));
     try {
       const dto = await API.getExecObservation(req.id, taskId, 'fast', { signal: obsSignal, timeoutMs: 10000 });
       if (!alive()) return;
@@ -875,17 +875,17 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
       if (e && e.aborted) return; // 主动取消静默丢弃
       if (!alive()) return;
       if (fastHasContent) {
-        showFailBanner(e && e.timeout ? OBS_STATE_META.unreachable.text : '观测查询失败：' + e.message, () => loadFast());
+        showFailBanner(e && e.timeout ? OBS_STATE_META.unreachable.text : uiText("观测查询失败：{0}", e.message), () => loadFast());
       } else if (e && e.timeout) {
         // 快段超时：unreachable 文案逐字 + 本段重试
         fastHost.replaceChildren(h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
           OBS_STATE_META.unreachable.text + ' ',
-          h('button', { class: 'btn sm', type: 'button', onclick: () => loadFast() }, '重试')));
+          h('button', { class: 'btn sm', type: 'button', onclick: () => loadFast() }, uiText('重试'))));
       } else {
         // 错误随面板展示和卸载，避免跳到其他页面后仍收到相同的弹出提示。
         fastHost.replaceChildren(h('div', { role: 'alert', style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
-          '观测查询失败：' + e.message + ' ',
-          h('button', { class: 'btn sm', type: 'button', onclick: () => loadFast() }, '重试')));
+          uiText("观测查询失败：{0} ", e.message),
+          h('button', { class: 'btn sm', type: 'button', onclick: () => loadFast() }, uiText('重试'))));
       }
       // 快慢两段共享登录、权限与任务归属校验。共同前提失败时只提供一次重试，保留已展示的数据。
       if ([401, 403, 404, 422].includes(e.status)) {
@@ -908,8 +908,8 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
     if (logsLoading || traceLoading) return;
     logsLoading = true; traceLoading = true; syncRefresh();
     // 初次（无内容）独立 spinner；有内容的刷新保留已展示内容至成功重建（1678 非破坏口径）
-    if (!logsHasContent) logsHost.replaceChildren(spinText('日志加载中…'));
-    if (!traceHasContent) traceHost.replaceChildren(spinText('Trace 加载中…'));
+    if (!logsHasContent) logsHost.replaceChildren(spinText(uiText('日志加载中…')));
+    if (!traceHasContent) traceHost.replaceChildren(spinText(uiText('Trace 加载中…')));
     try {
       const dto = await API.getExecObservation(req.id, slowTaskId || taskId, 'slow', { signal: obsSignal, timeoutMs: 35000 });
       if (!alive()) return;
@@ -921,7 +921,7 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
       if (e && e.aborted) return;
       if (!alive()) return;
       if (logsHasContent || traceHasContent) {
-        showFailBanner(e && e.timeout ? OBS_STATE_META.unreachable.text : '观测查询失败：' + e.message, () => loadSlow());
+        showFailBanner(e && e.timeout ? OBS_STATE_META.unreachable.text : uiText("观测查询失败：{0}", e.message), () => loadSlow());
       } else if (e && e.timeout) {
         paintSectionTimeout(logsHost, 'logs');
         paintSectionTimeout(traceHost, 'trace');
@@ -942,7 +942,7 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
     syncRefresh();
     const host = key === 'logs' ? logsHost : traceHost;
     const hasContent = key === 'logs' ? logsHasContent : traceHasContent;
-    if (!hasContent) host.replaceChildren(spinText(key === 'logs' ? '日志加载中…' : 'Trace 加载中…'));
+    if (!hasContent) host.replaceChildren(spinText(key === 'logs' ? uiText('日志加载中…') : uiText('Trace 加载中…')));
     try {
       const dto = await API.getExecObservation(req.id, slowTaskId || taskId, key, { signal: obsSignal, timeoutMs: 35000 });
       if (!alive()) return;
@@ -953,7 +953,7 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
       if (e && e.aborted) return;
       if (!alive()) return;
       if (hasContent) {
-        showFailBanner(e && e.timeout ? OBS_STATE_META.unreachable.text : '观测查询失败：' + e.message, () => retrySection(key));
+        showFailBanner(e && e.timeout ? OBS_STATE_META.unreachable.text : uiText("观测查询失败：{0}", e.message), () => retrySection(key));
       } else if (e && e.timeout) paintSectionTimeout(host, key);
       else paintSectionError(host, key, e.message);
     } finally {
@@ -971,13 +971,13 @@ function execObservationPanel(req, taskId, obsFast, ctx) {
     slowSpinners();
     loadSlow();
   } else {
-    fastHost.replaceChildren(spinText('观测数据加载中…'));
+    fastHost.replaceChildren(spinText(uiText('观测数据加载中…')));
     slowSpinners();
     loadFast();
   }
   return panel({
-    title: [icon('hd-inspect', 16), '观测'], class: 'mt',
-    sub: '按任务绑定查询原环境 · 用量 / 日志 / Trace 各自独立',
+    title: [icon('hd-inspect', 16), uiText('观测')], class: 'mt',
+    sub: uiText('按任务绑定查询原环境 · 用量 / 日志 / Trace 各自独立'),
     actions: [refreshBtn],
     body: [bodyHost],
   });

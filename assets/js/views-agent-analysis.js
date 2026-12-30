@@ -51,7 +51,7 @@ function aaLoad(key, loader) {
     ent.state = 'ok'; ent.data = data;
   }).catch(err => {
     ent.state = (err && err.status === 404) ? 'missing' : 'error';
-    ent.error = err || new Error('未知错误');
+    ent.error = err || new Error(uiText('未知错误'));
   });
   aaPrune();
   return ent;
@@ -121,7 +121,7 @@ function aaExecutionStats(result, taskId) {
 }
 
 /** E02 数值展示：null/非有限数 → 「未知」；真实 0 → 「0」（rveNum 同口径） */
-function aaNum(v) { return (typeof v === 'number' && Number.isFinite(v)) ? String(v) : '未知'; }
+function aaNum(v) { return (typeof v === 'number' && Number.isFinite(v)) ? String(v) : uiText('未知'); }
 
 /** 配置快照成员级差异（纯函数，configSnapshotDisplay 展示模型）：
     按 agentId 对齐两侧成员，逐字段 model/promptVersionRef/skillVersionRefs 对照；
@@ -140,17 +140,17 @@ function aaConfigDiff(snapsA, snapsB) {
   (db.members || []).forEach(m => { if (m.agentId) mb.set(m.agentId, m); });
   const ids = Array.from(new Set([...ma.keys(), ...mb.keys()]));
   const out = [];
-  const fields = [['model', '模型'], ['promptVersionRef', 'Prompt 版本'], ['skillVersionRefs', 'Skill 版本引用']];
+  const fields = [['model', uiText('模型')], ['promptVersionRef', uiText('Prompt 版本')], ['skillVersionRefs', uiText('Skill 版本引用')]];
   ids.forEach(id => {
     const a = ma.get(id), b = mb.get(id);
-    const name = (a && a.name !== '未知' ? a.name : null) || (b && b.name !== '未知' ? b.name : null) || id;
+    const name = (a && a.name !== uiText('未知') ? a.name : null) || (b && b.name !== uiText('未知') ? b.name : null) || id;
     if (!a || !b) {
-      out.push({ agentId: id, name, field: '成员', left: a ? '存在' : '缺失', right: b ? '存在' : '缺失' });
+      out.push({ agentId: id, name, field: uiText('成员'), left: a ? uiText('存在') : uiText('缺失'), right: b ? uiText('存在') : uiText('缺失') });
       return;
     }
     fields.forEach(([key, label]) => {
-      const va = key === 'skillVersionRefs' ? (a[key] ? a[key].join('、') : '未知') : a[key];
-      const vb = key === 'skillVersionRefs' ? (b[key] ? b[key].join('、') : '未知') : b[key];
+      const va = key === 'skillVersionRefs' ? (a[key] ? a[key].join(HDLocale.listSeparator) : uiText('未知')) : a[key];
+      const vb = key === 'skillVersionRefs' ? (b[key] ? b[key].join(HDLocale.listSeparator) : uiText('未知')) : b[key];
       if (va !== vb) out.push({ agentId: id, name, field: label, left: va, right: vb });
     });
   });
@@ -169,7 +169,7 @@ function aaProjectId(req) {
   if (req && req.projectId != null) return Promise.resolve(req.projectId);
   const ent = aaLoad('proj:' + req.id, () => API.getRequirement(req.id).then(d => {
     const pid = d && d.requirement && d.requirement.projectId;
-    if (pid == null) throw new Error('需求详情未返回项目归属');
+    if (pid == null) throw new Error(uiText('需求详情未返回项目归属'));
     return pid;
   }));
   return ent.promise.then(() => (ent.state === 'ok' ? ent.data : null));
@@ -196,19 +196,19 @@ function rveFailureNode(e, timedOut, retry) {
   const status = e && e.status;
   let text;
   if (timedOut) {
-    text = '证据查询超时：原环境观测通道 35 秒内未响应，请稍后重试（不影响复盘主报告与时间线）';
+    text = uiText('证据查询超时：原环境观测通道 35 秒内未响应，请稍后重试（不影响复盘主报告与时间线）');
   } else if (status === 401) {
-    text = '未登录或会话已失效：请重新登录后再查询使用证据';
+    text = uiText('未登录或会话已失效：请重新登录后再查询使用证据');
   } else if (status === 403) {
-    text = '权限不足：需要项目 developer 及以上角色查看使用证据' + (e.message ? '（' + e.message + '）' : '');
+    text = uiText("权限不足：需要项目 developer 及以上角色查看使用证据{0}", (e.message ? '（' + e.message + '）' : ''));
   } else {
-    text = '证据查询失败：' + ((e && e.message) || '未知错误，请稍后重试');
+    text = uiText("证据查询失败：{0}", ((e && e.message) || uiText('未知错误，请稍后重试')));
   }
   return h('div', null,
     h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7;word-break:break-all' }, text),
     h('div', { style: 'margin-top:8px' },
       h('button', { class: 'btn sm', type: 'button', onclick: () => retry() },
-        icon('hd-refresh', 16), '重试')));
+        icon('hd-refresh', 16), uiText('重试'))));
 }
 
 /** 证据加载器（超时先决；迟到成功丢弃——段已 error，重试才重建） */
@@ -217,7 +217,7 @@ function aaEvidenceLoader(reviewId) {
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      reject(Object.assign(new Error('证据查询超时'), { timedOut: true }));
+      reject(Object.assign(new Error(uiText('证据查询超时')), { timedOut: true }));
     }, RVE_TIMEOUT_MS);
     API.getReviewEvidence(reviewId).then(dto => {
       clearTimeout(timer);
@@ -240,13 +240,13 @@ function reviewEvidenceSection(rv, onEvidence) {
   const details = h('details', { class: 'review-evidence', style: 'margin-top:14px;border:1px solid var(--border);border-radius:10px;padding:10px 14px;background:var(--subtle)' },
     h('summary', { style: 'cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
       icon('hd-inspect', 16),
-      h('span', null, 'Skill 与知识库使用证据'),
-      h('span', { class: 'dim', style: 'font-size:11.5px;font-weight:400' }, '展开按需查询 · 只读')),
+      h('span', null, uiText('Skill 与知识库使用证据')),
+      h('span', { class: 'dim', style: 'font-size:11.5px;font-weight:400' }, uiText('展开按需查询 · 只读'))),
     h('div', { style: 'margin-top:10px' }, bodyHost));
   let loading = false; // 在途防重入（快速连点仅一个在途请求）
   const key = 'ev:' + rv.id;
   const spinNode = () => h('div', { class: 'dim', style: 'display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 0' },
-    spinner(), '使用证据查询中…');
+    spinner(), uiText('使用证据查询中…'));
 
   function paintOk(dto) {
     bodyHost.replaceChildren(renderReviewEvidence(dto));
@@ -321,41 +321,40 @@ function aaReportBody(rv) {
     ? h('div', null,
         tlNode,
         md ? h('div', { style: 'margin-top:14px' },
-          rvSecTitle('诊断报告（agent-reviewer）', 'hd-bulb'),
+          rvSecTitle(uiText('诊断报告（agent-reviewer）'), 'hd-bulb'),
           aaReportText(md)) : null)
     : (md
       ? aaReportText(md)
-      : h('div', { class: 'dim', style: 'font-size:13px' }, '（报告内容为空）'));
+      : h('div', { class: 'dim', style: 'font-size:13px' }, uiText('（报告内容为空）')));
   return { node, tl, tlNode };
 }
 
 /* ---------- 执行身份 / 选择器（AC4） ---------- */
 
 const AA_OUTCOME_META = {
-  success: { label: '成功', tone: 'green' }, failed: { label: '失败', tone: 'red' },
-  running: { label: '执行中', tone: 'cyan' }, cancelled: { label: '已取消', tone: 'gray' },
+  success: { label: uiText('成功'), tone: 'green' }, failed: { label: uiText('失败'), tone: 'red' },
+  running: { label: uiText('执行中'), tone: 'cyan' }, cancelled: { label: uiText('已取消'), tone: 'gray' },
 };
 
 /** 执行身份行：轮次/尝试/通道/taskId/起止/耗时/结果（round-stats 真实行）+ 范围标注 */
 function aaIdentityNode(identity, taskId, picked) {
   if (!identity) {
     return h('div', { class: 'hint', style: 'font-size:12px;line-height:1.6' },
-      '数据来源为需求级（无轮次记录）· 任务 ', copyChip(String(taskId)));
+      uiText('数据来源为需求级（无轮次记录）· 任务 '), copyChip(String(taskId)));
   }
   const om = AA_OUTCOME_META[identity.attemptRow && identity.attemptRow.outcome] || null;
   const r = identity.round || {};
   return h('div', { 'data-aa-identity': '1', style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px' },
-    h('b', null, '第 ' + identity.roundNo + ' 轮 · 第 ' + identity.attempt + ' 次尝试'),
-    badge(identity.channel === 'team' ? '团队' : identity.channel === 'solo' ? '单兵' : '—', 'purple'),
+    h('b', null, uiText("第 {0} 轮 · 第 {1} 次尝试", identity.roundNo, identity.attempt)),
+    badge(identity.channel === 'team' ? uiText('团队') : identity.channel === 'solo' ? uiText('单兵') : '—', 'purple'),
     om ? badge(om.label, om.tone) : null,
-    picked ? badge('手动选定', 'cyan') : null,
+    picked ? badge(uiText('手动选定'), 'cyan') : null,
     copyChip(String(taskId)),
     h('span', { class: 'dim', style: 'font-size:12px' },
-      '开始 ' + fmtEvtTime(r.startedAt) + ' · 结束 ' + fmtEvtTime(r.finishedAt)
-      + ' · 耗时 ' + rvFmtDur(r.durationMs)),
+      uiText("开始 {0} · 结束 {1} · 耗时 {2}", fmtEvtTime(r.startedAt), fmtEvtTime(r.finishedAt), rvFmtDur(r.durationMs))),
     h('span', { class: 'hint', style: 'font-size:11.5px;width:100%' },
-      picked ? '执行级 · 手动选定执行（复盘记录原团队任务未匹配，报告正文仍属该复盘记录）'
-        : '执行级 · 按复盘记录 teamTaskId 匹配原团队任务（不漂移最新轮次）'));
+      picked ? uiText('执行级 · 手动选定执行（复盘记录原团队任务未匹配，报告正文仍属该复盘记录）')
+        : uiText('执行级 · 按复盘记录 teamTaskId 匹配原团队任务（不漂移最新轮次）')));
 }
 
 /** 轮次/尝试选择器（失配提示选择，AC4）：复用观测页 select() 范式；
@@ -366,7 +365,7 @@ function aaExecutionPicker(stats, onPick) {
   const host = h('div', { class: 'stack', style: 'gap:6px;margin-top:8px' });
   let attemptSel = null;
   const roundSel = select({
-    options: [{ value: '', label: '请选择轮次' }].concat(rounds.map(r => ({ value: r.roundNo, label: '第 ' + r.roundNo + ' 轮' }))),
+    options: [{ value: '', label: uiText('请选择轮次') }].concat(rounds.map(r => ({ value: r.roundNo, label: uiText("第 {0} 轮", r.roundNo) }))),
     value: '',
     onChange: v => {
       const r = rounds.find(x => String(x.roundNo) === String(v));
@@ -374,8 +373,8 @@ function aaExecutionPicker(stats, onPick) {
       const ats = r.attempts || [];
       if (attemptSel) attemptSel.remove();
       attemptSel = select({
-        options: ats.length ? ats.map(a => ({ value: a.attempt, label: '第 ' + a.attempt + ' 次尝试' }))
-          : [{ value: '', label: '尚未派发' }],
+        options: ats.length ? ats.map(a => ({ value: a.attempt, label: uiText("第 {0} 次尝试", a.attempt) }))
+          : [{ value: '', label: uiText('尚未派发') }],
         value: ats.length ? ats[ats.length - 1].attempt : '',
         disabled: !ats.length,
         onChange: av => {
@@ -384,16 +383,16 @@ function aaExecutionPicker(stats, onPick) {
           onPick({ roundNo: r.roundNo, attempt: a.attempt, taskId: a.taskId, channel: r.channel, round: r, attemptRow: a });
         },
       });
-      attemptSel.setAttribute('aria-label', '选择尝试');
+      attemptSel.setAttribute('aria-label', uiText('选择尝试'));
       host.append(h('div', { class: 'row', style: 'gap:6px;align-items:center' },
-        h('span', { class: 'hint', style: 'flex:none' }, '尝试'), attemptSel));
+        h('span', { class: 'hint', style: 'flex:none' }, uiText('尝试')), attemptSel));
       const last = ats[ats.length - 1];
       if (last) onPick({ roundNo: r.roundNo, attempt: last.attempt, taskId: last.taskId, channel: r.channel, round: r, attemptRow: last });
     },
   });
-  roundSel.setAttribute('aria-label', '选择轮次');
+  roundSel.setAttribute('aria-label', uiText('选择轮次'));
   host.append(h('div', { class: 'row', style: 'gap:6px;align-items:center' },
-    h('span', { class: 'hint', style: 'flex:none' }, '轮次'), roundSel));
+    h('span', { class: 'hint', style: 'flex:none' }, uiText('轮次')), roundSel));
   return host;
 }
 
@@ -409,42 +408,42 @@ function aaCoverageBadge(label, state, detail) {
 function aaCoverageNode(ctx) {
   const badges = [];
   const e02 = ctx.e02;
-  if (!e02 || e02.state === 'loading') badges.push(aaCoverageBadge('正在读取执行统计', { tone: 'gray' }));
-  else if (e02.state === 'ok' && aaValidE02(e02.data)) badges.push(aaCoverageBadge('执行统计', { tone: 'green' }, '计算版本：' + ((e02.data && e02.data.computeVersion) || '未知')));
-  else if (e02.state === 'ok') badges.push(aaCoverageBadge('执行统计未汇总', { tone: 'gray' }));
-  else if (e02.state === 'missing') badges.push(aaCoverageBadge('E02 统计缺失', { tone: 'amber' }, 'REQ-2026-1771 未交付或该执行无归集记录（降级展示既有真实来源）'));
-  else badges.push(aaCoverageBadge('E02 查询失败', { tone: 'red' }, (e02.error && e02.error.message) || ''));
+  if (!e02 || e02.state === 'loading') badges.push(aaCoverageBadge(uiText('正在读取执行统计'), { tone: 'gray' }));
+  else if (e02.state === 'ok' && aaValidE02(e02.data)) badges.push(aaCoverageBadge(uiText('执行统计'), { tone: 'green' }, uiText("计算版本：{0}", ((e02.data && e02.data.computeVersion) || uiText('未知')))));
+  else if (e02.state === 'ok') badges.push(aaCoverageBadge(uiText('执行统计未汇总'), { tone: 'gray' }));
+  else if (e02.state === 'missing') badges.push(aaCoverageBadge(uiText('E02 统计缺失'), { tone: 'amber' }, uiText('REQ-2026-1771 未交付或该执行无归集记录（降级展示既有真实来源）')));
+  else badges.push(aaCoverageBadge(uiText('E02 查询失败'), { tone: 'red' }, (e02.error && e02.error.message) || ''));
   const obs = ctx.obs;
-  if (!obs || obs.state === 'loading') badges.push(aaCoverageBadge('观测查询中', { tone: 'gray' }));
+  if (!obs || obs.state === 'loading') badges.push(aaCoverageBadge(uiText('观测查询中'), { tone: 'gray' }));
   else if (obs.state === 'ok' && obs.data) {
-    [['usage', 'Token 用量'], ['logs', '日志'], ['trace', 'Trace']].forEach(([k, label]) => {
+    [['usage', uiText('Token 用量')], ['logs', uiText('日志')], ['trace', 'Trace']].forEach(([k, label]) => {
       const sec = obs.data[k];
       const meta = OBS_STATE_META[(sec && sec.state) || 'unreachable'] || OBS_STATE_META.unreachable;
       badges.push(aaCoverageBadge(label + '·' + meta.label, meta, (sec && sec.detail) || meta.text));
     });
-  } else if (obs.state === 'missing') badges.push(aaCoverageBadge('观测无记录', { tone: 'gray' }, '该执行未找到观测记录'));
-  else badges.push(aaCoverageBadge('观测查询失败', { tone: 'red' }, (obs && obs.error && obs.error.message) || ''));
+  } else if (obs.state === 'missing') badges.push(aaCoverageBadge(uiText('观测无记录'), { tone: 'gray' }, uiText('该执行未找到观测记录')));
+  else badges.push(aaCoverageBadge(uiText('观测查询失败'), { tone: 'red' }, (obs && obs.error && obs.error.message) || ''));
   const cfg = ctx.cfg;
-  if (!ctx.identity || ctx.identity.roundNo == null) badges.push(aaCoverageBadge('配置快照·无轮次记录', { tone: 'gray' }, '需求级来源，无法定位轮级配置快照（E01）'));
-  else if (!cfg || cfg.state === 'loading') badges.push(aaCoverageBadge('配置快照查询中', { tone: 'gray' }));
+  if (!ctx.identity || ctx.identity.roundNo == null) badges.push(aaCoverageBadge(uiText('配置快照·无轮次记录'), { tone: 'gray' }, uiText('需求级来源，无法定位轮级配置快照（E01）')));
+  else if (!cfg || cfg.state === 'loading') badges.push(aaCoverageBadge(uiText('配置快照查询中'), { tone: 'gray' }));
   else if (cfg.state === 'ok') {
     const n = ctx.cfgSnaps ? ctx.cfgSnaps.length : 0;
-    badges.push(n ? aaCoverageBadge('配置快照·' + n + ' 条', { tone: 'green' }, 'E01 执行开始留存快照（只读）')
-      : aaCoverageBadge('配置快照·无记录', { tone: 'gray' }, '该执行未留存配置快照，不回退当前配置'));
-  } else if (cfg.state === 'missing') badges.push(aaCoverageBadge('配置快照·轮次不存在', { tone: 'amber' }));
-  else badges.push(aaCoverageBadge('配置快照查询失败', { tone: 'red' }, (cfg.error && cfg.error.message) || ''));
+    badges.push(n ? aaCoverageBadge(uiText("配置快照·{0} 条", n), { tone: 'green' }, uiText('E01 执行开始留存快照（只读）'))
+      : aaCoverageBadge(uiText('配置快照·无记录'), { tone: 'gray' }, uiText('该执行未留存配置快照，不回退当前配置')));
+  } else if (cfg.state === 'missing') badges.push(aaCoverageBadge(uiText('配置快照·轮次不存在'), { tone: 'amber' }));
+  else badges.push(aaCoverageBadge(uiText('配置快照查询失败'), { tone: 'red' }, (cfg.error && cfg.error.message) || ''));
   badges.push(ctx.tl
-    ? (ctx.tl.degraded ? aaCoverageBadge('时间线·部分推导', { tone: 'amber' }, '部分时间数据由任务时间戳推导（事件证据缺失）')
-      : aaCoverageBadge('结构化时间线', { tone: 'green' }))
-    : aaCoverageBadge('纯文本报告', { tone: 'gray' }, '无结构化 timeline（旧版复盘文本原样保留）'));
+    ? (ctx.tl.degraded ? aaCoverageBadge(uiText('时间线·部分推导'), { tone: 'amber' }, uiText('部分时间数据由任务时间戳推导（事件证据缺失）'))
+      : aaCoverageBadge(uiText('结构化时间线'), { tone: 'green' }))
+    : aaCoverageBadge(uiText('纯文本报告'), { tone: 'gray' }, uiText('无结构化 timeline（旧版复盘文本原样保留）')));
   const ev = ctx.ev;
-  if (!ev || ev.state === 'loading') badges.push(aaCoverageBadge('使用证据·未查询', { tone: 'gray' }, '展开「Skill 与知识库使用证据」按需查询'));
+  if (!ev || ev.state === 'loading') badges.push(aaCoverageBadge(uiText('使用证据·未查询'), { tone: 'gray' }, uiText('展开「Skill 与知识库使用证据」按需查询')));
   else if (ev.state === 'ok') {
     const meta = RVE_STATE_META[(ev.data && ev.data.state) || 'unreachable'] || RVE_STATE_META.unreachable;
-    badges.push(aaCoverageBadge('使用证据·' + meta.label, meta, (ev.data && ev.data.detail) || meta.text));
-  } else badges.push(aaCoverageBadge('使用证据查询失败', { tone: 'red' }, (ev.error && ev.error.message) || ''));
+    badges.push(aaCoverageBadge(uiText("使用证据·{0}", meta.label), meta, (ev.data && ev.data.detail) || meta.text));
+  } else badges.push(aaCoverageBadge(uiText('使用证据查询失败'), { tone: 'red' }, (ev.error && ev.error.message) || ''));
   return h('div', { 'data-aa-coverage': '1', style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px' },
-    h('span', { class: 'dim', style: 'font-size:12px;flex:none' }, '数据覆盖'), ...badges);
+    h('span', { class: 'dim', style: 'font-size:12px;flex:none' }, uiText('数据覆盖')), ...badges);
 }
 
 /* ---------- 执行统计（AC2：E02 优先 + 缺失降级 + 真实回落） ---------- */
@@ -455,7 +454,7 @@ function aaE02StatsNode(stats) {
   const totals = (stats.totals && typeof stats.totals === 'object') ? stats.totals : {};
   const body = rows.map(r => [
     h('div', null,
-      h('div', null, r.role || '未知'),
+      h('div', null, r.role || uiText('未知')),
       r.userId ? h('div', { class: 'mono', style: 'font-size:10.5px;color:var(--ink-3);word-break:break-all' }, r.userId) : null),
     h('span', { class: 'mono', style: 'font-size:11.5px' }, r.instance || '—'),
     h('span', { class: 'mono' }, rveDur(r.activeMs)),
@@ -465,7 +464,7 @@ function aaE02StatsNode(stats) {
     h('span', { class: 'mono' }, aaNum(r.failedToolCalls)),
   ]);
   body.push([
-    h('span', { style: 'font-weight:600' }, '合计'), h('span', { class: 'dim' }, '—'),
+    h('span', { style: 'font-weight:600' }, uiText('合计')), h('span', { class: 'dim' }, '—'),
     h('span', { class: 'mono' }, rveDur(totals.activeMs)),
     h('span', { class: 'mono' }, aaNum(totals.modelCalls)),
     h('span', { class: 'mono' }, aaNum(totals.totalTokens)),
@@ -473,14 +472,14 @@ function aaE02StatsNode(stats) {
     h('span', { class: 'mono' }, aaNum(totals.failedToolCalls)),
   ]);
   const nodes = [rveTable(['22%', '12%', '13%', '11%', '12%', '11%', '9%'],
-    ['角色', '实例', '活跃时间(并集)', '模型调用', 'Token 总量', '工具调用', '失败'], body)];
-  const metaBits = ['计算版本：' + (stats.computeVersion || '未知'), '来源：' + (stats.source || '未知')];
-  if (stats.window) metaBits.push('归集窗口：' + fmtEvtTime(stats.window.from) + ' ~ ' + fmtEvtTime(stats.window.to));
+    [uiText('角色'), uiText('实例'), uiText('活跃时间(并集)'), uiText('模型调用'), uiText('Token 总量'), uiText('工具调用'), uiText('失败')], body)];
+  const metaBits = [uiText("计算版本：{0}", (stats.computeVersion || uiText('未知'))), uiText("来源：{0}", (stats.source || uiText('未知')))];
+  if (stats.window) metaBits.push(uiText("归集窗口：{0} ~ {1}", fmtEvtTime(stats.window.from), fmtEvtTime(stats.window.to)));
   nodes.push(h('div', { class: 'dim', style: 'font-size:11.5px;margin-top:6px;line-height:1.7' }, metaBits.join(' · ')));
   const reasons = (Array.isArray(stats.missingReasons) ? stats.missingReasons : []).filter(x => typeof x === 'string' && x);
   if (reasons.length) {
     nodes.push(h('div', { style: 'font-size:11.5px;color:var(--amber);margin-top:4px;line-height:1.7' },
-      '缺失说明：' + reasons.join('；')));
+      uiText("缺失说明：{0}", reasons.join('；'))));
   }
   return h('div', { 'data-aa-e02': 'ok' }, nodes);
 }
@@ -513,28 +512,28 @@ function aaFallbackStatsNode(ctx) {
   if (merged.length) {
     const body = merged.map(m => [
       h('div', null,
-        h('div', null, m.role || '其它'),
+        h('div', null, m.role || uiText('其它')),
         m.userId ? h('div', { class: 'mono', style: 'font-size:10.5px;color:var(--ink-3);word-break:break-all' }, m.userId) : null),
-      h('span', { class: 'mono', title: '复盘 timeline 累计执行时长口径（非 E02 区间并集）' }, rvFmtDur(m.executeMs)),
+      h('span', { class: 'mono', title: uiText('复盘 timeline 累计执行时长口径（非 E02 区间并集）') }, rvFmtDur(m.executeMs)),
       h('span', { class: 'mono' }, rveNum(m.ev && m.ev.mcporterCalls)),
       h('span', { class: 'mono' }, rveNum(m.ev && m.ev.failedCalls)),
-      h('span', { class: 'mono dim' }, '未知'),
-      h('span', { class: 'mono dim' }, '未知'),
+      h('span', { class: 'mono dim' }, uiText('未知')),
+      h('span', { class: 'mono dim' }, uiText('未知')),
     ]);
     nodes.push(rveTable(['24%', '16%', '15%', '12%', '13%', '10%'],
-      ['角色', '活跃时间¹', '工具调用²', '失败²', 'Token', '模型调用'], body));
+      [uiText('角色'), uiText('活跃时间¹'), uiText('工具调用²'), uiText('失败²'), 'Token', uiText('模型调用')], body));
   } else {
-    nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px' }, '暂无分角色统计。'));
+    nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('暂无分角色统计。')));
   }
   const usage = (ctx.obs && ctx.obs.state === 'ok' && ctx.obs.data && ctx.obs.data.usage
     && ctx.obs.data.usage.state === 'ok' && Array.isArray(ctx.obs.data.usage.data))
     ? sumExecUsage(ctx.obs.data.usage.data) : null;
   nodes.push(h('div', { class: 'dim', style: 'font-size:11.5px;margin-top:6px;line-height:1.7' },
-    'Token 合计（观测口径）：' + (usage
-      ? '总 ' + usage.total + ' · 输入 ' + usage.input + ' · 输出 ' + usage.output + ' · 缓存命中 ' + usage.cached
-      : '未知（观测用量缺失）')));
+    uiText("Token 合计（观测口径）：{0}", (usage
+      ? uiText("总 {0} · 输入 {1} · 输出 {2} · 缓存命中 {3}", usage.total, usage.input, usage.output, usage.cached)
+      : uiText('未知（观测用量缺失）')))));
   if (merged.length) nodes.push(h('div', { class: 'hint', style: 'margin-top:6px' },
-    '¹ 复盘时间线中的累计时长。² 展开使用证据后可查看工具调用次数。'));
+    uiText('¹ 复盘时间线中的累计时长。² 展开使用证据后可查看工具调用次数。')));
   return h('div', { 'data-aa-e02': 'fallback' }, nodes);
 }
 
@@ -545,12 +544,12 @@ function aaStatsNode(ctx, retryE02) {
   const nodes = [];
   if (e02 && e02.state === 'error') {
     nodes.push(h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
-      'E02 执行统计查询失败：' + ((e02.error && e02.error.message) || '未知错误') + ' ',
-      h('button', { class: 'btn sm', type: 'button', onclick: () => retryE02() }, icon('hd-refresh', 14), '重试')));
+      uiText("E02 执行统计查询失败：{0} ", ((e02.error && e02.error.message) || uiText('未知错误'))),
+      h('button', { class: 'btn sm', type: 'button', onclick: () => retryE02() }, icon('hd-refresh', 14), uiText('重试'))));
   } else {
     nodes.push(h('details', { 'data-aa-degraded': '1', class: 'review-stat-note' },
-      h('summary', null, '暂未汇总，以下数据来自实时观测和复盘记录。'),
-      h('p', null, 'E02 执行统计不可用。未找到与本次执行唯一匹配的统计记录（REQ-2026-1771）。')));
+      h('summary', null, uiText('暂未汇总，以下数据来自实时观测和复盘记录。')),
+      h('p', null, uiText('E02 执行统计不可用。未找到与本次执行唯一匹配的统计记录（REQ-2026-1771）。'))));
   }
   nodes.push(aaFallbackStatsNode(ctx));
   return h('div', null, nodes);
@@ -574,21 +573,21 @@ function aaLogsSummary(rows, req, taskId, obsLink) {
   const nodes = [];
   if (entries.length) {
     entries.forEach(e => {
-      const msg = e.msg == null ? '（无错误消息）' : String(e.msg);
+      const msg = e.msg == null ? uiText('（无错误消息）') : String(e.msg);
       nodes.push(h('div', { style: 'display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:4px 0;border-bottom:1px dashed var(--line);font-size:12px' },
         badge(e.kind, 'red'),
-        h('span', { class: 'mono', style: 'flex:none' }, '发生 ' + e.count + ' 次'),
-        h('span', { class: 'dim', style: 'flex:none' }, '最近 ' + fmtReqTime(e.time)),
+        h('span', { class: 'mono', style: 'flex:none' }, uiText("发生 {0} 次", e.count)),
+        h('span', { class: 'dim', style: 'flex:none' }, uiText("最近 {0}", fmtReqTime(e.time))),
         h('span', { style: 'flex:1;min-width:0;word-break:break-all;color:var(--ink2)', title: msg.slice(0, 2000) },
           msg.length > 200 ? msg.slice(0, 200) + '…' : msg)));
     });
   } else {
-    nodes.push(h('div', { style: 'display:flex;align-items:center;gap:8px;padding:6px 0' }, badge('无异常', 'green')));
+    nodes.push(h('div', { style: 'display:flex;align-items:center;gap:8px;padding:6px 0' }, badge(uiText('无异常'), 'green')));
   }
   if (obsLink) {
     nodes.push(h('div', { style: 'margin-top:6px' },
-      h('button', { class: 'btn sm ghost', type: 'button', title: '只读直达任务观测页签（全量日志/事件/Trace）',
-        onclick: () => navigate(obsLink) }, icon('hd-inspect', 14), '查看全量日志与事件')));
+      h('button', { class: 'btn sm ghost', type: 'button', title: uiText('只读直达任务观测页签（全量日志/事件/Trace）'),
+        onclick: () => navigate(obsLink) }, icon('hd-inspect', 14), uiText('查看全量日志与事件'))));
   }
   return h('div', null, nodes);
 }
@@ -598,7 +597,7 @@ function aaObservationNode(dto, req, taskId, obsLink) {
   const logsSec = dto && dto.logs;
   return h('div', null,
     ...renderExecObservationFast(dto),
-    obsSectionBlock('日志', logsSec,
+    obsSectionBlock(uiText('日志'), logsSec,
       data => aaLogsSummary(data, req, taskId, obsLink), null,
       (logsSec && logsSec.state !== 'ok') ? h('div', null, obsProgressNode(req, taskId)) : null),
     obsTraceSectionBlock(dto && dto.trace, taskId));
@@ -609,33 +608,33 @@ function aaObservationNode(dto, req, taskId, obsLink) {
 /** 配置版本对比只读弹层：左=当前执行快照；右=显式选择对比执行（轮次/尝试）后加载快照卡并排 +
     成员级差异清单（aaConfigDiff 纯函数）。全程 GET，零写请求；无自动选择（不静默跳最新） */
 function aaOpenConfigCompare(req, identity, currentSnaps) {
-  const rightHost = h('div', null, h('div', { class: 'dim', style: 'font-size:12.5px' }, '请选择对比执行（轮次/尝试）'));
+  const rightHost = h('div', null, h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('请选择对比执行（轮次/尝试）')));
   const diffHost = h('div', null);
   const leftCol = h('div', { style: 'flex:1;min-width:260px' },
     h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:6px' },
-      '当前执行：第 ' + identity.roundNo + ' 轮 · 第 ' + identity.attempt + ' 次尝试'),
+      uiText("当前执行：第 {0} 轮 · 第 {1} 次尝试", identity.roundNo, identity.attempt)),
     ...currentSnaps.map(s => configSnapshotCard(s, {})));
   const rightCol = h('div', { style: 'flex:1;min-width:260px' }, rightHost);
   const dlg = modal({
-    title: '配置版本对比（只读）', width: 1080,
+    title: uiText('配置版本对比（只读）'), width: 1080,
     body: [
       h('div', { class: 'hint', style: 'font-size:12px;margin-bottom:8px' },
-        '对比两次执行的团队配置快照（E01 留存记录）；缺失字段显「未知」，不回退当前配置，不发起任何写请求。'),
+        uiText('对比两次执行的团队配置快照（E01 留存记录）；缺失字段显「未知」，不回退当前配置，不发起任何写请求。')),
       h('div', { style: 'display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start' }, leftCol, rightCol),
       diffHost,
     ],
-    footer: [h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, '关闭')],
+    footer: [h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, uiText('关闭'))],
   });
   const roundsEnt = aaSeg('rounds:' + req.id);
   const stats = roundsEnt && roundsEnt.state === 'ok' ? roundsEnt.data : null;
   const rounds = (stats && stats.rounds) || [];
   if (!rounds.length) {
-    rightHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, '无轮次记录，无法选择对比执行'));
+    rightHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无轮次记录，无法选择对比执行')));
     return;
   }
   const picker = aaExecutionPicker(stats, picked => {
     rightHost.replaceChildren(h('div', { class: 'dim', style: 'display:flex;align-items:center;gap:8px;font-size:13px' },
-      spinner(), '配置快照加载中…'));
+      spinner(), uiText('配置快照加载中…')));
     diffHost.replaceChildren();
     const ent = aaLoad('cfg:' + req.id + ':' + picked.roundNo,
       () => API.getRequirementRoundConfigSnapshots(req.id, picked.roundNo));
@@ -644,28 +643,28 @@ function aaOpenConfigCompare(req, identity, currentSnaps) {
       const cur = aaSeg('cfg:' + req.id + ':' + picked.roundNo);
       if (!cur || cur.state !== 'ok') {
         rightHost.replaceChildren(h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
-          '对比执行配置快照加载失败：' + ((cur && cur.error && cur.error.message) || '未知错误')));
+          uiText("对比执行配置快照加载失败：{0}", ((cur && cur.error && cur.error.message) || uiText('未知错误')))));
         return;
       }
       const snaps = (cur.data.snapshots || []).filter(s => s && String(s.teamTaskId) === String(picked.taskId));
       rightHost.replaceChildren(
         h('div', { class: 'dim', style: 'font-size:12px;margin-bottom:6px' },
-          '对比执行：第 ' + picked.roundNo + ' 轮 · 第 ' + picked.attempt + ' 次尝试'),
+          uiText("对比执行：第 {0} 轮 · 第 {1} 次尝试", picked.roundNo, picked.attempt)),
         ...(snaps.length ? snaps.map(s => configSnapshotCard(s, {}))
-          : [h('div', { class: 'dim', style: 'font-size:12.5px' }, '该执行无配置快照记录（历史执行未留存快照）')]));
+          : [h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('该执行无配置快照记录（历史执行未留存快照）'))]));
       const diffs = aaConfigDiff(currentSnaps, snaps);
       diffHost.replaceChildren(h('div', { style: 'margin-top:12px' },
-        rvSecTitle('成员级差异（配置声明优先）', 'hd-compare'),
+        rvSecTitle(uiText('成员级差异（配置声明优先）'), 'hd-compare'),
         diffs.length
-          ? rveTable(['22%', '18%', '30%', '30%'], ['成员', '字段', '当前执行', '对比执行'],
+          ? rveTable(['22%', '18%', '30%', '30%'], [uiText('成员'), uiText('字段'), uiText('当前执行'), uiText('对比执行')],
               diffs.map(d => [h('span', null, d.name), h('span', null, d.field),
                 h('span', { class: 'mono', style: 'font-size:11.5px;word-break:break-all' }, d.left),
                 h('span', { class: 'mono', style: 'font-size:11.5px;word-break:break-all' }, d.right)]))
-          : h('div', { class: 'dim', style: 'font-size:12.5px' }, '两侧配置无成员级差异（或无成员证据，不虚构）')));
+          : h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('两侧配置无成员级差异（或无成员证据，不虚构）'))));
     });
   });
   rightHost.replaceChildren(
-    h('div', { class: 'dim', style: 'font-size:12.5px;margin-bottom:6px' }, '请选择对比执行（轮次/尝试），不会自动选择最新轮次'),
+    h('div', { class: 'dim', style: 'font-size:12.5px;margin-bottom:6px' }, uiText('请选择对比执行（轮次/尝试），不会自动选择最新轮次')),
     picker);
 }
 
@@ -690,10 +689,10 @@ function aaRoleRows(ctx) {
 function aaRoleLinksNode(ctx, projectId, evidenceDetails) {
   const rows = aaRoleRows(ctx);
   if (!rows.length) {
-    return h('div', { class: 'dim', style: 'font-size:12.5px' }, '无角色数据（复盘时间线与使用证据均缺失）');
+    return h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无角色数据（复盘时间线与使用证据均缺失）'));
   }
   if (projectId == null) {
-    return h('div', { class: 'dim', style: 'font-size:12.5px' }, '项目归属未知，无法生成只读定位链接（不虚构路径）');
+    return h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('项目归属未知，无法生成只读定位链接（不虚构路径）'));
   }
   const nodes = (ctx.tl && Array.isArray(ctx.tl.nodes)) ? ctx.tl.nodes : [];
   const list = h('div', { class: 'stack', style: 'gap:6px' });
@@ -702,25 +701,25 @@ function aaRoleLinksNode(ctx, projectId, evidenceDetails) {
     const links = [];
     subNodes.forEach(n => {
       links.push(h('button', { class: 'btn sm ghost', type: 'button',
-        title: '只读直达子任务回放：' + (n.title || n.subTaskId),
+        title: uiText("只读直达子任务回放：{0}", (n.title || n.subTaskId)),
         onclick: () => navigate(aaObsLink(projectId, ctx.reqCode, ctx.identity, 'replay', n.subTaskId)) },
-        icon('hd-inspect', 13), '子任务·' + (n.title || n.subTaskId)));
+        icon('hd-inspect', 13), uiText("子任务·{0}", (n.title || n.subTaskId))));
     });
     if (!subNodes.length) {
-      links.push(h('button', { class: 'btn sm ghost', type: 'button', title: '只读直达该执行的子任务回放',
+      links.push(h('button', { class: 'btn sm ghost', type: 'button', title: uiText('只读直达该执行的子任务回放'),
         onclick: () => navigate(aaObsLink(projectId, ctx.reqCode, ctx.identity, 'replay')) },
-        icon('hd-inspect', 13), '子任务回放'));
+        icon('hd-inspect', 13), uiText('子任务回放')));
     }
-    links.push(h('button', { class: 'btn sm ghost', type: 'button', title: '只读直达该执行的任务观测（用量/日志/Trace/事件）',
+    links.push(h('button', { class: 'btn sm ghost', type: 'button', title: uiText('只读直达该执行的任务观测（用量/日志/Trace/事件）'),
       onclick: () => navigate(aaObsLink(projectId, ctx.reqCode, ctx.identity, 'task')) },
-      icon('hd-chart', 13), '观测记录'));
-    links.push(h('button', { class: 'btn sm ghost', type: 'button', title: '展开本页 Skill 与知识库使用证据区（只读）',
+      icon('hd-chart', 13), uiText('观测记录')));
+    links.push(h('button', { class: 'btn sm ghost', type: 'button', title: uiText('展开本页 Skill 与知识库使用证据区（只读）'),
       onclick: () => {
         if (evidenceDetails && evidenceDetails.isConnected) {
           evidenceDetails.open = true;
           evidenceDetails.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }
-      } }, icon('book', 13), 'Skill 证据'));
+      } }, icon('book', 13), uiText('Skill 证据')));
     list.append(h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' },
       badge(role, 'gray'),
       userId ? h('span', { class: 'mono dim', style: 'font-size:10.5px;word-break:break-all' }, userId) : null,
@@ -753,7 +752,7 @@ function agentAnalysisBlock(rv, req, opts) {
   const configHost = h('div', null);
   const roleHost = h('div', null);
   const analysisHost = h('div', { 'data-aa-analysis': '1', style: 'margin-top:14px;border-top:1px dashed var(--line);padding-top:10px' },
-    rvSecTitle('Agent 分析 · 单次执行', 'hd-inspect'),
+    rvSecTitle(uiText('Agent 分析 · 单次执行'), 'hd-inspect'),
     identityHost, coverageHost,
     h('div', { style: 'margin-top:10px' }, statsHost),
     h('div', { style: 'margin-top:10px' }, obsHost),
@@ -785,7 +784,7 @@ function agentAnalysisBlock(rv, req, opts) {
   function paintCoverage() { coverageHost.replaceChildren(aaCoverageNode(ctx())); }
   function paintStats() {
     statsHost.replaceChildren(h('div', null,
-      rvSecTitle('执行统计', 'hd-chart'),
+      rvSecTitle(uiText('执行统计'), 'hd-chart'),
       aaStatsNode(ctx(), () => {
         const ent = aaReload(segKey.e02(), e02Loader);
         ent.promise.then(() => { if (root.isConnected) { paintStats(); paintCoverage(); } });
@@ -795,15 +794,15 @@ function agentAnalysisBlock(rv, req, opts) {
     const ent = aaSeg(segKey.obs());
     if (!ent || ent.state === 'loading') {
       obsHost.replaceChildren(h('div', { class: 'dim', style: 'display:flex;align-items:center;gap:8px;font-size:13px' },
-        spinner(), '观测数据加载中…'));
+        spinner(), uiText('观测数据加载中…')));
       return;
     }
     if (ent.state !== 'ok') {
       obsHost.replaceChildren(h('div', null,
-        rvSecTitle('观测详情', 'hd-inspect'),
+        rvSecTitle(uiText('观测详情'), 'hd-inspect'),
         h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
-          '观测查询失败：' + ((ent.error && ent.error.message) || '未知错误') + ' ',
-          h('button', { class: 'btn sm', type: 'button', onclick: () => loadObs(true) }, icon('hd-refresh', 14), '重试'))));
+          uiText("观测查询失败：{0} ", ((ent.error && ent.error.message) || uiText('未知错误'))),
+          h('button', { class: 'btn sm', type: 'button', onclick: () => loadObs(true) }, icon('hd-refresh', 14), uiText('重试')))));
       return;
     }
     aaProjectId(req).then(pid => {
@@ -811,22 +810,22 @@ function agentAnalysisBlock(rv, req, opts) {
       projectId = pid;
       const link = pid != null ? aaObsLink(pid, reqCode, identity, 'task') : null;
       obsHost.replaceChildren(h('div', null,
-        rvSecTitle('观测详情', 'hd-inspect'),
+        rvSecTitle(uiText('观测详情'), 'hd-inspect'),
         aaObservationNode(ent.data, req, analysisTaskId, link)));
       paintRoles();
     });
   }
   function paintConfig() {
     const ent = identity ? aaSeg(segKey.cfg()) : null;
-    const nodes = [rvSecTitle('配置快照（E01）', 'hd-capture')];
+    const nodes = [rvSecTitle(uiText('配置快照（E01）'), 'hd-capture')];
     if (!identity || identity.roundNo == null) {
-      nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px' }, '无轮次记录，无法定位轮级配置快照（E01）；不回退当前配置'));
+      nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无轮次记录，无法定位轮级配置快照（E01）；不回退当前配置')));
       configHost.replaceChildren(h('div', null, nodes));
       return;
     }
     if (!ent || ent.state === 'loading') {
       nodes.push(h('div', { class: 'dim', style: 'display:flex;align-items:center;gap:8px;font-size:13px' },
-        spinner(), '配置快照加载中…'));
+        spinner(), uiText('配置快照加载中…')));
       configHost.replaceChildren(h('div', null, nodes));
       return;
     }
@@ -834,41 +833,41 @@ function agentAnalysisBlock(rv, req, opts) {
       const st = ent.error && ent.error.status;
       const retryable = !(st === 403 || st === 404 || st === 400);
       nodes.push(h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
-        (st === 403 ? '无权限查看该需求配置快照（请联系管理员开通项目权限）'
-          : st === 404 ? '该轮次不存在（请重新选择执行）'
-          : '配置快照加载失败：' + ((ent.error && ent.error.message) || '未知错误')),
-        retryable ? h('button', { class: 'btn sm', type: 'button', style: 'margin-left:8px', onclick: () => loadConfig(true) }, '重试') : null));
+        (st === 403 ? uiText('无权限查看该需求配置快照（请联系管理员开通项目权限）')
+          : st === 404 ? uiText('该轮次不存在（请重新选择执行）')
+          : uiText("配置快照加载失败：{0}", ((ent.error && ent.error.message) || uiText('未知错误')))),
+        retryable ? h('button', { class: 'btn sm', type: 'button', style: 'margin-left:8px', onclick: () => loadConfig(true) }, uiText('重试')) : null));
       configHost.replaceChildren(h('div', null, nodes));
       return;
     }
     cfgSnaps = (ent.data.snapshots || []).filter(s => s && String(s.teamTaskId) === String(analysisTaskId));
     if (!cfgSnaps.length) {
       nodes.push(h('div', { class: 'dim', style: 'font-size:12.5px' },
-        '该执行暂无配置快照记录（历史执行未留存快照，不回退当前配置）'));
+        uiText('该执行暂无配置快照记录（历史执行未留存快照，不回退当前配置）')));
     } else {
       nodes.push(h('div', { style: 'display:flex;flex-direction:column;gap:8px' },
         ...cfgSnaps.map(s => configSnapshotCard(s, {}))));
       // AC6：版本对比入口仅在当前执行存在 E01 快照时渲染（缺 E01 → 隐藏，无死链）
       nodes.push(h('div', { style: 'margin-top:8px' },
         h('button', { class: 'btn sm', type: 'button', 'data-aa-config-compare': '1',
-          title: '只读对比另一执行的团队配置快照（E01）',
+          title: uiText('只读对比另一执行的团队配置快照（E01）'),
           onclick: () => aaOpenConfigCompare(req, identity, cfgSnaps) },
-          icon('hd-compare', 14), '配置版本对比')));
+          icon('hd-compare', 14), uiText('配置版本对比'))));
     }
     nodes.push(h('div', { class: 'hint', style: 'font-size:11px;margin-top:6px' },
-      '快照为执行开始时点的留存记录（只读），不随当前配置变化；缺失字段显示「未知」。'));
+      uiText('快照为执行开始时点的留存记录（只读），不随当前配置变化；缺失字段显示「未知」。')));
     configHost.replaceChildren(h('div', null, nodes));
     paintCoverage();
   }
   function paintRoles() {
     roleHost.replaceChildren(h('div', null,
-      rvSecTitle('角色定位（只读直达）', 'tasks'),
+      rvSecTitle(uiText('角色定位（只读直达）'), 'tasks'),
       aaRoleLinksNode(ctx(), projectId, evidenceDetails)));
   }
   function paintIdentity() {
     if (!identityResolved) {
       identityHost.replaceChildren(h('div', { class: 'dim', style: 'display:flex;align-items:center;gap:8px;font-size:13px' },
-        spinner(), '执行身份匹配中…'));
+        spinner(), uiText('执行身份匹配中…')));
       return;
     }
     if (identity === null && aaSeg('rounds:' + reqCode) && aaSeg('rounds:' + reqCode).state === 'ok'
@@ -877,18 +876,17 @@ function agentAnalysisBlock(rv, req, opts) {
       const stats = aaSeg('rounds:' + reqCode).data;
       identityHost.replaceChildren(h('div', { 'data-aa-unmatched': '1' },
         h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
-          '未匹配到原团队任务执行：复盘记录 teamTaskId（' + reviewTaskId + '）在该需求轮次记录中无对应尝试。'
-          + '请选择要分析的执行（不会自动跳转到最新轮次）；上方报告正文仍属本复盘记录。'),
+          uiText("未匹配到原团队任务执行：复盘记录 teamTaskId（{0}）在该需求轮次记录中无对应尝试。请选择要分析的执行（不会自动跳转到最新轮次）；上方报告正文仍属本复盘记录。", reviewTaskId)),
         aaExecutionPicker(stats, p => {
           identity = p; analysisTaskId = String(p.taskId); picked = true;
           root.setAttribute('data-aa-task', analysisTaskId);
           paintIdentity(); loadAnalysisSegs();
         })));
-      statsHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, '选定执行后加载执行统计'));
-      obsHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, '选定执行后加载观测详情'));
-      configHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, '选定执行后加载配置快照'));
-      roleHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, '选定执行后加载角色定位'));
-      coverageHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12px;margin-top:8px' }, '数据覆盖：选定执行后展示各来源可用性'));
+      statsHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('选定执行后加载执行统计')));
+      obsHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('选定执行后加载观测详情')));
+      configHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('选定执行后加载配置快照')));
+      roleHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('选定执行后加载角色定位')));
+      coverageHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12px;margin-top:8px' }, uiText('数据覆盖：选定执行后展示各来源可用性')));
       return;
     }
     identityHost.replaceChildren(aaIdentityNode(identity, analysisTaskId, picked));
@@ -932,7 +930,7 @@ function agentAnalysisBlock(rv, req, opts) {
 
   /* 身份解析：round-stats 匹配 teamTaskId（AC4）；需求级（roundCount=0）直接执行级分析 */
   paintIdentity();
-  coverageHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12px;margin-top:8px' }, '数据覆盖：执行身份匹配中…'));
+  coverageHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12px;margin-top:8px' }, uiText('数据覆盖：执行身份匹配中…')));
   const roundsEnt = aaRounds(reqCode);
   roundsEnt.promise.then(() => {
     if (!root.isConnected) return;
@@ -940,13 +938,13 @@ function agentAnalysisBlock(rv, req, opts) {
     if (!cur || cur.state !== 'ok') {
       identityHost.replaceChildren(h('div', null,
         h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.7' },
-          '轮次数据加载失败：' + ((cur && cur.error && cur.error.message) || '未知错误') + ' ',
+          uiText("轮次数据加载失败：{0} ", ((cur && cur.error && cur.error.message) || uiText('未知错误'))),
           h('button', { class: 'btn sm', type: 'button', onclick: () => {
             const e2 = aaReload('rounds:' + reqCode, () => API.getRequirementRoundStats(reqCode));
             paintIdentity();
             e2.promise.then(() => { if (root.isConnected) resolveIdentity(); });
-          } }, '重试')),
-        h('div', { class: 'hint', style: 'font-size:12px;margin-top:4px' }, '任务 ' + reviewTaskId + '（报告正文不受影响）')));
+          } }, uiText('重试'))),
+        h('div', { class: 'hint', style: 'font-size:12px;margin-top:4px' }, uiText("任务 {0}（报告正文不受影响）", reviewTaskId))));
       return;
     }
     resolveIdentity();

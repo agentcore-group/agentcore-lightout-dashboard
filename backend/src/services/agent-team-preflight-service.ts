@@ -78,7 +78,7 @@ export async function preflightAgentTeam(projectId: number, body: CreateTeamBody
     });
     return finalize(items);   // 凭证缺失时后续远程检查无从执行
   }
-  const rt: AgentcoreAdminCtx = { region: body.region, workspaceId: body.workspaceId, ak: creds.ak, sk: creds.sk };
+  const rt: AgentcoreAdminCtx = { region: body.region, workspaceId: body.workspaceId, ak: creds.ak, sk: creds.sk, securityToken: creds.securityToken };
 
   /* ---------- B1 返修（评审 §4）：只读占位符解析（与 resolveMcpPlaceholders 同规则，纯内存不改请求体） ----------
    * 前端 assembleCreatePayload 对 builtin/external MCP 保留占位符（heidengBaseUrl 单独传参，创建时才解析），
@@ -276,8 +276,8 @@ export async function preflightAgentTeam(projectId: number, body: CreateTeamBody
   // 团队名：包流程收紧为 conflict（避免把既有团队静默当本次产物）；非包流程保持既有按名复用
   const sameTeam = teams.find(t => t.name === body.teamName);
   if (sameTeam) {
-    add(packageFlow
-      ? { key: 'name-team', group: 'naming', label: `团队名「${body.teamName}」`, status: 'conflict', detail: '目标工作空间已有同名团队：包流程不允许静默复用，请改名（如加后缀）', hint: '向导建议追加 -c 等后缀' }
+    add(packageFlow || body.requireNewTeam
+      ? { key: 'name-team', group: 'naming', label: `团队名「${body.teamName}」`, status: 'conflict', detail: '工作空间内已有同名团队，请更换名称或导入已有团队', hint: '向导建议追加 -c 等后缀' }
       : { key: 'name-team', group: 'naming', label: `团队名「${body.teamName}」`, status: 'reuse', detail: '同名团队将按既有口径复用' });
   } else {
     add({ key: 'name-team', group: 'naming', label: `团队名「${body.teamName}」`, status: 'create', detail: '将新建团队' });

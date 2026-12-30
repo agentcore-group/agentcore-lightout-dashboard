@@ -18,11 +18,11 @@ window.Views = window.Views || {};
 /* ---------- 纯函数：事件 → 条目 ---------- */
 
 const AT_FILTERS = [
-  { key: 'all', label: '全部' },
-  { key: 'text', label: '文本' },
-  { key: 'tool', label: '工具调用' },
-  { key: 'thinking', label: '思考' },
-  { key: 'other', label: '其它' },
+  { key: 'all', label: uiText('全部') },
+  { key: 'text', label: uiText('文本') },
+  { key: 'tool', label: uiText('工具调用') },
+  { key: 'thinking', label: uiText('思考') },
+  { key: 'other', label: uiText('其它') },
 ];
 
 /** 单条事件的增量文本（已合并行取 delta；单条截断行取 preview） */
@@ -180,7 +180,7 @@ function atFilterCounts(items) {
 
 /** 时间：MM-DD HH:mm:ss（服务端 UTC ISO → 本地时区；Intl 缺失/非法值回落「—」） */
 const AT_TIME_FMT = typeof Intl !== 'undefined'
-  ? new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+  ? new Intl.DateTimeFormat(HDLocale.tag, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
   : null;
 function atFmtTime(iso) {
   if (!iso || !AT_TIME_FMT) return '—';
@@ -221,7 +221,7 @@ function atPretty(text) {
 }
 
 function atPre(txt) {
-  return h('pre', { class: 'log', style: AT_PRE_STYLE + ';height:auto' }, txt || '（空）');
+  return h('pre', { class: 'log', style: AT_PRE_STYLE + ';height:auto' }, txt || uiText('（空）'));
 }
 
 /** 工具参数展示文本：流式增量优先，缺省回落 START/END 自带的 args 对象 */
@@ -234,61 +234,61 @@ function atItemNode(it, openState) {
   if (it.kind === 'run') {
     if (it.phase === 'start') {
       return h('div', { style: 'display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink2);padding:4px 0' },
-        icon('hd-play', 13), '运行开始', it.at ? h('span', { class: 'num' }, atFmtTime(it.at)) : null);
+        icon('hd-play', 13), uiText('运行开始'), it.at ? h('span', { class: 'num' }, atFmtTime(it.at)) : null);
     }
     return h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;padding:6px 0;color:' + (it.ok ? 'var(--ink2)' : 'var(--red)') },
       icon(it.ok ? 'hd-done' : 'hd-failure', 13),
-      it.ok ? '运行结束' : '运行结束 · 失败',
+      it.ok ? uiText('运行结束') : uiText('运行结束 · 失败'),
       it.at ? h('span', { class: 'num' }, atFmtTime(it.at)) : null,
       it.message ? h('span', { style: 'word-break:break-word' }, it.message) : null);
   }
   if (it.kind === 'step') {
     return h('div', { style: 'display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink2);padding:2px 0' },
-      icon('hd-arrow', 12), '步骤' + (it.name ? '「' + it.name + '」' : '') + (it.phase === 'start' ? '开始' : '结束'));
+      icon('hd-arrow', 12), uiText("步骤{0}{1}", (it.name ? '「' + it.name + '」' : ''), (it.phase === 'start' ? uiText('开始') : uiText('结束'))));
   }
   if (it.kind === 'text') {
     return h('div', { style: 'display:flex;gap:8px;align-items:flex-start;padding:6px 0;min-width:0' },
       h('span', { style: 'flex:none;color:var(--cyan);margin-top:3px' }, icon('hd-chat', 14)),
       h('div', { style: 'flex:1;min-width:0' },
         !it.text
-          ? h('span', { class: 'dim', style: 'font-size:12.5px' }, it.done ? '（空消息）' : '生成中…')
+          ? h('span', { class: 'dim', style: 'font-size:12.5px' }, it.done ? uiText('（空消息）') : uiText('生成中…'))
           : atMarkdown(it.text + (!it.done ? ' …' : '')),
-        it.truncated ? h('div', { class: 'hint', style: 'margin-top:2px' }, '该段内容超出单条记录上限，已截断') : null));
+        it.truncated ? h('div', { class: 'hint', style: 'margin-top:2px' }, uiText('该段内容超出单条记录上限，已截断')) : null));
   }
   if (it.kind === 'thinking') {
-    return atDetails(openState, it.key, '思考过程' + (it.text ? '（' + it.text.length + ' 字）' : ''),
+    return atDetails(openState, it.key, uiText("思考过程{0}", (it.text ? uiText("（{0} 字）", it.text.length) : '')),
       h('div', { style: 'white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.7;color:var(--ink2);max-height:260px;overflow-y:auto' },
-        it.text || '（空）'));
+        it.text || uiText('（空）')));
   }
   if (it.kind === 'tool') {
     const args = atToolArgs(it);
     const stateBadge = it.failed
-      ? badge('失败', 'red')
-      : it.state === 'result' ? badge('完成', 'gray')
-        : h('span', { class: 'dim', style: 'display:inline-flex;gap:5px;align-items:center;font-size:12px' }, spinner(), '执行中');
+      ? badge(uiText('失败'), 'red')
+      : it.state === 'result' ? badge(uiText('完成'), 'gray')
+        : h('span', { class: 'dim', style: 'display:inline-flex;gap:5px;align-items:center;font-size:12px' }, spinner(), uiText('执行中'));
     return h('div', { style: 'border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0' + (it.failed ? ';border-color:var(--red)' : '') },
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
         h('span', { style: 'color:var(--ink2)' }, icon('hd-inspect', 14)),
-        h('span', { class: 'mono', style: 'font-weight:600;font-size:12.5px;word-break:break-all' }, it.name || '调用工具'),
+        h('span', { class: 'mono', style: 'font-weight:600;font-size:12.5px;word-break:break-all' }, it.name || uiText('调用工具')),
         stateBadge,
         it.at ? h('span', { class: 'dim num', style: 'font-size:11.5px' }, atFmtTime(it.at)) : null),
       args
-        ? atDetails(openState, it.key + ':args', '参数（' + args.length + ' 字' + (it.argsTruncated ? '，已截断' : '') + '）', atPre(atPretty(args)))
-        : h('div', { class: 'dim', style: 'font-size:12px;margin-top:2px' }, '无参数'),
+        ? atDetails(openState, it.key + ':args', uiText("参数（{0} 字{1}）", args.length, (it.argsTruncated ? uiText('，已截断') : '')), atPre(atPretty(args)))
+        : h('div', { class: 'dim', style: 'font-size:12px;margin-top:2px' }, uiText('无参数')),
       it.result != null
-        ? atDetails(openState, it.key + ':result', (it.failed ? '返回（失败）' : '返回') + '（' + it.result.length + ' 字' + (it.resultTruncated ? '，已截断' : '') + '）',
+        ? atDetails(openState, it.key + ':result', uiText("{0}（{1} 字{2}）", (it.failed ? uiText('返回（失败）') : uiText('返回')), it.result.length, (it.resultTruncated ? uiText('，已截断') : '')),
             atPre(it.result), it.failed ? 'red' : null)
         : null);
   }
   if (it.kind === 'overflow') {
-    return h('div', { class: 'hint', style: 'color:var(--amber);padding:4px 0' }, '另有 ' + it.dropped + ' 条事件超出单任务记录上限，未记录');
+    return h('div', { class: 'hint', style: 'color:var(--amber);padding:4px 0' }, uiText("另有 {0} 条事件超出单任务记录上限，未记录", it.dropped));
   }
-  return atDetails(openState, it.key, '其它事件 · ' + it.type, atPre(atPretty(JSON.stringify(it.payload))));
+  return atDetails(openState, it.key, uiText("其它事件 · {0}", it.type), atPre(atPretty(JSON.stringify(it.payload))));
 }
 
 /** 任务状态徽标（弹窗自持：agent/dashboard 路由不一定加载 views-agent.js，不复用其全局） */
 function atStatusBadge(status) {
-  const map = { running: ['运行中', 'amber'], success: ['成功', 'green'], error: ['失败', 'red'] };
+  const map = { running: [uiText('运行中'), 'amber'], success: [uiText('成功'), 'green'], error: [uiText('失败'), 'red'] };
   const hit = map[status];
   return badge(hit ? hit[0] : String(status || '—'), hit ? hit[1] : 'gray');
 }
@@ -312,11 +312,11 @@ function openAgentTaskTranscriptModal(taskId, opts) {
 
   const metaHost = h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;min-width:0' });
   const requestHost = h('div', null);
-  const filterHost = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin:6px 0', role: 'group', 'aria-label': '执行过程筛选' });
+  const filterHost = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin:6px 0', role: 'group', 'aria-label': uiText('执行过程筛选') });
   const listHost = h('div', {
-    role: 'region', 'aria-label': '执行过程', tabindex: '-1',
+    role: 'region', 'aria-label': uiText('执行过程'), tabindex: '-1',
     style: 'max-height:44vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px',
-  }, h('div', { class: 'dim', style: 'font-size:12.5px;padding:6px 0' }, spinner(), ' 加载执行过程…'));
+  }, h('div', { class: 'dim', style: 'font-size:12.5px;padding:6px 0' }, spinner(), uiText(' 加载执行过程…')));
   const replyHost = h('div', null);
   const statusLine = h('div', { 'aria-live': 'polite', class: 'dim', style: 'font-size:12px;margin-top:12px;min-height:18px' });
 
@@ -334,13 +334,13 @@ function openAgentTaskTranscriptModal(taskId, opts) {
     if (!task) { metaHost.replaceChildren(); return; }
     const usage = Array.isArray(task.usage) && task.usage[0] ? task.usage[0] : null;
     metaHost.replaceChildren(
-      h('span', { style: 'font-weight:600' }, task.agentName || '智能体'),
+      h('span', { style: 'font-weight:600' }, task.agentName || uiText('智能体')),
       atStatusBadge(task.status),
       task.durationMs != null ? h('span', { class: 'dim mono', style: 'font-size:12px' }, (task.durationMs / 1000).toFixed(1) + 's') : null,
       usage && usage.totalTokens != null ? h('span', { class: 'dim mono', style: 'font-size:12px' }, 'tokens ' + usage.totalTokens) : null,
       task.runId ? copyChip(task.runId) : null,
       task.threadId ? copyChip(task.threadId) : null,
-      h('span', { class: 'dim', style: 'font-size:12px' }, '任务 #' + task.id + ' · ' + atFmtTime(task.createdAt)));
+      h('span', { class: 'dim', style: 'font-size:12px' }, uiText("任务 #{0} · {1}", task.id, atFmtTime(task.createdAt))));
   }
 
   function renderRequest() {
@@ -348,31 +348,31 @@ function openAgentTaskTranscriptModal(taskId, opts) {
     const prompt = String(task.prompt || '');
     requestHost.replaceChildren(atDetails(openState, 'request',
       h('span', { style: 'font-weight:600;font-size:13px' },
-        '① 请求 · dashboard → 智能体',
-        h('span', { class: 'dim', style: 'font-weight:400;font-size:12px' }, '　' + prompt.length.toLocaleString('zh-CN') + ' 字')),
+        uiText('① 请求 · dashboard → 智能体'),
+        h('span', { class: 'dim', style: 'font-weight:400;font-size:12px' }, uiText("　{0} 字", prompt.length.toLocaleString(HDLocale.tag)))),
       h('div', null,
         h('button', {
           class: 'btn sm ghost', style: 'margin-bottom:6px',
-          onclick: () => copyText(prompt).then(ok => toast(ok ? '已复制请求全文' : '复制失败，请手动复制', ok ? 'green' : 'red')),
-        }, icon('hd-copy', 14), '复制全文'),
-        h('pre', { class: 'log', style: AT_PRE_STYLE + ';height:auto;font-size:12.5px;line-height:1.7' }, prompt || '（空）'))));
+          onclick: () => copyText(prompt).then(ok => toast(ok ? uiText('已复制请求全文') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red')),
+        }, icon('hd-copy', 14), uiText('复制全文')),
+        h('pre', { class: 'log', style: AT_PRE_STYLE + ';height:auto;font-size:12.5px;line-height:1.7' }, prompt || uiText('（空）')))));
   }
 
   function renderReply() {
     if (!task) { replyHost.replaceChildren(); return; }
     let node;
     if (task.status === 'running') {
-      node = h('div', { class: 'dim', style: 'font-size:12.5px' }, spinner(), ' 智能体执行中，回复尚未返回…');
+      node = h('div', { class: 'dim', style: 'font-size:12.5px' }, spinner(), uiText(' 智能体执行中，回复尚未返回…'));
     } else if (task.error) {
       node = h('div', { style: 'color:var(--red);font-size:12.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word' }, task.error);
     } else {
-      node = task.resultText ? atMarkdown(task.resultText) : h('div', { class: 'dim', style: 'font-size:12.5px' }, '（无文本回复）');
+      node = task.resultText ? atMarkdown(task.resultText) : h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('（无文本回复）'));
     }
     replyHost.replaceChildren(
       h('div', { style: AT_SECTION_STYLE },
-        h('span', { style: 'font-weight:600;font-size:13px' }, '③ 回复 · 智能体 → dashboard'),
+        h('span', { style: 'font-weight:600;font-size:13px' }, uiText('③ 回复 · 智能体 → dashboard')),
         task.status !== 'running' && task.resultText
-          ? h('span', { class: 'dim', style: 'font-size:12px' }, String(task.resultText).length.toLocaleString('zh-CN') + ' 字')
+          ? h('span', { class: 'dim', style: 'font-size:12px' }, uiText("{0} 字", String(task.resultText).length.toLocaleString(HDLocale.tag)))
           : null),
       node);
   }
@@ -400,12 +400,12 @@ function openAgentTaskTranscriptModal(taskId, opts) {
     const follow = listHost.dataset.pinned !== '1';
     if (!events.length) {
       emptyList(taskStatus === 'running'
-        ? '执行过程事件尚未到达，等待智能体开始…'
-        : '该任务没有录到执行过程：任务早于本功能上线，或采集已关闭。请求与回复仍可查看。');
+        ? uiText('执行过程事件尚未到达，等待智能体开始…')
+        : uiText('该任务没有录到执行过程：任务早于本功能上线，或采集已关闭。请求与回复仍可查看。'));
       return;
     }
     const shown = filter === 'all' ? items : items.filter(it => atItemFilter(it) === filter);
-    if (!shown.length) { emptyList('当前筛选下没有条目'); return; }
+    if (!shown.length) { emptyList(uiText('当前筛选下没有条目')); return; }
     listHost.replaceChildren(h('div', { style: 'display:flex;flex-direction:column' },
       shown.map(it => h('div', { style: 'content-visibility:auto;contain-intrinsic-size:auto 48px' }, atItemNode(it, openState)))));
     listHost.scrollTop = follow ? listHost.scrollHeight : keepScroll;
@@ -447,11 +447,11 @@ function openAgentTaskTranscriptModal(taskId, opts) {
       if (taskStatus === 'running') startPoll();
     } catch (e) {
       if (closed || isAbort(e)) return;
-      emptyList('交互记录加载失败：' + (e && e.message ? e.message : '未知错误'));
+      emptyList(uiText("交互记录加载失败：{0}", (e && e.message ? e.message : uiText('未知错误'))));
       replyHost.replaceChildren(h('button', {
         class: 'btn sm', style: 'margin-top:8px',
-        onclick: () => { listHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px;padding:6px 0' }, spinner(), ' 加载中…')); void loadAll(); },
-      }, icon('hd-refresh', 13), '重试'));
+        onclick: () => { listHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px;padding:6px 0' }, spinner(), uiText(' 加载中…'))); void loadAll(); },
+      }, icon('hd-refresh', 13), uiText('重试')));
     }
   }
 
@@ -480,7 +480,7 @@ function openAgentTaskTranscriptModal(taskId, opts) {
       } catch (e) { /* 任务 DTO 刷新失败：保留已展示内容，不阻塞 */ }
       if (closed) return;
       renderAll();
-      statusLine.textContent = '任务已结束，以上为完整执行过程。';
+      statusLine.textContent = uiText('任务已结束，以上为完整执行过程。');
       return;
     }
     renderList();
@@ -490,7 +490,7 @@ function openAgentTaskTranscriptModal(taskId, opts) {
   function startPoll() {
     if (typeof PollHub === 'undefined') return;
     PollHub.register(pollName, { fn: tick, intervalMs: 2500, immediate: false });
-    statusLine.textContent = '任务执行中，每 2.5 秒自动刷新。';
+    statusLine.textContent = uiText('任务执行中，每 2.5 秒自动刷新。');
   }
 
   const refreshBtn = h('button', {
@@ -498,22 +498,22 @@ function openAgentTaskTranscriptModal(taskId, opts) {
     onclick: () => {
       stopPoll();
       events = []; lastSeq = 0; task = null;   // 刷新 = 任务与事件均重新全量拉取
-      listHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px;padding:6px 0' }, spinner(), ' 刷新中…'));
+      listHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px;padding:6px 0' }, spinner(), uiText(' 刷新中…')));
       void loadAll();
     },
-  }, icon('hd-refresh', 14), '刷新');
-  const closeBtn = h('button', { class: 'btn primary', onclick: () => m.close() }, '关闭');
+  }, icon('hd-refresh', 14), uiText('刷新'));
+  const closeBtn = h('button', { class: 'btn primary', onclick: () => m.close() }, uiText('关闭'));
 
   const body = h('div', { style: 'min-width:0' },
     metaHost,
     requestHost,
-    h('div', { style: AT_SECTION_STYLE }, h('span', { style: 'font-weight:600;font-size:13px' }, '② 执行过程 · 智能体 ↔ 工具/MCP')),
+    h('div', { style: AT_SECTION_STYLE }, h('span', { style: 'font-weight:600;font-size:13px' }, uiText('② 执行过程 · 智能体 ↔ 工具/MCP'))),
     filterHost,
     listHost,
     replyHost,
     statusLine);
   const m = modal({
-    title: '交互回放 · 任务 #' + taskId + (o.title ? ' · ' + o.title : ''),
+    title: uiText("交互回放 · 任务 #{0}{1}", taskId, (o.title ? ' · ' + o.title : '')),
     width: 920,
     body,
     footer: [refreshBtn, closeBtn],

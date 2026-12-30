@@ -19,45 +19,45 @@ window.Views = window.Views || {};
 const DIGEST_FILES = ['digest.md', 'digest.json', '_sources.json']; // 派发上传的三份产物
 // 队列/详情解析状态 → 中文徽标（值域 none|skipped|parsing|done|partial|failed|bypassed）
 const DIGEST_PARSE_META = {
-  none:     { label: '未解析',           tone: 'gray'  },
-  skipped:  { label: '无资料跳过',       tone: 'gray'  },
-  parsing:  { label: '解析中',           tone: 'cyan'  },
-  done:     { label: '解析完成',         tone: 'green' },
-  partial:  { label: '部分成功',         tone: 'amber' },
-  failed:   { label: '解析失败',         tone: 'red'   },
-  bypassed: { label: '已按原始资料继续', tone: 'gray'  },
+  none:     { label: uiText('未解析'),           tone: 'gray'  },
+  skipped:  { label: uiText('无资料跳过'),       tone: 'gray'  },
+  parsing:  { label: uiText('解析中'),           tone: 'cyan'  },
+  done:     { label: uiText('解析完成'),         tone: 'green' },
+  partial:  { label: uiText('部分成功'),         tone: 'amber' },
+  failed:   { label: uiText('解析失败'),         tone: 'red'   },
+  bypassed: { label: uiText('已按原始资料继续'), tone: 'gray'  },
 };
 // 期望收件角色 → 中文徽标（tl|design|frontend|qa；岗位角色映射由后端团队快照裁决）
 const DIGEST_ROLE_META = {
   tl:       { label: 'TL',   tone: 'purple' },
-  design:   { label: '设计', tone: 'cyan'   },
-  frontend: { label: '前端', tone: 'blue'   },
+  design:   { label: uiText('设计'), tone: 'cyan'   },
+  frontend: { label: uiText('前端'), tone: 'blue'   },
   qa:       { label: 'QA',   tone: 'green'  },
-  other:    { label: '其他', tone: 'gray'   },
+  other:    { label: uiText('其他'), tone: 'gray'   },
 };
 // 成员回执四态（派生值，设计 D8）：unassigned 缺席角色标未验证
 const DIGEST_READ_STATE_META = {
-  unassigned: { label: '未分配 · 未验证', tone: 'gray'  },
-  unread:     { label: '未读取',          tone: 'gray'  },
-  read:       { label: '已读取',          tone: 'green' },
-  failed:     { label: '读取失败',        tone: 'red'   },
+  unassigned: { label: uiText('未分配 · 未验证'), tone: 'gray'  },
+  unread:     { label: uiText('未读取'),          tone: 'gray'  },
+  read:       { label: uiText('已读取'),          tone: 'green' },
+  failed:     { label: uiText('读取失败'),        tone: 'red'   },
 };
 // 产物文件 → 中文用途标签（正文文件表同口径）
-const DIGEST_FILE_LABEL = { 'digest.md': '摘要', 'digest.json': '结构化结果', '_sources.json': '来源快照' };
+const DIGEST_FILE_LABEL = { 'digest.md': uiText('摘要'), 'digest.json': uiText('结构化结果'), '_sources.json': uiText('来源快照') };
 // 告警码 → 中文标签（未知码防御回落原值；detail 后端已为中文）
 const DIGEST_WARNING_LABEL = {
-  JS_DYNAMIC_COVERAGE: 'JS 动态覆盖', INPUT_PARSE_FAILED: '输入解析失败',
-  IGNORED_SCRIPT: '脚本已忽略', BUDGET_TRUNCATED: '预算截断',
-  IGNORED_NON_VISUAL: '非视觉资料已忽略', // REQ-2026-1599：与后端告警码逐字镜像（DTC-03 §7.1①⑧）
+  JS_DYNAMIC_COVERAGE: uiText('JS 动态覆盖'), INPUT_PARSE_FAILED: uiText('输入解析失败'),
+  IGNORED_SCRIPT: uiText('脚本已忽略'), BUDGET_TRUNCATED: uiText('预算截断'),
+  IGNORED_NON_VISUAL: uiText('非视觉资料已忽略'), // REQ-2026-1599：与后端告警码逐字镜像（DTC-03 §7.1①⑧）
 };
 // 可确认事实类别 → 中文标签（未知类别防御回落原值）
 const DIGEST_FACT_KIND_LABEL = {
-  title: '标题', heading: '层次标题', nav: '导航', form: '表单', control: '控件',
-  state: '状态', color: '颜色', spacing: '间距', 'image-size': '图片尺寸',
-  text: '文本', style: '内嵌样式',
+  title: uiText('标题'), heading: uiText('层次标题'), nav: uiText('导航'), form: uiText('表单'), control: uiText('控件'),
+  state: uiText('状态'), color: uiText('颜色'), spacing: uiText('间距'), 'image-size': uiText('图片尺寸'),
+  text: uiText('文本'), style: uiText('内嵌样式'),
 };
 // 缺失引用类别 → 中文标签
-const DIGEST_MISSING_KIND_LABEL = { var: 'CSS 变量', link: '样式引用', import: '@import 引用', img: '图片引用' };
+const DIGEST_MISSING_KIND_LABEL = { var: uiText('CSS 变量'), link: uiText('样式引用'), import: uiText('@import 引用'), img: uiText('图片引用') };
 
 /** 字节数 → 人类可读（KiB/MiB，一位小数；0 显 0B；与 DTC-01/02 同口径独立实现） */
 function fmtDigestSize(bytes) {
@@ -70,9 +70,9 @@ function fmtDigestSize(bytes) {
 function digestShaChip(sha) {
   const full = String(sha || '');
   return h('span', {
-    class: 'mono', title: '点击复制完整 SHA-256：' + full,
+    class: 'mono', title: uiText("点击复制完整 SHA-256：{0}", full),
     style: 'display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:var(--ink2);font-size:12px',
-    onclick: () => copyText(full).then(ok => toast(ok ? '已复制完整 SHA-256' : '复制失败，请手动复制', ok ? 'green' : 'red')),
+    onclick: () => copyText(full).then(ok => toast(ok ? uiText('已复制完整 SHA-256') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red')),
   }, full ? full.slice(0, 12) + '…' : '—', icon('copy', 13));
 }
 /** blob → 临时 <a download>（无公开永久链接；用毕 revoke） */
@@ -89,7 +89,7 @@ async function digestDownloadFile(req, versionId, path) {
   try {
     const blob = await API.fetchDigestFile(req.id, versionId, path);
     digestSaveBlob(blob, path);
-  } catch (e) { toast('下载失败：' + e.message, 'red'); }
+  } catch (e) { toast(uiText("下载失败：{0}", e.message), 'red'); }
 }
 
 /* ---------- 解析状态徽标（详情卡片与队列条目共用，设计 §9.1/§9.2） ---------- */
@@ -117,12 +117,12 @@ function digestParseBadge(parseStatus, parseError) {
  *  会把底层队列弹框一并关闭，故摘要动作统一用 modal() 堆叠确认） */
 function digestConfirm(opts) {
   const mm = modal({
-    title: opts.title || '确认操作', width: 440,
+    title: opts.title || uiText('确认操作'), width: 440,
     body: h('div', { style: 'font-size:13.5px;color:var(--ink2);line-height:1.7' }, opts.text),
     footer: [
-      h('button', { class: 'btn', onclick: () => mm.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => mm.close() }, uiText('取消')),
       h('button', { class: 'btn ' + (opts.danger ? 'danger' : 'primary'), onclick: () => { mm.close(); opts.onOk && opts.onOk(); } },
-        opts.okText || '确定'),
+        opts.okText || uiText('确定')),
     ],
   });
 }
@@ -130,19 +130,19 @@ function digestConfirm(opts) {
 /** 重新解析（原地重试/刷新；developer + 条目非 sent，后端实时裁决 422 中文透传） */
 function digestReparseAction(idOrCode, after) {
   API.reparseDigest(idOrCode)
-    .then(() => { toast('已发起重新解析，完成后自动更新', 'green'); if (after) after(); })
-    .catch(e => toast('重新解析失败：' + e.message, 'red'));
+    .then(() => { toast(uiText('已发起重新解析，完成后自动更新'), 'green'); if (after) after(); })
+    .catch(e => toast(uiText("重新解析失败：{0}", e.message), 'red'));
 }
 
 /** 按原始资料继续（仅 failed；显式二次确认 + 后端审计留痕，设计 D6/S4） */
 function digestContinueOriginalAction(idOrCode, after) {
   digestConfirm({
-    title: '按原始资料继续', danger: true, okText: '确认继续',
-    text: '将不携带设计摘要派发，原始资料照常下发；此操作留痕。确认继续？',
+    title: uiText('按原始资料继续'), danger: true, okText: uiText('确认继续'),
+    text: uiText('将不携带设计摘要派发，原始资料照常下发；此操作留痕。确认继续？'),
     onOk: () => {
       API.continueDigestOriginal(idOrCode)
-        .then(() => { toast('已按原始资料继续（操作已留痕）', 'green'); if (after) after(); })
-        .catch(e => toast('操作失败：' + e.message, 'red'));
+        .then(() => { toast(uiText('已按原始资料继续（操作已留痕）'), 'green'); if (after) after(); })
+        .catch(e => toast(uiText("操作失败：{0}", e.message), 'red'));
     },
   });
 }
@@ -154,9 +154,9 @@ function digestContinueOriginalAction(idOrCode, after) {
  *  failed 且原因=入口未选时后端自动触发重新解析（§6.1）。 */
 function openDigestEntryModal(req, digest, after) {
   const candidates = digest.entryCandidates || [];
-  if (!candidates.length) { toast('资料中无 HTML 入口', 'amber'); return; }
+  if (!candidates.length) { toast(uiText('资料中无 HTML 入口'), 'amber'); return; }
   let picked = (digest.entryPath && candidates.indexOf(digest.entryPath) >= 0) ? digest.entryPath : candidates[0];
-  const list = h('div', { role: 'radiogroup', 'aria-label': 'ZIP 入口候选', style: 'display:flex;flex-direction:column;gap:6px' },
+  const list = h('div', { role: 'radiogroup', 'aria-label': uiText('ZIP 入口候选'), style: 'display:flex;flex-direction:column;gap:6px' },
     candidates.map(path => {
       const radio = h('input', { type: 'radio', name: 'digest-entry-pick', value: path, checked: path === picked ? '' : null });
       radio.addEventListener('change', () => { if (radio.checked) picked = path; });
@@ -165,23 +165,23 @@ function openDigestEntryModal(req, digest, after) {
       }, radio, h('span', { class: 'mono', style: 'word-break:break-all' }, path));
     }));
   const mm = modal({
-    title: '选择 ZIP 入口 · ' + req.id, width: 520,
+    title: uiText("选择 ZIP 入口 · {0}", req.id), width: 520,
     body: [
       h('div', { class: 'hint', style: 'margin-bottom:10px' },
-        '资料包含多个 HTML 入口，派发前需指定一个作为解析入口（包内相对路径）。'),
+        uiText('资料包含多个 HTML 入口，派发前需指定一个作为解析入口（包内相对路径）。')),
       list,
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => mm.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => mm.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: () => {
         mm.close();
         API.setDigestEntry(req.id, picked)
           .then(() => {
-            toast('入口已选择为 ' + picked + (digest.parseStatus === 'failed' ? '，已自动触发重新解析' : '，重新解析后生效'), 'green');
+            toast(uiText("入口已选择为 {0}{1}", picked, (digest.parseStatus === 'failed' ? uiText('，已自动触发重新解析') : uiText('，重新解析后生效'))), 'green');
             if (after) after();
           })
-          .catch(e => toast('入口选择失败：' + e.message, 'red'));
-      } }, icon('check', 14), '确定'),
+          .catch(e => toast(uiText("入口选择失败：{0}", e.message), 'red'));
+      } }, icon('check', 14), uiText('确定')),
     ],
   });
 }
@@ -192,22 +192,22 @@ function openDigestEntryModal(req, digest, after) {
  *  预填 digest.annotations 同 assetName 行；提示「标注将在重新解析后生效于派发」。 */
 function openDigestAnnotationModal(req, digest, img, after) {
   const cur = (digest.annotations || []).find(a => a.assetName === img.name) || {};
-  const themeIn = input({ value: cur.theme || '', placeholder: '如 light / dark / 自定义标签' });
-  const viewportIn = input({ value: cur.viewport || '', placeholder: '如 375x812 / desktop' });
-  const scaleIn = input({ value: cur.scale || '', placeholder: '如 1x / 2x / 3x' });
-  const stateIn = input({ value: cur.state || '', placeholder: '如 默认态 / 加载态 / 空态' });
+  const themeIn = input({ value: cur.theme || '', placeholder: uiText('如 light / dark / 自定义标签') });
+  const viewportIn = input({ value: cur.viewport || '', placeholder: uiText('如 375x812 / desktop') });
+  const scaleIn = input({ value: cur.scale || '', placeholder: uiText('如 1x / 2x / 3x') });
+  const stateIn = input({ value: cur.state || '', placeholder: uiText('如 默认态 / 加载态 / 空态') });
   const mm = modal({
-    title: '图片标注 · ' + img.name, width: 480,
+    title: uiText("图片标注 · {0}", img.name), width: 480,
     body: [
       h('div', { class: 'hint', style: 'margin-bottom:10px' },
-        '补充该图片的主题/视口/倍率/状态（至少一项）。标注将在重新解析后生效于派发。'),
-      field({ label: '主题', control: themeIn }),
-      field({ label: '视口', control: viewportIn }),
-      field({ label: '倍率', control: scaleIn }),
-      field({ label: '状态', control: stateIn }),
+        uiText('补充该图片的主题/视口/倍率/状态（至少一项）。标注将在重新解析后生效于派发。')),
+      field({ label: uiText('主题'), control: themeIn }),
+      field({ label: uiText('视口'), control: viewportIn }),
+      field({ label: uiText('倍率'), control: scaleIn }),
+      field({ label: uiText('状态'), control: stateIn }),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => mm.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => mm.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: () => {
         const body = { assetName: img.name };
         const theme = themeIn.value.trim(), viewport = viewportIn.value.trim(),
@@ -216,12 +216,12 @@ function openDigestAnnotationModal(req, digest, img, after) {
         if (viewport) body.viewport = viewport;
         if (scale) body.scale = scale;
         if (state) body.state = state;
-        if (Object.keys(body).length < 2) { toast('请至少填写一项标注', 'red'); return; }
+        if (Object.keys(body).length < 2) { toast(uiText('请至少填写一项标注'), 'red'); return; }
         mm.close();
         API.patchDigestAnnotations(req.id, body)
-          .then(() => { toast('标注已保存，重新解析后生效于派发', 'green'); if (after) after(); })
-          .catch(e => toast('标注保存失败：' + e.message, 'red'));
-      } }, '保存标注'),
+          .then(() => { toast(uiText('标注已保存，重新解析后生效于派发'), 'green'); if (after) after(); })
+          .catch(e => toast(uiText("标注保存失败：{0}", e.message), 'red'));
+      } }, uiText('保存标注')),
     ],
   });
   setTimeout(() => themeIn.focus(), 50);
@@ -232,14 +232,14 @@ function openDigestAnnotationModal(req, digest, img, after) {
 /** 单成员行：角色徽标 + 成员名 + subTaskId + 四态徽标 + 哈希校验标记 + 读取时间 + 证据可展开。
  *  状态以各成员本人回传为准（服务端 sha256_match 复算，不信任自报）。 */
 function digestMemberRow(m) {
-  const role = DIGEST_ROLE_META[m.role] || { label: String(m.role || '其他'), tone: 'gray' };
-  const st = DIGEST_READ_STATE_META[m.state] || { label: String(m.state || '未知'), tone: 'gray' };
+  const role = DIGEST_ROLE_META[m.role] || { label: String(m.role || uiText('其他')), tone: 'gray' };
+  const st = DIGEST_READ_STATE_META[m.state] || { label: String(m.state || uiText('未知')), tone: 'gray' };
   const marks = [];
   if (m.state === 'read') {
     if (m.sha256Match === false) {
-      marks.push(h('span', { style: 'color:var(--red);font-size:12px;display:inline-flex;align-items:center;gap:4px', title: '服务端复算：实际内容哈希与 digest.json 基准不符' }, icon('hd-warning', 16), '哈希不符'));
+      marks.push(h('span', { style: 'color:var(--red);font-size:12px;display:inline-flex;align-items:center;gap:4px', title: uiText('服务端复算：实际内容哈希与 digest.json 基准不符') }, icon('hd-warning', 16), uiText('哈希不符')));
     } else if (m.sha256Match === true) {
-      marks.push(h('span', { style: 'color:var(--green);font-size:12px' }, '校验一致 ✓'));
+      marks.push(h('span', { style: 'color:var(--green);font-size:12px' }, uiText('校验一致 ✓')));
     }
   }
   if (m.state === 'failed' && m.reason) {
@@ -248,14 +248,14 @@ function digestMemberRow(m) {
   return h('div', { class: 'da-read-row' },
     badge(role.label, role.tone),
     h('span', { class: 'da-name', style: 'flex:none;max-width:160px', title: m.memberId || '' },
-      m.memberName || (m.state === 'unassigned' ? '（缺席角色）' : '—')),
+      m.memberName || (m.state === 'unassigned' ? uiText('（缺席角色）') : '—')),
     m.subTaskId ? copyChip(m.subTaskId) : null,
     badge(st.label, st.tone),
     ...marks,
     m.readAt ? h('span', { class: 'dim mono', style: 'font-size:11.5px' }, fmtReqTime(m.readAt)) : null,
     m.evidence
       ? h('details', { style: 'flex-basis:100%' },
-          h('summary', { class: 'dim', style: 'cursor:pointer;font-size:12px' }, '读取证据'),
+          h('summary', { class: 'dim', style: 'cursor:pointer;font-size:12px' }, uiText('读取证据')),
           h('div', { class: 'da-evidence' }, m.evidence))
       : null);
 }
@@ -266,19 +266,19 @@ function renderDigestReads(digest) {
   const reads = (digest && digest.reads) || [];
   if (!reads.length) {
     return h('div', { class: 'dim', style: 'font-size:12.5px' },
-      '暂无携带设计摘要的团队派发记录；派发后此处展示 TL/设计/前端/QA 各成员的实际读取情况。');
+      uiText('暂无携带设计摘要的团队派发记录；派发后此处展示 TL/设计/前端/QA 各成员的实际读取情况。'));
   }
   return h('div', null,
     h('div', { class: 'hint', style: 'margin-bottom:6px;display:flex;align-items:center;gap:6px' },
       icon('hd-receipt', 16),
-      '发送成功 ≠ 读取成功；TL 读取不替代成员回执；状态以各成员本人回传为准。'),
+      uiText('发送成功 ≠ 读取成功；TL 读取不替代成员回执；状态以各成员本人回传为准。')),
     reads.map(rd => h('div', { class: 'da-read-block' },
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px' },
-        badge('团队执行', 'purple'),
+        badge(uiText('团队执行'), 'purple'),
         copyChip(rd.taskId),
-        h('span', { class: 'dim', style: 'font-size:12px' }, '第 ' + rd.attempt + ' 次'),
-        h('span', { class: 'dim', style: 'font-size:12px' }, '发送于 ' + fmtReqTime(rd.sentAt)),
-        badge('解析版本 ID ' + rd.digestVersionId, 'cyan')),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText("第 {0} 次", rd.attempt)),
+        h('span', { class: 'dim', style: 'font-size:12px' }, uiText("发送于 {0}", fmtReqTime(rd.sentAt))),
+        badge(uiText("解析版本 ID {0}", rd.digestVersionId), 'cyan')),
       (rd.members || []).map(m => digestMemberRow(m)))));
 }
 
@@ -308,11 +308,11 @@ function digestSourceLines(sources, extraKey) {
 /** 告警列表（code 中文标签 + file + detail，纯文本；详情卡片与查看器共用） */
 function digestWarningList(warnings) {
   const list = warnings || [];
-  if (!list.length) return h('div', { class: 'dim', style: 'font-size:12.5px' }, '无告警');
+  if (!list.length) return h('div', { class: 'dim', style: 'font-size:12.5px' }, uiText('无告警'));
   return h('div', { style: 'display:flex;flex-direction:column;gap:6px' },
     list.map(w => h('div', { style: 'display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;font-size:12.5px;line-height:1.6' },
-      h('span', { style: 'color:var(--amber);display:inline-flex;line-height:0;flex:none', title: '告警' }, icon('hd-warning', 16)),
-      badge(DIGEST_WARNING_LABEL[w.code] || String(w.code || '告警'), 'amber'),
+      h('span', { style: 'color:var(--amber);display:inline-flex;line-height:0;flex:none', title: uiText('告警') }, icon('hd-warning', 16)),
+      badge(DIGEST_WARNING_LABEL[w.code] || String(w.code || uiText('告警')), 'amber'),
       w.file ? h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, w.file) : null,
       h('span', { style: 'color:var(--ink2);word-break:break-all' }, String(w.detail || '')))));
 }
@@ -334,12 +334,12 @@ function digestFactsTab(result) {
   const facts = result.facts || [];
   return h('div', null,
     h('div', { class: 'hint', style: 'margin-bottom:8px' },
-      '以下事实均来自静态解析并标注来源文件与行号；JS 动态生成的内容不在其中（见页面覆盖标注）。'),
+      uiText('以下事实均来自静态解析并标注来源文件与行号；JS 动态生成的内容不在其中（见页面覆盖标注）。')),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '类别', w: '90px' }, { label: '值' }, { label: '来源文件' }, { label: '行号', w: '56px' }],
-      rows: facts, empty: '暂无可确认事实',
+      cols: [{ label: uiText('类别'), w: '90px' }, { label: uiText('值') }, { label: uiText('来源文件') }, { label: uiText('行号'), w: '56px' }],
+      rows: facts, empty: uiText('暂无可确认事实'),
       render: f => [
-        badge(DIGEST_FACT_KIND_LABEL[f.kind] || String(f.kind || '事实'), 'gray'),
+        badge(DIGEST_FACT_KIND_LABEL[f.kind] || String(f.kind || uiText('事实')), 'gray'),
         h('span', { style: 'font-size:12.5px;word-break:break-all' }, String(f.value ?? '')),
         h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, f.file || '—'),
         h('span', { class: 'mono', style: 'font-size:12px' }, f.line != null ? String(f.line) : '—'),
@@ -350,7 +350,7 @@ function digestFactsTab(result) {
 /** TAB 2：页面（标题/层次/导航/表单/控件/状态/内嵌样式；coverage=js-dynamic 显 amber 告警） */
 function digestPagesTab(result) {
   const pages = result.pages || [];
-  if (!pages.length) return emptyState('未解析到 HTML 页面');
+  if (!pages.length) return emptyState(uiText('未解析到 HTML 页面'));
   return h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
     pages.map((p, idx) => {
       const dynamic = p.coverage === 'js-dynamic';
@@ -359,21 +359,21 @@ function digestPagesTab(result) {
       return h('details', idx === 0 ? { open: '' } : null,
         h('summary', { style: 'cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;padding:4px 0' },
           h('span', { class: 'mono', style: 'word-break:break-all' }, p.file || '—'),
-          h('strong', null, String(p.title || '（无标题）')),
-          dynamic ? badge('动态结构未覆盖', 'amber') : badge('静态解析', 'green')),
+          h('strong', null, String(p.title || uiText('（无标题）'))),
+          dynamic ? badge(uiText('动态结构未覆盖'), 'amber') : badge(uiText('静态解析'), 'green')),
         h('div', { style: 'padding:6px 0 2px 14px' },
           dynamic ? h('div', { style: 'color:var(--amber);font-size:12.5px;line-height:1.6;margin-bottom:6px' },
-            '检测到运行时脚本（JS 动态页面）：静态解析覆盖不足，动态生成的结构未覆盖；原文件保留可下载，内嵌样式与可确认事实照常提取。') : null,
-          sec('层次标题', (p.headings || []).map(x => h('div', { style: 'font-size:12.5px;padding:1px 0' },
+            uiText('检测到运行时脚本（JS 动态页面）：静态解析覆盖不足，动态生成的结构未覆盖；原文件保留可下载，内嵌样式与可确认事实照常提取。')) : null,
+          sec(uiText('层次标题'), (p.headings || []).map(x => h('div', { style: 'font-size:12.5px;padding:1px 0' },
             h('span', { class: 'mono dim', style: 'margin-right:6px' }, 'H' + x.level), String(x.text || ''),
-            x.line != null ? h('span', { class: 'dim', style: 'margin-left:6px;font-size:11.5px' }, '第 ' + x.line + ' 行') : null))),
-          sec('导航', (p.nav || []).map(n => h('span', { class: 'bdg t-gray', style: 'margin:0 6px 4px 0;font-size:11.5px' },
-            String(n.text || '') + (n.href ? ' → ' + n.href : '') + (n.external ? '（外部）' : '')))),
-          sec('表单与控件', (p.forms || []).map(f => h('div', { style: 'margin-bottom:8px' },
+            x.line != null ? h('span', { class: 'dim', style: 'margin-left:6px;font-size:11.5px' }, uiText("第 {0} 行", x.line)) : null))),
+          sec(uiText('导航'), (p.nav || []).map(n => h('span', { class: 'bdg t-gray', style: 'margin:0 6px 4px 0;font-size:11.5px' },
+            String(n.text || '') + (n.href ? ' → ' + n.href : '') + (n.external ? uiText('（外部）') : '')))),
+          sec(uiText('表单与控件'), (p.forms || []).map(f => h('div', { style: 'margin-bottom:8px' },
             h('div', { class: 'hint', style: 'margin-bottom:4px' }, 'action：' + String(f.action || '—') + ' · method：' + String(f.method || '—')),
             h('div', { class: 'ds-tbl-wrap' }, table({
-              cols: [{ label: '标签', w: '70px' }, { label: '类型', w: '90px' }, { label: '名称' }, { label: '状态', w: '110px' }, { label: '行号', w: '56px' }],
-              rows: f.controls || [], empty: '无控件',
+              cols: [{ label: uiText('标签'), w: '70px' }, { label: uiText('类型'), w: '90px' }, { label: uiText('名称') }, { label: uiText('状态'), w: '110px' }, { label: uiText('行号'), w: '56px' }],
+              rows: f.controls || [], empty: uiText('无控件'),
               render: c => [
                 h('span', { class: 'mono', style: 'font-size:12px' }, String(c.tag || '')),
                 h('span', { style: 'font-size:12px' }, String(c.type || '—')),
@@ -382,20 +382,20 @@ function digestPagesTab(result) {
                 h('span', { class: 'mono', style: 'font-size:12px' }, c.line != null ? String(c.line) : '—'),
               ],
             }))))),
-          sec('可识别状态', (p.states || []).map(s => h('div', { style: 'font-size:12.5px;padding:1px 0' },
+          sec(uiText('可识别状态'), (p.states || []).map(s => h('div', { style: 'font-size:12.5px;padding:1px 0' },
             h('span', { class: 'mono' }, String(s.selector || '')),
-            h('span', { class: 'dim', style: 'margin:0 6px' }, s.kind === 'attr' ? '属性' : '类名提示'),
+            h('span', { class: 'dim', style: 'margin:0 6px' }, s.kind === 'attr' ? uiText('属性') : uiText('类名提示')),
             String(s.value || ''),
-            s.line != null ? h('span', { class: 'dim', style: 'margin-left:6px;font-size:11.5px' }, '第 ' + s.line + ' 行') : null))),
-          sec('内嵌样式', (p.inlineStyles || []).map(s => h('div', { style: 'font-size:12.5px;padding:1px 0;word-break:break-all' },
+            s.line != null ? h('span', { class: 'dim', style: 'margin-left:6px;font-size:11.5px' }, uiText("第 {0} 行", s.line)) : null))),
+          sec(uiText('内嵌样式'), (p.inlineStyles || []).map(s => h('div', { style: 'font-size:12.5px;padding:1px 0;word-break:break-all' },
             h('span', { class: 'mono' }, String(s.selector || '')),
             h('span', { style: 'margin-left:6px' }, digestDeclsText(s.decls)),
-            s.line != null ? h('span', { class: 'dim', style: 'margin-left:6px;font-size:11.5px' }, '第 ' + s.line + ' 行') : null))),
-          sec('页面图片引用', (p.images || []).map(im => h('div', { style: 'font-size:12.5px;padding:1px 0' },
+            s.line != null ? h('span', { class: 'dim', style: 'margin-left:6px;font-size:11.5px' }, uiText("第 {0} 行", s.line)) : null))),
+          sec(uiText('页面图片引用'), (p.images || []).map(im => h('div', { style: 'font-size:12.5px;padding:1px 0' },
             h('span', { class: 'mono', style: 'word-break:break-all' }, String(im.src || '')),
             im.width != null && im.height != null ? h('span', { class: 'mono', style: 'margin-left:6px' }, im.width + '×' + im.height) : null,
             im.alt ? h('span', { class: 'dim', style: 'margin-left:6px' }, 'alt：' + im.alt) : null))),
-          (p.warnings || []).length ? sec('页面告警', [digestWarningList(p.warnings)]) : null));
+          (p.warnings || []).length ? sec(uiText('页面告警'), [digestWarningList(p.warnings)]) : null));
     }));
 }
 
@@ -406,8 +406,8 @@ function digestStylesTab(result) {
   const themeTable = (label, rows) => h('div', { style: 'flex:1;min-width:240px' },
     h('div', { class: 'fm-sec' }, label),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '变量' }, { label: '值' }, { label: '来源文件' }],
-      rows: rows || [], empty: '无',
+      cols: [{ label: uiText('变量') }, { label: uiText('值') }, { label: uiText('来源文件') }],
+      rows: rows || [], empty: uiText('无'),
       render: v => [
         h('span', { class: 'mono', style: 'font-size:12px' }, String(v.name || '')),
         digestValueCell(v.value),
@@ -415,20 +415,20 @@ function digestStylesTab(result) {
       ],
     })));
   return h('div', null,
-    h('div', { class: 'fm-sec' }, '样式文件'),
+    h('div', { class: 'fm-sec' }, uiText('样式文件')),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '文件' }, { label: '规则数', w: '70px' }, { label: '声明数', w: '70px' }],
-      rows: st.files || [], empty: '未解析到 CSS 文件',
+      cols: [{ label: uiText('文件') }, { label: uiText('规则数'), w: '70px' }, { label: uiText('声明数'), w: '70px' }],
+      rows: st.files || [], empty: uiText('未解析到 CSS 文件'),
       render: f => [
         h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, f.file || '—'),
         h('span', { class: 'mono', style: 'font-size:12px' }, String(f.ruleCount ?? '—')),
         h('span', { class: 'mono', style: 'font-size:12px' }, String(f.declCount ?? '—')),
       ],
     })),
-    h('div', { class: 'fm-sec' }, 'CSS 变量'),
+    h('div', { class: 'fm-sec' }, uiText('CSS 变量')),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '变量' }, { label: '值' }, { label: '来源文件' }, { label: '选择器', w: '110px' }, { label: '行号', w: '56px' }],
-      rows: st.variables || [], empty: '未解析到 CSS 变量',
+      cols: [{ label: uiText('变量') }, { label: uiText('值') }, { label: uiText('来源文件') }, { label: uiText('选择器'), w: '110px' }, { label: uiText('行号'), w: '56px' }],
+      rows: st.variables || [], empty: uiText('未解析到 CSS 变量'),
       render: v => [
         h('span', { class: 'mono', style: 'font-size:12px' }, String(v.name || '')),
         digestValueCell(v.value),
@@ -437,25 +437,25 @@ function digestStylesTab(result) {
         h('span', { class: 'mono', style: 'font-size:12px' }, v.line != null ? String(v.line) : '—'),
       ],
     })),
-    h('div', { class: 'fm-sec' }, '引用关系（var(--x)）'),
+    h('div', { class: 'fm-sec' }, uiText('引用关系（var(--x)）')),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '引用位置（文件 · 选择器）' }, { label: '目标变量' }, { label: '解析结果', w: '90px' }],
-      rows: st.references || [], empty: '无 var() 引用',
+      cols: [{ label: uiText('引用位置（文件 · 选择器）') }, { label: uiText('目标变量') }, { label: uiText('解析结果'), w: '90px' }],
+      rows: st.references || [], empty: uiText('无 var() 引用'),
       render: r => [
         h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' },
           ((r.from && r.from.file) || '—') + (r.from && r.from.selector ? ' · ' + r.from.selector : '')),
         h('span', { class: 'mono', style: 'font-size:12px' }, String(r.to || '')),
-        r.resolved ? badge('已定义', 'green') : badge('未定义', 'red'),
+        r.resolved ? badge(uiText('已定义'), 'green') : badge(uiText('未定义'), 'red'),
       ],
     })),
-    h('div', { class: 'fm-sec' }, '明暗主题'),
+    h('div', { class: 'fm-sec' }, uiText('明暗主题')),
     h('div', { style: 'display:flex;gap:14px;flex-wrap:wrap' },
-      themeTable('亮色（light）', themes.light),
-      themeTable('暗色（dark）', themes.dark)),
-    h('div', { class: 'fm-sec' }, '媒体查询'),
+      themeTable(uiText('亮色（light）'), themes.light),
+      themeTable(uiText('暗色（dark）'), themes.dark)),
+    h('div', { class: 'fm-sec' }, uiText('媒体查询')),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '条件' }, { label: '来源文件' }, { label: '规则数', w: '70px' }],
-      rows: st.mediaQueries || [], empty: '无媒体查询',
+      cols: [{ label: uiText('条件') }, { label: uiText('来源文件') }, { label: uiText('规则数'), w: '70px' }],
+      rows: st.mediaQueries || [], empty: uiText('无媒体查询'),
       render: mq => [
         h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, String(mq.condition || '')),
         h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, mq.file || '—'),
@@ -470,8 +470,8 @@ function digestTokensTab(result) {
   const tokenTable = (label, rows) => h('div', null,
     h('div', { class: 'fm-sec' }, label),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '令牌' }, { label: '值' }, { label: '来源文件' }],
-      rows: rows || [], empty: '无',
+      cols: [{ label: uiText('令牌') }, { label: uiText('值') }, { label: uiText('来源文件') }],
+      rows: rows || [], empty: uiText('无'),
       render: t => [
         h('span', { class: 'mono', style: 'font-size:12px' }, String(t.name || '')),
         digestValueCell(t.value),
@@ -482,10 +482,10 @@ function digestTokensTab(result) {
   return h('div', null,
     conflicts.length
       ? h('div', { style: 'color:var(--amber);font-size:12.5px;margin-bottom:8px' },
-          '同名令牌值冲突 ' + conflicts.length + ' 处——两侧来源详见「冲突与缺失」TAB。')
-      : h('div', { class: 'hint', style: 'margin-bottom:8px' }, '未发现同名令牌值冲突。'),
-    tokenTable('页面侧令牌（内嵌样式 + 本地/包内 CSS）', tk.page),
-    tokenTable('规范侧令牌（设计规范 JSON 键 + CSS 变量）', tk.spec));
+          uiText("同名令牌值冲突 {0} 处——两侧来源详见「冲突与缺失」TAB。", conflicts.length))
+      : h('div', { class: 'hint', style: 'margin-bottom:8px' }, uiText('未发现同名令牌值冲突。')),
+    tokenTable(uiText('页面侧令牌（内嵌样式 + 本地/包内 CSS）'), tk.page),
+    tokenTable(uiText('规范侧令牌（设计规范 JSON 键 + CSS 变量）'), tk.spec));
 }
 
 /** TAB 5：图片（宽高/用途/关联页面/标注 + 行内 [标注]）与 SVG 静态结构 */
@@ -501,37 +501,37 @@ function digestImagesTab(result, req, digest, after) {
     ? [a.theme, a.viewport, a.scale, a.state].filter(Boolean).join(' · ')
     : '';
   return h('div', null,
-    h('div', { class: 'fm-sec' }, '图片（尺寸来自文件头静态解析，不解码不渲染）'),
+    h('div', { class: 'fm-sec' }, uiText('图片（尺寸来自文件头静态解析，不解码不渲染）')),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '名称' }, { label: '宽高', w: '90px' }, { label: '用途', w: '70px' }, { label: '关联页面' }, { label: '标注' }, canDevelop ? { label: '操作', w: '70px' } : null].filter(Boolean),
-      rows: images, empty: '未解析到图片',
+      cols: [{ label: uiText('名称') }, { label: uiText('宽高'), w: '90px' }, { label: uiText('用途'), w: '70px' }, { label: uiText('关联页面') }, { label: uiText('标注') }, canDevelop ? { label: uiText('操作'), w: '70px' } : null].filter(Boolean),
+      rows: images, empty: uiText('未解析到图片'),
       render: im => {
         const a = annoOf(im.name) || im.annotations || null;
         const cells = [
           h('span', { class: 'da-name', style: 'max-width:180px', title: im.name }, im.name),
           h('span', { class: 'mono', style: 'font-size:12px' }, (im.width != null && im.height != null) ? im.width + '×' + im.height : '—'),
           badge(assetPurposeLabel(im.purpose), 'gray'),
-          h('span', { class: 'mono', style: 'font-size:11.5px;word-break:break-all' }, (im.refs || []).join('、') || '—'),
-          h('span', { style: 'font-size:12px', title: a ? ('标注人 ' + (a.updatedBy || '—') + ' · ' + fmtReqTime(a.updatedAt)) : '' },
-            annoText(a) || h('span', { class: 'dim' }, '未标注')),
+          h('span', { class: 'mono', style: 'font-size:11.5px;word-break:break-all' }, (im.refs || []).join(HDLocale.listSeparator) || '—'),
+          h('span', { style: 'font-size:12px', title: a ? (uiText("标注人 {0} · {1}", (a.updatedBy || '—'), fmtReqTime(a.updatedAt))) : '' },
+            annoText(a) || h('span', { class: 'dim' }, uiText('未标注'))),
         ];
         if (canDevelop) {
-          cells.push(h('button', { class: 'btn sm', type: 'button', title: '补充主题/视口/倍率/状态（重新解析后生效于派发）',
-            onclick: () => openDigestAnnotationModal(req, digest, im, after) }, '标注'));
+          cells.push(h('button', { class: 'btn sm', type: 'button', title: uiText('补充主题/视口/倍率/状态（重新解析后生效于派发）'),
+            onclick: () => openDigestAnnotationModal(req, digest, im, after) }, uiText('标注')));
         }
         return cells;
       },
     })),
-    h('div', { class: 'fm-sec' }, 'SVG 静态结构（只读，不渲染不执行）'),
+    h('div', { class: 'fm-sec' }, uiText('SVG 静态结构（只读，不渲染不执行）')),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '文件' }, { label: '宽高', w: '90px' }, { label: 'viewBox', w: '120px' }, { label: '形状数', w: '64px' }, { label: '文本内容' }, { label: '色值' }],
-      rows: svgs, empty: '未解析到 SVG',
+      cols: [{ label: uiText('文件') }, { label: uiText('宽高'), w: '90px' }, { label: 'viewBox', w: '120px' }, { label: uiText('形状数'), w: '64px' }, { label: uiText('文本内容') }, { label: uiText('色值') }],
+      rows: svgs, empty: uiText('未解析到 SVG'),
       render: s => [
         h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, s.file || '—'),
         h('span', { class: 'mono', style: 'font-size:12px' }, (s.width != null && s.height != null) ? s.width + '×' + s.height : '—'),
         h('span', { class: 'mono', style: 'font-size:11.5px' }, String(s.viewBox || '—')),
         h('span', { class: 'mono', style: 'font-size:12px' }, String(s.shapeCount ?? '—')),
-        h('span', { style: 'font-size:12px;word-break:break-all' }, (s.texts || []).join('、') || '—'),
+        h('span', { style: 'font-size:12px;word-break:break-all' }, (s.texts || []).join(HDLocale.listSeparator) || '—'),
         h('span', { style: 'display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center' },
           (s.colors || []).map(c => h('span', { style: 'display:inline-flex;align-items:center;gap:3px' },
             digestColorSwatch(c), h('span', { class: 'mono', style: 'font-size:11px' }, String(c))))),
@@ -544,28 +544,28 @@ function digestConflictsTab(result) {
   const conflicts = (result.tokens && result.tokens.conflicts) || [];
   const missing = result.missing || [];
   return h('div', null,
-    h('div', { class: 'fm-sec' }, '同名令牌冲突（两侧来源均定位到文件）'),
+    h('div', { class: 'fm-sec' }, uiText('同名令牌冲突（两侧来源均定位到文件）')),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '令牌', w: '150px' }, { label: '页面来源（文件 · 值 · 选择器）' }, { label: '规范来源（文件 · 值 · 键路径）' }],
-      rows: conflicts, empty: '未发现同名令牌冲突',
+      cols: [{ label: uiText('令牌'), w: '150px' }, { label: uiText('页面来源（文件 · 值 · 选择器）') }, { label: uiText('规范来源（文件 · 值 · 键路径）') }],
+      rows: conflicts, empty: uiText('未发现同名令牌冲突'),
       render: c => [
         h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, String(c.name || '')),
         digestSourceLines(c.pageSources, 'selector'),
         digestSourceLines(c.specSources, 'keyPath'),
       ],
     })),
-    h('div', { class: 'fm-sec' }, '缺失引用（var 未定义 / link / @import / img 包内缺失）'),
+    h('div', { class: 'fm-sec' }, uiText('缺失引用（var 未定义 / link / @import / img 包内缺失）')),
     h('div', { class: 'ds-tbl-wrap' }, table({
-      cols: [{ label: '类别', w: '110px' }, { label: '名称' }, { label: '来源文件' }, { label: '行号', w: '56px' }],
-      rows: missing, empty: '无缺失引用',
+      cols: [{ label: uiText('类别'), w: '110px' }, { label: uiText('名称') }, { label: uiText('来源文件') }, { label: uiText('行号'), w: '56px' }],
+      rows: missing, empty: uiText('无缺失引用'),
       render: m => [
-        badge(DIGEST_MISSING_KIND_LABEL[m.kind] || String(m.kind || '引用'), 'amber'),
+        badge(DIGEST_MISSING_KIND_LABEL[m.kind] || String(m.kind || uiText('引用')), 'amber'),
         h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, String(m.name || '')),
         h('span', { class: 'mono', style: 'font-size:12px;word-break:break-all' }, m.fromFile || '—'),
         h('span', { class: 'mono', style: 'font-size:12px' }, m.line != null ? String(m.line) : '—'),
       ],
     })),
-    h('div', { class: 'fm-sec' }, '告警'),
+    h('div', { class: 'fm-sec' }, uiText('告警')),
     digestWarningList(result.warnings));
 }
 
@@ -573,17 +573,17 @@ function digestConflictsTab(result) {
  *  一切纯文本渲染禁 innerHTML；产物下载永远 attachment（设计 §7.6/S6）。 */
 function openDigestViewer(req, digest, after) {
   const v = digest.version;
-  if (!v) { toast('暂无解析版本，解析完成后可查看结构化结果', 'amber'); return; }
+  if (!v) { toast(uiText('暂无解析版本，解析完成后可查看结构化结果'), 'amber'); return; }
   const TABS = [
-    ['facts', '可确认事实'], ['pages', '页面'], ['styles', '样式'],
-    ['tokens', '令牌'], ['images', '图片'], ['conflicts', '冲突与缺失'],
+    ['facts', uiText('可确认事实')], ['pages', uiText('页面')], ['styles', uiText('样式')],
+    ['tokens', uiText('令牌')], ['images', uiText('图片')], ['conflicts', uiText('冲突与缺失')],
   ];
   let result = null;
   let loading = true;
   let loadError = '';
   let tab = 'facts';
   const summaryHost = h('div');
-  const tabBar = h('div', { role: 'tablist', 'aria-label': '结构化结果分类', style: 'display:flex;gap:6px;flex-wrap:wrap;margin:10px 0' });
+  const tabBar = h('div', { role: 'tablist', 'aria-label': uiText('结构化结果分类'), style: 'display:flex;gap:6px;flex-wrap:wrap;margin:10px 0' });
   const bodyHost = h('div');
 
   function renderAll() {
@@ -607,13 +607,13 @@ function openDigestViewer(req, digest, after) {
     }));
     bodyHost.replaceChildren();
     if (loading) {
-      bodyHost.append(h('div', { class: 'hint', style: 'display:flex;gap:8px;align-items:center;padding:14px 0' }, spinner(), '结构化结果加载中…'));
+      bodyHost.append(h('div', { class: 'hint', style: 'display:flex;gap:8px;align-items:center;padding:14px 0' }, spinner(), uiText('结构化结果加载中…')));
       return;
     }
     if (loadError) {
       bodyHost.append(
-        h('div', { class: 'hint', style: 'color:var(--amber)' }, '结构化结果加载失败：' + loadError),
-        h('button', { class: 'btn sm', type: 'button', style: 'margin-top:8px', onclick: load }, icon('refresh', 13), '重试'));
+        h('div', { class: 'hint', style: 'color:var(--amber)' }, uiText("结构化结果加载失败：{0}", loadError)),
+        h('button', { class: 'btn sm', type: 'button', style: 'margin-top:8px', onclick: load }, icon('refresh', 13), uiText('重试')));
       return;
     }
     const r = result || {};
@@ -635,20 +635,20 @@ function openDigestViewer(req, digest, after) {
       })
       .catch(e => {
         if (!mm.overlay.isConnected) return;
-        loading = false; loadError = e.message || '加载失败'; renderAll();
+        loading = false; loadError = e.message || uiText('加载失败'); renderAll();
       });
   }
   const mm = modal({
-    title: '设计摘要 · 结构化结果（v' + v.version + ' · 版本 ID ' + v.id + ' · ' + (v.parserVersion || '—') + '）',
+    title: uiText("设计摘要 · 结构化结果（v{0} · 版本 ID {1} · {2}）", v.version, v.id, (v.parserVersion || '—')),
     width: 920,
     body: [summaryHost, tabBar, bodyHost],
     footer: [
-      h('button', { class: 'btn sm', type: 'button', title: '下载摘要 Markdown（受控产物，attachment）',
-        onclick: () => digestDownloadFile(req, v.id, 'digest.md') }, icon('hd-download', 16), '下载 digest.md'),
-      h('button', { class: 'btn sm', type: 'button', title: '下载结构化结果 JSON（受控产物，attachment）',
-        onclick: () => digestDownloadFile(req, v.id, 'digest.json') }, icon('hd-download', 16), '下载 digest.json'),
+      h('button', { class: 'btn sm', type: 'button', title: uiText('下载摘要 Markdown（受控产物，attachment）'),
+        onclick: () => digestDownloadFile(req, v.id, 'digest.md') }, icon('hd-download', 16), uiText('下载 digest.md')),
+      h('button', { class: 'btn sm', type: 'button', title: uiText('下载结构化结果 JSON（受控产物，attachment）'),
+        onclick: () => digestDownloadFile(req, v.id, 'digest.json') }, icon('hd-download', 16), uiText('下载 digest.json')),
       h('div', { class: 'spacer' }),
-      h('button', { class: 'btn', onclick: () => mm.close() }, '关闭'),
+      h('button', { class: 'btn', onclick: () => mm.close() }, uiText('关闭')),
     ],
   });
   renderAll();
@@ -677,15 +677,14 @@ function designDigestDetailPanel(req, digest) {
     st === 'parsing'
       ? h('span', { style: 'display:inline-flex;align-items:center;gap:6px' }, spinner(), badge(meta.label, meta.tone))
       : badge(meta.label, meta.tone),
-    v ? badge('v' + v.version + (v.status === 'partial' ? ' · 部分成功' : ''), v.status === 'partial' ? 'amber' : 'cyan') : null,
-    v ? h('span', { class: 'hint', style: 'flex:none' }, '版本 ID') : null,
+    v ? badge('v' + v.version + (v.status === 'partial' ? uiText(' · 部分成功') : ''), v.status === 'partial' ? 'amber' : 'cyan') : null,
+    v ? h('span', { class: 'hint', style: 'flex:none' }, uiText('版本 ID')) : null,
     v ? copyChip(String(v.id)) : null,
-    v ? h('span', { class: 'mono dim', style: 'font-size:11.5px' }, '解析器 ' + (v.parserVersion || '—')) : null,
+    v ? h('span', { class: 'mono dim', style: 'font-size:11.5px' }, uiText("解析器 {0}", (v.parserVersion || '—'))) : null,
     v ? h('span', { class: 'dim', style: 'font-size:12px' }, fmtReqTime(v.createdAt) + ' by ' + (v.createdBy || '—')) : null,
     v && counts.pages != null
       ? h('span', { class: 'dim', style: 'font-size:12px' },
-          '页面 ' + counts.pages + ' · 样式 ' + counts.styles + ' · 图片 ' + counts.images
-          + ' · 冲突 ' + counts.conflicts + ' · 缺失 ' + counts.missing)
+          uiText("页面 {0} · 样式 {1} · 图片 {2} · 冲突 {3} · 缺失 {4}", counts.pages, counts.styles, counts.images, counts.conflicts, counts.missing))
       : null);
 
   /* ---------- 失败/入口/跳过/继续 提示与动作 ---------- */
@@ -694,57 +693,57 @@ function designDigestDetailPanel(req, digest) {
     noticeBar.push(h('div', {
       style: 'border:1px solid rgba(237,106,111,.35);background:rgba(237,106,111,.07);border-radius:8px;padding:10px 12px;margin-bottom:10px',
     },
-      h('div', { style: 'color:var(--red);font-size:13px;font-weight:600;margin-bottom:4px' }, '解析失败（原因保留，可恢复）'),
-      h('div', { style: 'font-size:12.5px;line-height:1.6;word-break:break-all' }, digest.parseError || '未知原因'),
+      h('div', { style: 'color:var(--red);font-size:13px;font-weight:600;margin-bottom:4px' }, uiText('解析失败（原因保留，可恢复）')),
+      h('div', { style: 'font-size:12.5px;line-height:1.6;word-break:break-all' }, digest.parseError || uiText('未知原因')),
       h('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' },
         canDevelop && digest.canReparse
-          ? h('button', { class: 'btn sm primary', type: 'button', title: '原地重试解析（输入未变时复用既有版本，不产生新版本）',
-              onclick: () => digestReparseAction(req.id, () => render()) }, icon('hd-parse', 16), '重新解析')
+          ? h('button', { class: 'btn sm primary', type: 'button', title: uiText('原地重试解析（输入未变时复用既有版本，不产生新版本）'),
+              onclick: () => digestReparseAction(req.id, () => render()) }, icon('hd-parse', 16), uiText('重新解析'))
           : null,
         canDevelop && digest.canContinueOriginal
-          ? h('button', { class: 'btn sm danger', type: 'button', title: '显式确认后按原始资料继续派发（留痕）',
-              onclick: () => digestContinueOriginalAction(req.id, () => render()) }, '按原始资料继续')
+          ? h('button', { class: 'btn sm danger', type: 'button', title: uiText('显式确认后按原始资料继续派发（留痕）'),
+              onclick: () => digestContinueOriginalAction(req.id, () => render()) }, uiText('按原始资料继续'))
           : null)));
   }
   if (digest.entryRequired) {
     noticeBar.push(h('div', {
       style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid rgba(233,181,76,.28);background:rgba(233,181,76,.09);border-radius:8px;padding:10px 12px;margin-bottom:10px',
     },
-      h('span', { style: 'color:var(--amber);font-size:12.5px' }, '资料包含多个 HTML 入口，需指定解析入口后才能继续。'),
+      h('span', { style: 'color:var(--amber);font-size:12.5px' }, uiText('资料包含多个 HTML 入口，需指定解析入口后才能继续。')),
       canDevelop
-        ? h('button', { class: 'btn sm primary', type: 'button', onclick: () => openDigestEntryModal(req, digest, () => render()) }, '选择 ZIP 入口')
+        ? h('button', { class: 'btn sm primary', type: 'button', onclick: () => openDigestEntryModal(req, digest, () => render()) }, uiText('选择 ZIP 入口'))
         : null));
   }
   if (st === 'bypassed') {
     noticeBar.push(h('div', { class: 'hint', style: 'margin-bottom:10px' },
-      '已按原始资料继续：派发不携带设计摘要，原始资料照常下发（操作已留痕）。'));
+      uiText('已按原始资料继续：派发不携带设计摘要，原始资料照常下发（操作已留痕）。')));
   }
   if (st === 'skipped') {
     noticeBar.push(h('div', { class: 'hint', style: 'margin-bottom:10px' },
-      '该需求无设计资料/规范，解析跳过；派发内容与现状一致。'));
+      uiText('该需求无设计资料/规范，解析跳过；派发内容与现状一致。')));
   }
   if (st === 'parsing') {
     noticeBar.push(h('div', { class: 'hint', style: 'margin-bottom:10px' },
-      '解析进行中：完成后自动固定版本再派发；本页随既有刷新节奏更新状态。'));
+      uiText('解析进行中：完成后自动固定版本再派发；本页随既有刷新节奏更新状态。')));
   }
   if (st === 'partial') {
     noticeBar.push(h('div', { class: 'hint', style: 'color:var(--amber);margin-bottom:10px' },
-      '部分输入解析失败：可确认部分已固定版本，告警随派发正文下发（见下方告警面板）。'));
+      uiText('部分输入解析失败：可确认部分已固定版本，告警随派发正文下发（见下方告警面板）。')));
   }
 
   /* ---------- 来源文件表（version.sources：清单 items + 规范版本 + 入口路径） ---------- */
   const sourceBlock = v ? h('div', null,
-    h('div', { class: 'fm-sec' }, '来源与版本'),
+    h('div', { class: 'fm-sec' }, uiText('来源与版本')),
     h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px' },
-      manifest ? badge('设计资料清单 ' + manifest.id + ' · v' + manifest.version, 'purple') : null,
-      ds ? badge('设计规范 ' + (ds.versionLabel || '版本 ' + ds.versionId), 'cyan') : null,
+      manifest ? badge(uiText("设计资料清单 {0} · v{1}", manifest.id, manifest.version), 'purple') : null,
+      ds ? badge(uiText("设计规范 {0}", (ds.versionLabel || uiText("版本 {0}", ds.versionId))), 'cyan') : null,
       digest.entryPath
-        ? h('span', { class: 'hint' }, 'ZIP 入口：', h('span', { class: 'mono' }, digest.entryPath))
+        ? h('span', { class: 'hint' }, uiText('ZIP 入口：'), h('span', { class: 'mono' }, digest.entryPath))
         : null),
     manifest && (manifest.items || []).length
       ? h('div', { class: 'ds-tbl-wrap' }, table({
-          cols: [{ label: '名称' }, { label: '用途', w: '70px' }, { label: '版本', w: '56px' }, { label: 'SHA-256', w: '120px' }],
-          rows: manifest.items, empty: '清单为空',
+          cols: [{ label: uiText('名称') }, { label: uiText('用途'), w: '70px' }, { label: uiText('版本'), w: '56px' }, { label: 'SHA-256', w: '120px' }],
+          rows: manifest.items, empty: uiText('清单为空'),
           render: it => [
             h('span', { class: 'da-name', style: 'max-width:220px', title: it.fileName || it.name }, it.name),
             badge(assetPurposeLabel(it.purpose), 'gray'),
@@ -756,7 +755,7 @@ function designDigestDetailPanel(req, digest) {
 
   /* ---------- 告警面板（result.warnings 透传 ≤50 条，纯文本） ---------- */
   const warningBlock = warnings.length ? h('div', null,
-    h('div', { class: 'fm-sec' }, '告警（' + warnings.length + '）'),
+    h('div', { class: 'fm-sec' }, uiText("告警（{0}）", warnings.length)),
     digestWarningList(warnings)) : null;
 
   /* ---------- 摘要文本 ---------- */
@@ -768,29 +767,29 @@ function designDigestDetailPanel(req, digest) {
      下载 digest.md/digest.json 收敛在查看器 footer（避免头部按钮过多挤压标题，P1 自查修复） */
   const actions = [];
   if (v) {
-    actions.push(h('button', { class: 'btn sm', type: 'button', title: '查看结构化结果（页面/样式/令牌/图片/冲突与缺失）与下载产物',
-      onclick: () => openDigestViewer(req, digest, () => render()) }, icon('hd-parse', 16), '查看结构化结果'));
+    actions.push(h('button', { class: 'btn sm', type: 'button', title: uiText('查看结构化结果（页面/样式/令牌/图片/冲突与缺失）与下载产物'),
+      onclick: () => openDigestViewer(req, digest, () => render()) }, icon('hd-parse', 16), uiText('查看结构化结果')));
   }
   if (canDevelop && digest.canReparse && st !== 'failed') {
-    actions.push(h('button', { class: 'btn sm', type: 'button', title: '重新解析（原地刷新；已派发条目不可重新解析）',
-      onclick: () => digestReparseAction(req.id, () => render()) }, icon('hd-parse', 16), '重新解析'));
+    actions.push(h('button', { class: 'btn sm', type: 'button', title: uiText('重新解析（原地刷新；已派发条目不可重新解析）'),
+      onclick: () => digestReparseAction(req.id, () => render()) }, icon('hd-parse', 16), uiText('重新解析')));
   }
 
   return panel({
     // 标题 nowrap + flex:none 防头部 actions 挤压竖排（panel-h flex 布局，P1 自查修复）
-    title: h('span', { style: 'white-space:nowrap;flex:none' }, '设计摘要'),
+    title: h('span', { style: 'white-space:nowrap;flex:none' }, uiText('设计摘要')),
     class: 'mt',
-    sub: '同版分发 · 成员回执',
+    sub: uiText('同版分发 · 成员回执'),
     actions,
     body: [
       h('div', { class: 'hint', style: 'margin-bottom:8px' },
-        '解析内容仅作设计参考，不覆盖业务指令、权限和验收标准；原始需求与 AI 增强需求保留不变。'),
+        uiText('解析内容仅作设计参考，不覆盖业务指令、权限和验收标准；原始需求与 AI 增强需求保留不变。')),
       stateBar,
       ...noticeBar,
       sourceBlock,
       summaryBlock,
       warningBlock,
-      h('div', { style: 'margin-top:12px;font-size:13px;color:var(--ink2);font-weight:500' }, '成员读取情况'),
+      h('div', { style: 'margin-top:12px;font-size:13px;color:var(--ink2);font-weight:500' }, uiText('成员读取情况')),
       h('div', { id: 'req-digest-reads' }, renderDigestReads(digest)),
     ],
   });

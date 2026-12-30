@@ -94,30 +94,30 @@ const Auth = (function () {
     const card = h('div', { class: 'auth-card' });
     const form = h('div');
 
-    const usernameIn = h('input', { class: 'ti auth-ti', type: 'text', 'aria-label': '用户名', placeholder: '用户名', autocomplete: 'username' });
-    const passIn = h('input', { class: 'ti auth-ti', type: 'password', 'aria-label': '密码', placeholder: '密码', autocomplete: 'current-password' });
+    const usernameIn = h('input', { class: 'ti auth-ti', type: 'text', 'aria-label': uiText('用户名'), placeholder: uiText('用户名'), autocomplete: 'username' });
+    const passIn = h('input', { class: 'ti auth-ti', type: 'password', 'aria-label': uiText('密码'), placeholder: uiText('密码'), autocomplete: 'current-password' });
     // 密码明文/密文切换（红框小眼睛）
     let pwdShown = false;
     const pwdEye = h('button', {
-      type: 'button', class: 'pwd-eye', title: '显示/隐藏密码', 'aria-label': '显示密码',
+      type: 'button', class: 'pwd-eye', title: uiText('显示/隐藏密码'), 'aria-label': uiText('显示密码'),
       onmousedown: e => e.preventDefault(),
       onclick: () => {
         pwdShown = !pwdShown;
         passIn.type = pwdShown ? 'text' : 'password';
         pwdEye.replaceChildren(icon(pwdShown ? 'eyeOff' : 'eye', 15));
-        pwdEye.setAttribute('aria-label', pwdShown ? '隐藏密码' : '显示密码');
+        pwdEye.setAttribute('aria-label', pwdShown ? uiText('隐藏密码') : uiText('显示密码'));
       },
     }, icon('eye', 15));
     const passWrap = h('div', { class: 'pwd-wrap' }, passIn, pwdEye);
 
-    const submitBtn = h('button', { class: 'btn primary auth-submit', type: 'button', onclick: () => submit() }, '登录');
+    const submitBtn = h('button', { class: 'btn primary auth-submit', type: 'button', onclick: () => submit() }, uiText('登录'));
 
     function submit() {
       if (submitBtn.disabled) return;
       const username = usernameIn.value.trim();
       const password = passIn.value;
-      if (!username) { toast('请输入用户名', 'red'); usernameIn.focus(); return; }
-      if (!password) { toast('请输入密码', 'red'); passIn.focus(); return; }
+      if (!username) { toast(uiText('请输入用户名'), 'red'); usernameIn.focus(); return; }
+      if (!password) { toast(uiText('请输入密码'), 'red'); passIn.focus(); return; }
       doLogin(username, password, submitBtn);
     }
 
@@ -128,11 +128,11 @@ const Auth = (function () {
     }
 
     function doLogin(username, password, btn) {
-      busy(btn, '登录中…');
+      busy(btn, uiText('登录中…'));
       const done = () => { root.innerHTML = ''; onSuccess(); };
       API.login(username, password)
         .then(({ user, token }) => { API.setToken(token); applyUser(user); done(); })
-        .catch(e => { toast(e.message, 'red'); btn.disabled = false; btn.innerHTML = '登录'; });
+        .catch(e => { toast(e.message, 'red'); btn.disabled = false; btn.innerHTML = uiText('登录'); });
     }
 
     form.append(h('div', { class: 'auth-fields' }, usernameIn, passWrap), submitBtn);
@@ -147,9 +147,10 @@ const Auth = (function () {
     card.append(
       h('div', { class: 'auth-brand' },
         h('span', { class: 'lamp', 'aria-hidden': 'true' }),
-        h('h1', null, '黑灯产线')),
+        h('h1', null, uiText('黑灯产线'))),
       form,
     );
+    card.append(languageSwitch(true));
     overlay.append(card);
     root.append(overlay);
 

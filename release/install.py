@@ -20,8 +20,8 @@ IMAGES = {
 }
 SOURCES = ('public.ecr.aws/docker/library', 'docker.m.daocloud.io/library',
            'docker.1ms.run/library', 'docker.io/library')
-APP_SHA = '07b6db0eb6d58bc933e61ed048df17115041e00962fc77fb5cc0aeeee989f703'
-VERSION = '0.1.1'
+APP_SHA = '2b1df297165e08e03a938b56b05535e315c6829e6549e9af22fe094296ec3af3'
+VERSION = '0.1.2'
 MAIN_SHA = '34fbbc6023581da9560df39ce7c639d3cff8b1f43464704bf330b05095fc92ff'
 ENTRY_SHA = '9c462f49a7e5935885b021bacc143d9acb88e530662cbbb4371243bb6b8366c6'
 FILES = ('deploy/cluster.py', 'deploy/smoke.cjs', 'deploy/install-docker.sh')

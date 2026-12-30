@@ -4,21 +4,21 @@
 
 // 数据源提供方元信息
 const SRC_META = {
-  yunxiao:  { name: '云效 Projex', cls: 's-yunxiao' },
+  yunxiao:  { name: uiText('云效 Projex'), cls: 's-yunxiao' },
   jira:     { name: 'Jira',        cls: 's-jira' },
   tapd:     { name: 'TAPD',        cls: 's-tapd' },
-  feishu:   { name: '飞书项目',    cls: 's-feishu' },
-  codeup:   { name: '云效 Codeup', cls: 's-codeup' },
-  codearts: { name: '华为 CodeArts', cls: 's-codearts' },
+  feishu:   { name: uiText('飞书项目'),    cls: 's-feishu' },
+  codeup:   { name: uiText('云效 Codeup'), cls: 's-codeup' },
+  codearts: { name: uiText('华为 CodeArts'), cls: 's-codearts' },
   gitlab:   { name: 'GitLab',      cls: 's-gitlab' },
   // REQ-2026-1729：自建 Gitea/Forgejo 只读导入源（实例名兜底命名约定 gitea-*/forgejo-* 亦命中）
   gitea:    { name: 'Gitea',       cls: 's-gitea' },
   forgejo:  { name: 'Forgejo',     cls: 's-forgejo' },
-  flow:     { name: '云效 Flow',   cls: 's-flow' },
+  flow:     { name: uiText('云效 Flow'),   cls: 's-flow' },
   jenkins:  { name: 'Jenkins',     cls: 's-jenkins' },
   // REQ-2026-1750：自定义协议 Webhook 通道（source='custom-<通道名>'，srcKindOf 命名约定兜底自然命中，逻辑零改动）
-  custom:   { name: '自定义协议',  cls: 's-custom' },
-  local:    { name: '本地需求',    cls: 's-codeup' },
+  custom:   { name: uiText('自定义协议'),  cls: 's-custom' },
+  local:    { name: uiText('本地需求'),    cls: 's-codeup' },
 };
 
 /* 集成实例名 → 系统类型注册表：实例名可自由命名（如 CodeArts 实例叫 c1），不能只靠
@@ -90,46 +90,46 @@ function logActivity(text, tone) {
 // 状态元信息（需求 / 实例 / 流水线共用色调体系）
 // REQ-2026-1740：活状态八键（online 并入 done）；与后端 STATUS_LABEL 活键逐字镜像（键序一致，done 第 4 位展示序）
 const REQ_STATUS = {
-  review: { label: '待评审', tone: 'gray'  },
-  sent:   { label: '已发送', tone: 'cyan'  },
-  designing: { label: '设计中', tone: 'blue' },
-  done:   { label: '已完成', tone: 'green' },
-  dev:    { label: '开发中', tone: 'cyan' },
-  test:   { label: '测试中', tone: 'purple' },
-  deploy: { label: '部署中', tone: 'amber' },
-  cancelled: { label: '已取消', tone: 'gray' },
+  review: { label: uiText('待评审'), tone: 'gray'  },
+  sent:   { label: uiText('已发送'), tone: 'cyan'  },
+  designing: { label: uiText('设计中'), tone: 'blue' },
+  done:   { label: uiText('已完成'), tone: 'green' },
+  dev:    { label: uiText('开发中'), tone: 'cyan' },
+  test:   { label: uiText('测试中'), tone: 'purple' },
+  deploy: { label: uiText('部署中'), tone: 'amber' },
+  cancelled: { label: uiText('已取消'), tone: 'gray' },
 };
 // REQ-2026-1740：legacy 状态兜底映射（非活状态；与后端 LEGACY_STATUS_LABEL 逐字镜像）。
 // stray 'online' 经此优雅渲染；活状态集合/枚举/计数键不含 online。
-const LEGACY_REQ_STATUS = { online: { label: '已上线', tone: 'green' } };
+const LEGACY_REQ_STATUS = { online: { label: uiText('已上线'), tone: 'green' } };
 // REQ-2026-1740：状态元信息查询单一入口（活键 → legacy → raw key 回落）
 function reqStatusMeta(s) { return REQ_STATUS[s] || LEGACY_REQ_STATUS[s] || { label: s, tone: 'gray' }; }
 /* REQ-2026-1447：列表任务徽标（服务端归一枚举 → 中文标签/色调）；未知值兜底 gray。
    口径 = 设计文档 §2.3（docs/design/2026-12-11-req-2026-1447-req-list-task-review-badges.md） */
 const TASK_BADGE_META = {
-  none:    { label: '未下发', tone: 'gray'  },
-  queued:  { label: '排队中', tone: 'amber' },
-  running: { label: '执行中', tone: 'cyan'  },
-  blocked: { label: '已阻塞', tone: 'amber' },
-  paused:  { label: '已暂停', tone: 'gray'  },
-  success: { label: '成功',   tone: 'green' },
-  error:   { label: '失败',   tone: 'red'   },
+  none:    { label: uiText('未下发'), tone: 'gray'  },
+  queued:  { label: uiText('排队中'), tone: 'amber' },
+  running: { label: uiText('执行中'), tone: 'cyan'  },
+  blocked: { label: uiText('已阻塞'), tone: 'amber' },
+  paused:  { label: uiText('已暂停'), tone: 'gray'  },
+  success: { label: uiText('成功'),   tone: 'green' },
+  error:   { label: uiText('失败'),   tone: 'red'   },
   // REQ-2026-1569（设计 §2.9.5，additive）：多轮本轮完成·待确认（仅 multi 需求产生；
   // 既有五态映射逐字不变，单轮列表徽标零变化）；待确认语义由本徽标承载，不另加 chip
-  round_done: { label: '轮次完成·待确认', tone: 'amber' },
+  round_done: { label: uiText('轮次完成·待确认'), tone: 'amber' },
 };
 /* REQ-2026-1447：列表复盘徽标（四态）；none 不可点击。
    REQ-2026-1498：口径改优先（running>success>error，同级取最新），其余三态点击打开
    优先口径最新一次报告抽屉（hideTrigger，设计 §3.3/§3.4）；四态标签/色调零改动 */
 const REVIEW_BADGE_META = {
-  none:    { label: '未复盘',   tone: 'gray'  },
-  running: { label: '复盘中',   tone: 'cyan'  },
-  success: { label: '已复盘',   tone: 'green' },
-  error:   { label: '复盘失败', tone: 'red'   },
+  none:    { label: uiText('未复盘'),   tone: 'gray'  },
+  running: { label: uiText('复盘中'),   tone: 'cyan'  },
+  success: { label: uiText('已复盘'),   tone: 'green' },
+  error:   { label: uiText('复盘失败'), tone: 'red'   },
 };
 /* REQ-2026-1447：团队任务原始状态 → tooltip 细粒度文案（与后端 TEAM_TASK_STATUS_LABEL 同口径） */
 const TEAM_TASK_RAW_LABEL = {
-  pending: '待启动', running: '执行中', paused: '已暂停', blocked: '已阻塞', pending_review: '待验收',
+  pending: uiText('待启动'), running: uiText('执行中'), paused: uiText('已暂停'), blocked: uiText('已阻塞'), pending_review: uiText('待验收'),
 };
 /* REQ-2026-1569：多轮执行元信息（设计 §2.8/§2.9，与后端枚举镜像；未知值由各消费点兜底）。
    ROUND_STATUS_META = 轮次五态；ROUND_SCOPE_META = 执行范围四值（中文标签前后端镜像）。
@@ -139,29 +139,29 @@ const TEAM_TASK_RAW_LABEL = {
    round_done 非活跃队列态；REQ-2026-1603 起不再产生新的 round_done/待确认数据，
    TASK_BADGE_META.round_done 与队列元信息保留做 legacy 存量展示（D4）。 */
 const ROUND_STATUS_META = {
-  pending:   { label: '待派发', tone: 'amber' },
-  running:   { label: '执行中', tone: 'cyan'  },
-  completed: { label: '已完成', tone: 'green' },
-  failed:    { label: '失败',   tone: 'red'   },
-  cancelled: { label: '已取消', tone: 'gray'  },
+  pending:   { label: uiText('待派发'), tone: 'amber' },
+  running:   { label: uiText('执行中'), tone: 'cyan'  },
+  completed: { label: uiText('已完成'), tone: 'green' },
+  failed:    { label: uiText('失败'),   tone: 'red'   },
+  cancelled: { label: uiText('已取消'), tone: 'gray'  },
 };
 const ROUND_SCOPE_META = {
-  analysis:  { label: '只读分析' },
-  design:    { label: '方案设计' },
-  implement: { label: '代码实施' },
-  verify:    { label: '测试验证' },
+  analysis:  { label: uiText('只读分析') },
+  design:    { label: uiText('方案设计') },
+  implement: { label: uiText('代码实施') },
+  verify:    { label: uiText('测试验证') },
 };
 const INST_STATUS = {
-  running:   { label: '运行中', tone: 'green', dot: 'green pulse' },
-  deploying: { label: '部署中', tone: 'amber', dot: 'amber pulse' },
-  stopped:   { label: '已停止', tone: 'gray',  dot: 'gray' },
-  error:     { label: '异常',   tone: 'red',   dot: 'red pulse' },
+  running:   { label: uiText('运行中'), tone: 'green', dot: 'green pulse' },
+  deploying: { label: uiText('部署中'), tone: 'amber', dot: 'amber pulse' },
+  stopped:   { label: uiText('已停止'), tone: 'gray',  dot: 'gray' },
+  error:     { label: uiText('异常'),   tone: 'red',   dot: 'red pulse' },
 };
 const RUN_STATUS = {
-  success: { label: '成功', tone: 'green', dot: 'green' },
-  running: { label: '运行中', tone: 'amber', dot: 'amber pulse' },
-  failed:  { label: '失败', tone: 'red', dot: 'red' },
-  idle:    { label: '未构建', tone: 'gray', dot: 'gray' },
+  success: { label: uiText('成功'), tone: 'green', dot: 'green' },
+  running: { label: uiText('运行中'), tone: 'amber', dot: 'amber pulse' },
+  failed:  { label: uiText('失败'), tone: 'red', dot: 'red' },
+  idle:    { label: uiText('未构建'), tone: 'gray', dot: 'gray' },
 };
 
 /* ---------------- 运行时数据清单（全部由后端同步填充，初始为空） ---------------- */
@@ -180,19 +180,19 @@ DB.cloudResources = [];
    feishu 占位不单独成卡（REQ-2026-1709：后端 DB 行与 providerOptions 占位语义保留，无添加入口）。 */
 DB.integrations = [
   {
-    id: 'jira', provKey: 'req', label: 'Jira', icon: 'tasks', desc: '需求工单的同步与状态回写',
+    id: 'jira', provKey: 'req', label: 'Jira', icon: 'tasks', desc: uiText('需求工单的同步与状态回写'),
     options: [
       { key: 'jira', name: 'Jira', status: 'idle', note: '' },
     ],
   },
   {
-    id: 'tapd', provKey: 'req', label: 'TAPD', icon: 'tasks', desc: '需求工单的同步与状态回写',
+    id: 'tapd', provKey: 'req', label: 'TAPD', icon: 'tasks', desc: uiText('需求工单的同步与状态回写'),
     options: [
       { key: 'tapd', name: 'TAPD', status: 'idle', note: '' },
     ],
   },
   {
-    id: 'gitlab', provKey: 'repo', label: 'GitLab', icon: 'branch', desc: '仓库、分支与 Webhook 事件同步',
+    id: 'gitlab', provKey: 'repo', label: 'GitLab', icon: 'branch', desc: uiText('仓库、分支与 Webhook 事件同步'),
     options: [
       { key: 'gitlab', name: 'GitLab', status: 'idle', note: '' },
     ],
@@ -201,28 +201,28 @@ DB.integrations = [
      保存前强制测试连接；repo 单能力，INTEGRATION_CAPABILITIES 无需扩展） */
   {
     id: 'gitea', provKey: 'repo', label: 'Gitea', icon: 'branch',
-    desc: '自建 Gitea 实例：仓库枚举、只读导入与索引（支持多实例）',
+    desc: uiText('自建 Gitea 实例：仓库枚举、只读导入与索引（支持多实例）'),
     options: [
       { key: 'gitea', name: 'Gitea', status: 'idle', note: '' },
     ],
   },
   {
     id: 'forgejo', provKey: 'repo', label: 'Forgejo', icon: 'branch',
-    desc: '自建 Forgejo 实例（Gitea 兼容）：仓库枚举、只读导入与索引（支持多实例）',
+    desc: uiText('自建 Forgejo 实例（Gitea 兼容）：仓库枚举、只读导入与索引（支持多实例）'),
     options: [
       { key: 'forgejo', name: 'Forgejo', status: 'idle', note: '' },
     ],
   },
   {
-    id: 'jenkins', provKey: 'cicd', label: 'Jenkins', icon: 'pipeline', desc: '流水线编排与构建执行',
+    id: 'jenkins', provKey: 'cicd', label: 'Jenkins', icon: 'pipeline', desc: uiText('流水线编排与构建执行'),
     options: [
       { key: 'jenkins', name: 'Jenkins', status: 'idle', note: '' },
     ],
   },
   {
-    id: 'codearts', provKey: 'repo', label: '华为 CodeArts', icon: 'branch', desc: '代码库 + 流水线/构建（同一实例，按 CodeArts 项目接入）',
+    id: 'codearts', provKey: 'repo', label: uiText('华为 CodeArts'), icon: 'branch', desc: uiText('代码库 + 流水线/构建（同一实例，按 CodeArts 项目接入）'),
     options: [
-      { key: 'codearts', name: '华为 CodeArts', status: 'idle', note: '代码库 + 流水线/构建（同一实例，按 CodeArts 项目接入）' },
+      { key: 'codearts', name: uiText('华为 CodeArts'), status: 'idle', note: uiText('代码库 + 流水线/构建（同一实例，按 CodeArts 项目接入）') },
     ],
   },
 ];
@@ -246,11 +246,11 @@ function projectInstance(kind) {
 
 /** 产线可以引用平台实例。云效的三个接口各有前缀，界面只显示组织名。 */
 function resourceSourceName(provider) {
-  if (!provider) return '未选择';
+  if (!provider) return uiText('未选择');
   const type = srcKindOf(provider);
   const product = SRC_META[type]?.name || provider;
   const cloud = ['codeup', 'flow', 'yunxiao'].includes(type);
-  if (type === provider) return cloud ? product + ' / 默认组织' : product;
+  if (type === provider) return cloud ? uiText("{0} / 默认组织", product) : product;
   return product + ' / ' + (cloud ? provider.slice(type.length + 1) : provider);
 }
 
@@ -307,11 +307,11 @@ function projectFilter(items, kind) {
    admin/manager 为管理档（徽标展示用）；REQ-2026-1727 新增 line_admin（产线管理员，
    与 manager 同档，严格按产线隔离），授权弹窗提供 line_admin/developer/viewer 三档。 */
 const PROJECT_ROLES = {
-  admin:     { label: '管理员', tone: 'purple' },
-  manager:   { label: '负责人', tone: 'cyan'   },
-  line_admin:{ label: '产线管理员', tone: 'pink'   },
-  developer: { label: '开发者', tone: 'blue'   },
-  viewer:    { label: '浏览者', tone: 'gray'   },
+  admin:     { label: uiText('管理员'), tone: 'purple' },
+  manager:   { label: uiText('负责人'), tone: 'cyan'   },
+  line_admin:{ label: uiText('产线管理员'), tone: 'pink'   },
+  developer: { label: uiText('开发者'), tone: 'blue'   },
+  viewer:    { label: uiText('浏览者'), tone: 'gray'   },
 };
 
 /** 当前用户在某项目的有效角色（REQ-2026-1489 设计 §5.1）：以后端 ProjectDto.myRole 为单一事实源；
@@ -384,7 +384,7 @@ const CONTINUE_MODIFY_ALLOWED_STATUSES = ['done'];
     契约：同上 §3.2 */
 function continueModifyBlockedHint(status) {
   const label = reqStatusMeta(status).label;
-  return '需求当前为「' + label + '」，' + label + '的需求不能修改';
+  return uiText("需求当前为「{0}」，{1}的需求不能修改", label, label);
 }
 
 /* REQ-2026-1527：需求列表按项目筛选记忆（设计 §6.3/§6.4）。
@@ -439,17 +439,17 @@ function writeReqViewPref(pid, v) {
     判定顺序：本地需求 → 状态白名单（仅 review）→ 无活跃队列条目。
     契约：docs/design/2026-12-13-req-2026-1501-req-edit-status-lock.md §1.1/§2.2 */
 function reqEditLock(r) {
-  if (!r.localId || r.source !== 'local') return { editable: false, reason: '外部需求不支持修改' };
+  if (!r.localId || r.source !== 'local') return { editable: false, reason: uiText('外部需求不支持修改') };
   const label = reqStatusMeta(r.status).label;
   if (['sent', 'designing', 'dev', 'test', 'deploy'].includes(r.status))
-    return { editable: false, reason: '需求当前为「' + label + '」，运行中的需求不能修改' };
+    return { editable: false, reason: uiText("需求当前为「{0}」，运行中的需求不能修改", label) };
   // REQ-2026-1740：done/online 终态分支收敛 done（online 并入 done；判定顺序/文案模板零改动）
   if (r.status === 'done')
-    return { editable: false, reason: '需求当前为「' + label + '」，已完成的需求不能修改' };
+    return { editable: false, reason: uiText("需求当前为「{0}」，已完成的需求不能修改", label) };
   if (r.status === 'cancelled')
-    return { editable: false, reason: '需求当前为「' + label + '」，已取消的需求不能修改' };
+    return { editable: false, reason: uiText("需求当前为「{0}」，已取消的需求不能修改", label) };
   if (ACTIVE_QUEUE_STATUSES.includes(r.queueStatus))
-    return { editable: false, reason: '需求在队列中，退出队列后才能修改' };
+    return { editable: false, reason: uiText('需求在队列中，退出队列后才能修改') };
   return { editable: true, reason: null };
 }
 
@@ -458,7 +458,7 @@ function projectRoleBadge(p) {
   const meta = PROJECT_ROLES[projectRoleOf(p)];
   if (!meta) return null;
   const b = badge(meta.label, meta.tone);
-  b.title = '我在该项目的角色';
+  b.title = uiText('我在该项目的角色');
   return b;
 }
 

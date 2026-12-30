@@ -8,20 +8,20 @@
    release/baseline-trim（2026-12-28）：基线裁剪移除「产线效能」「流程编排」「运行实例」三个一级入口，
    见 docs/design/2026-12-28-release-baseline-trim.md；历史深链经路由归一/重定向兼容落位） ---------- */
 const NAV_GROUPS = [
-  { label: '产线空间', items: [
-    { key: 'dashboard', label: '产线总览', icon: 'hd-overview', path: () => '/dashboard' },
-    { key: 'prodObs', label: '产线观测', icon: 'hd-runtime', project: true, path: p => '/projects/' + p + '/observation' },
-    { key: 'req',   label: '需求管理', icon: 'hd-requirements',   project: true, path: p => '/projects/' + p + '/requirements', badge: 'review', badgeTitle: '待评审' },
-    { key: 'team',  label: 'Agent 团队', icon: 'hd-team', project: true, path: p => '/projects/' + p + '/agentcore' },
-    { key: 'repos', label: '代码库', icon: 'hd-repository',   project: true, path: p => '/projects/' + p + '/repos' },
-    { key: 'flow',  label: '流水线', icon: 'hd-pipeline',   project: true, path: p => '/projects/' + p + '/cicd' },
-    { key: 'cloud', label: '云资源', icon: 'hd-cloud',  project: true, path: p => '/projects/' + p + '/cloud' },
+  { label: uiText('产线空间'), items: [
+    { key: 'dashboard', label: uiText('产线总览'), icon: 'hd-overview', path: () => '/dashboard' },
+    { key: 'prodObs', label: uiText('产线观测'), icon: 'hd-runtime', project: true, path: p => '/projects/' + p + '/observation' },
+    { key: 'req',   label: uiText('需求管理'), icon: 'hd-requirements',   project: true, path: p => '/projects/' + p + '/requirements', badge: 'review', badgeTitle: uiText('待评审') },
+    { key: 'team',  label: uiText('Agent 团队'), icon: 'hd-team', project: true, path: p => '/projects/' + p + '/agentcore' },
+    { key: 'repos', label: uiText('代码库'), icon: 'hd-repository',   project: true, path: p => '/projects/' + p + '/repos' },
+    { key: 'flow',  label: uiText('流水线'), icon: 'hd-pipeline',   project: true, path: p => '/projects/' + p + '/cicd' },
+    { key: 'cloud', label: uiText('云资源'), icon: 'hd-cloud',  project: true, path: p => '/projects/' + p + '/cloud' },
   ] },
-  { label: '平台管理', items: [
-    { key: 'projects',  label: '产线管理', icon: 'hd-projects',    path: () => '/projects' },
-    { key: 'audit',     label: '审计日志', icon: 'hd-history',     path: () => '/audit-logs', adminOnly: true },
-    { key: 'settings',  label: '系统配置', icon: 'hd-preferences', path: () => '/settings' },
-    { key: 'users',     label: '用户管理', icon: 'hd-users',       path: () => '/users' },
+  { label: uiText('平台管理'), items: [
+    { key: 'projects',  label: uiText('产线管理'), icon: 'hd-projects',    path: () => '/projects' },
+    { key: 'audit',     label: uiText('审计日志'), icon: 'hd-history',     path: () => '/audit-logs', adminOnly: true },
+    { key: 'settings',  label: uiText('系统配置'), icon: 'hd-preferences', path: () => '/settings' },
+    { key: 'users',     label: uiText('用户管理'), icon: 'hd-users',       path: () => '/users' },
   ] },
 ];
 
@@ -174,8 +174,8 @@ function currentQuery() {
 /* ---------- 数据更新时刻（顶栏 sync-label；本地时区显示，数据时间戳仍 UTC） ---------- */
 /* REQ-2026-1530 ②：紧凑菜单内的刷新时间（#sb-sync-text）与顶栏同源同步 */
 function markDataSynced() {
-  const t = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-  const text = '已更新 ' + t;
+  const t = new Date().toLocaleTimeString(HDLocale.tag, { hour12: false });
+  const text = uiText("已更新 {0}", t);
   const el = document.getElementById('sync-text');
   if (el) el.textContent = text;
   const sb = document.getElementById('sb-sync-text');
@@ -385,7 +385,7 @@ function render() {
     const label = navLabelOf(active);
     const h1 = document.getElementById('page-title');
     if (h1) h1.textContent = label;
-    document.title = '黑灯产线 · ' + label;
+    document.title = uiText("黑灯产线 · {0}", label);
     main.scrollTop = 0;
     const workspace = document.getElementById('workspace');
     if (workspace) workspace.scrollTop = 0;
@@ -412,20 +412,20 @@ function render() {
       try {
         result = matched.view(params);
       } catch (err) {
-        if (seq === renderSeq) paint(emptyState('页面加载失败：' + err.message,
-          h('button', { class: 'btn', onclick: () => render() }, '重试'),
-          h('button', { class: 'btn', onclick: () => navigate('/dashboard') }, '返回产线总览')));
+        if (seq === renderSeq) paint(emptyState(uiText("页面加载失败：{0}", err.message),
+          h('button', { class: 'btn', onclick: () => render() }, uiText('重试')),
+          h('button', { class: 'btn', onclick: () => navigate('/dashboard') }, uiText('返回产线总览'))));
         return;
       }
       // 视图可返回 Promise（如系统配置页 real 模式需先拉取远端数据）
       if (result && typeof result.then === 'function') {
         // REQ-2026-1694：异步视图即时占位——await 期间主区不再停留旧页面。
         // 占位与成功/失败 paint 同受 seq===renderSeq 守卫；占位不置位 data-visual-ready
-        if (seq === renderSeq) paint(Loading('页面加载中…'));
+        if (seq === renderSeq) paint(Loading(uiText('页面加载中…')));
         result.then(el => { if (seq === renderSeq) paint(el); })
-          .catch(err => { if (seq === renderSeq) paint(emptyState('页面加载失败：' + err.message,
-            h('button', { class: 'btn', onclick: () => render() }, '重试'),
-            h('button', { class: 'btn', onclick: () => navigate('/dashboard') }, '返回产线总览'))); });
+          .catch(err => { if (seq === renderSeq) paint(emptyState(uiText("页面加载失败：{0}", err.message),
+            h('button', { class: 'btn', onclick: () => render() }, uiText('重试')),
+            h('button', { class: 'btn', onclick: () => navigate('/dashboard') }, uiText('返回产线总览')))); });
       } else {
         if (seq === renderSeq) paint(result);
       }
@@ -433,19 +433,19 @@ function render() {
     if (HDLoader.allLoaded(bundles)) {
       runView();
     } else {
-      if (seq === renderSeq) paint(Loading('页面加载中…'));
+      if (seq === renderSeq) paint(Loading(uiText('页面加载中…')));
       HDLoader.forRoute(bundles)
         .then(() => { if (seq === renderSeq) runView(); })
         .catch(err => {
           // bundle 加载失败仅降级该视图（壳层/其他路由零影响）；失败不缓存 → 重试=真实重新外呼
-          if (seq === renderSeq) paint(emptyState('页面模块加载失败：' + err.message,
-            h('button', { class: 'btn', onclick: () => render() }, '重试'),
-            h('button', { class: 'btn', onclick: () => navigate('/dashboard') }, '返回产线总览')));
+          if (seq === renderSeq) paint(emptyState(uiText("页面模块加载失败：{0}", err.message),
+            h('button', { class: 'btn', onclick: () => render() }, uiText('重试')),
+            h('button', { class: 'btn', onclick: () => navigate('/dashboard') }, uiText('返回产线总览'))));
         });
     }
   } else {
-    paint(emptyState('页面不存在',
-      h('button', { class: 'btn', onclick: () => navigate('/dashboard') }, '返回产线总览')));
+    paint(emptyState(uiText('页面不存在'),
+      h('button', { class: 'btn', onclick: () => navigate('/dashboard') }, uiText('返回产线总览'))));
   }
 }
 
@@ -454,9 +454,9 @@ function navLabelOf(key) {
     const hit = g.items.find(i => i.key === key);
     if (hit) return hit.label;
   }
-  if (key === 'profile') return '个人设置'; // REQ-2026-1593
-  if (key === 'batchCompare') return '执行批次对比'; // REQ-2026-1759：独立视图无侧栏导航项（profile 先例）
-  return '产线总览';
+  if (key === 'profile') return uiText('个人设置'); // REQ-2026-1593
+  if (key === 'batchCompare') return uiText('执行批次对比'); // REQ-2026-1759：独立视图无侧栏导航项（profile 先例）
+  return uiText('产线总览');
 }
 
 /* ---------- 主题三态（dark/light/system；切换不重载、不丢筛选/编辑态，设计 §2.3/§2.4） ---------- */
@@ -501,7 +501,7 @@ function applyFolded(folded) {
   // ICON-01（I013）：折叠按钮提示注明当前动作（收起导航 / 展开导航），随折叠态就地更新
   const foldBtn = document.querySelector('#sidebar .brand .icon-btn');
   if (foldBtn) {
-    const act = folded ? '展开导航' : '收起导航';
+    const act = folded ? uiText('展开导航') : uiText('收起导航');
     foldBtn.title = act;
     foldBtn.setAttribute('aria-label', act);
   }
@@ -560,7 +560,7 @@ function buildSidebar() {
     onFold: toggleFolded,
     onBrand: () => navigate('/dashboard'),
     onRefresh: () => refreshCurrentView(), // REQ-2026-1537：注册视图原位刷新，其余回落 render()（REQ-2026-1530 ② 紧凑菜单同语义）
-    user: u ? { name: u.displayName || u.username, roleHint: userRoleSuffix(u).replace(/^ · /, '') || (u.role === 'admin' ? '平台管理员' : '成员') } : null,
+    user: u ? { name: u.displayName || u.username, roleHint: userRoleSuffix(u).replace(/^ · /, '') || (u.role === 'admin' ? uiText('平台管理员') : uiText('成员')) } : null,
     onUser: anchor => openUserMenu(anchor),
     onEnv: () => probeConnCard(),
   });
@@ -672,7 +672,7 @@ function syncTopbarCreate() {
 
 function openCreateReqGuarded() {
   if (!canDevelopProject(currentProject())) {
-    toast('浏览者仅可浏览该项目，不能创建需求', 'amber');
+    toast(uiText('浏览者仅可浏览该项目，不能创建需求'), 'amber');
     return;
   }
   openCreateReq();
@@ -712,12 +712,12 @@ function globalSearchMatches(kw, data) {
   }
   const reqs = data.requirements.filter(r => r.projectId === state.projectId);
   const addReq = r => include('/projects/' + r.projectId + '/requirements/' + r.id,
-    r.title || String(r.id), '需求 · ' + r.id, 'hd-requirements');
+    r.title || String(r.id), uiText("需求 · {0}", r.id), 'hd-requirements');
   reqs.filter(r => String(r.id).toLowerCase() === key).forEach(addReq);
   reqs.filter(r => (r.title || '').toLowerCase() === key).forEach(addReq);
   const named = r => (r.name || '').toLowerCase().includes(key);
-  projectFilter(data.pipelines, 'cicd').filter(named).forEach(r => include('/cicd/' + r.id, r.name, '流水线', 'hd-pipeline'));
-  projectFilter(data.repos, 'repo').filter(named).forEach(r => include('/repos/' + r.id, r.name, '代码库', 'hd-repository'));
+  projectFilter(data.pipelines, 'cicd').filter(named).forEach(r => include('/cicd/' + r.id, r.name, uiText('流水线'), 'hd-pipeline'));
+  projectFilter(data.repos, 'repo').filter(named).forEach(r => include('/repos/' + r.id, r.name, uiText('代码库'), 'hd-repository'));
   reqs.filter(r => (r.title || '').toLowerCase().includes(key) || String(r.id).toLowerCase().includes(key)).forEach(addReq);
   return Array.from(matches.values());
 }
@@ -733,7 +733,7 @@ async function globalSearchNavigate(kw, input, preview) {
   const route = currentHashRoute();
   const fresh = () => seq === globalSearchSeq && pid === state.projectId && user === state.currentUser &&
     route === currentHashRoute() && input.isConnected && input.value.trim() === kw;
-  if (!pid) { toast('请先选择产线', 'amber'); return false; }
+  if (!pid) { toast(uiText('请先选择产线'), 'amber'); return false; }
   const cached = !preview && globalSearchTarget(kw, DB);
   if (cached) { navigate(cached); return true; }
 
@@ -760,14 +760,14 @@ async function globalSearchNavigate(kw, input, preview) {
   const data = { requirements: requirements.concat(DB.requirements), repos, pipelines };
   if (preview) {
     preview(globalSearchMatches(kw, data), results.some(r => r.status === 'rejected')
-      ? '部分数据加载失败，请按回车重试' : '当前产线没有匹配项');
+      ? uiText('部分数据加载失败，请按回车重试') : uiText('当前产线没有匹配项'));
     return false;
   }
   const target = globalSearchTarget(kw, data);
   if (target) { navigate(target); return true; }
   toast(results.some(r => r.status === 'rejected')
-    ? '部分数据加载失败，请重试搜索'
-    : '当前产线未找到与「' + kw + '」匹配的对象', 'amber');
+    ? uiText('部分数据加载失败，请重试搜索')
+    : uiText("当前产线未找到与「{0}」匹配的对象", kw), 'amber');
   return false;
 }
 
@@ -779,7 +779,7 @@ function wireGlobalSearch() {
     if (!input || input.dataset.wired) return;
     input.dataset.wired = '1';
     const list = h('div', { id: input.id + '-results', role: 'listbox',
-      class: 'search-results', 'aria-label': '当前产线的搜索结果', hidden: true });
+      class: 'search-results', 'aria-label': uiText('当前产线的搜索结果'), hidden: true });
     input.parentElement.insertAdjacentElement(api ? 'beforeend' : 'afterend', list);
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
@@ -902,9 +902,9 @@ function refreshMyProjectRoles() {
    零授权=「· 未授权」；无数据=无后缀 */
 function userRoleSuffix(u) {
   if (!u) return '';
-  if (u.role === 'admin') return ' · 管理员';
+  if (u.role === 'admin') return uiText(' · 管理员');
   if (!Array.isArray(myProjectRoles)) return '';
-  if (!myProjectRoles.length) return ' · 未授权';
+  if (!myProjectRoles.length) return uiText(' · 未授权');
   const labels = ['line_admin', 'developer', 'viewer']
     .filter(r => myProjectRoles.some(e => e.projectRole === r))
     .map(r => PROJECT_ROLES[r].label);
@@ -919,13 +919,13 @@ function openUserMenu(anchor) {
     h('div', { class: 'um-hd' },
       h('b', null, u.displayName || u.username),
       h('span', null, '@' + u.username + userRoleSuffix(u))),
-    h('button', { class: 'um-item', onclick: () => { closeUserMenus(); navigate('/profile'); } }, icon('hd-account', 18), '个人设置'),
+    h('button', { class: 'um-item', onclick: () => { closeUserMenus(); navigate('/profile'); } }, icon('hd-account', 18), uiText('个人设置')),
     h('button', { class: 'um-item danger', onclick: async () => {
       closeUserMenus();
       await Auth.logout();
-      toast('已退出登录');
+      toast(uiText('已退出登录'));
       Auth.renderAuthScreen(startApp);
-    } }, icon('hd-sign-out', 18), '退出登录'));
+    } }, icon('hd-sign-out', 18), uiText('退出登录')));
   anchor.parentElement.append(menu);
 }
 
@@ -1020,8 +1020,8 @@ const CONN_POLL_MS = 25000;     // 轮询间隔
 const CONN_TIMEOUT_MS = 10000;  // 单轮超时（小于轮询间隔，避免积压）
 const CONN_VER_EVERY = 12;      // /version 成功后每 12 轮（约 5 分钟）刷新一次
 // 环境/地域中文映射：只映射已知枚举，任何未知值一律「未知」兜底，文案表不含「生产」
-const CONN_ENV_LABELS = { integration: '集成测试', verification: '验证测试' };
-const CONN_REGION_LABELS = { 'cn-beijing': '华北 2' };
+const CONN_ENV_LABELS = { integration: uiText('集成测试'), verification: uiText('验证测试') };
+const CONN_REGION_LABELS = { 'cn-beijing': uiText('华北 2') };
 
 let connProbing = false;   // 防重叠：上一轮未返回时跳过本轮 tick
 let connVerOk = false;     // /version 是否已成功（失败则每轮重试直至成功）
@@ -1035,7 +1035,7 @@ let connLastMeta = null;   // 最近 /version 成功响应
 function connWithTimeout(promise, ms) {
   let timer;
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error('探活超时（' + ms / 1000 + 's）')), ms);
+    timer = setTimeout(() => reject(new Error(uiText("探活超时（{0}s）", ms / 1000))), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
@@ -1048,19 +1048,19 @@ function connRenderState(kind, reason) {
   const textEl = document.getElementById('sb-conn-text');
   if (!card || !dotEl || !textEl) return;
   const MAP = {
-    up:   { tone: 'green', pulse: true,  text: '平台连接正常' },
-    down: { tone: 'red',   pulse: false, text: '平台连接异常' },
-    off:  { tone: 'gray',  pulse: false, text: '平台连接断开' },
+    up:   { tone: 'green', pulse: true,  text: uiText('平台连接正常') },
+    down: { tone: 'red',   pulse: false, text: uiText('平台连接异常') },
+    off:  { tone: 'gray',  pulse: false, text: uiText('平台连接断开') },
     // REQ-2026-1692 新态：无任何上游平台配置（灰点、不 pulse；TL 定案④文案「平台未配置」）
-    unconfigured: { tone: 'gray', pulse: false, text: '平台未配置' },
+    unconfigured: { tone: 'gray', pulse: false, text: uiText('平台未配置') },
   };
   const m = MAP[kind] || MAP.off;
   const fresh = dot(m.tone, m.pulse);
   fresh.id = 'sb-conn-dot';
   dotEl.replaceWith(fresh);
   textEl.textContent = m.text;
-  const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-  card.title = m.text + '。' + reason + '\n上次检查 ' + time + '，点击重新检查';
+  const time = new Date().toLocaleTimeString(HDLocale.tag, { hour12: false });
+  card.title = uiText("{0}。{1}\n上次检查 {2}，点击重新检查", m.text, reason, time);
 }
 
 /** 环境/版本子行：data 为 /version 成功响应；null = 请求失败，回落「未知」占位（不保留过期值） */
@@ -1070,15 +1070,15 @@ function connRenderMeta(data) {
   const verEl = document.getElementById('sb-conn-ver');
   if (!envEl || !verEl) return;
   if (!data) {
-    envEl.textContent = '环境信息不可用';
-    verEl.textContent = '版本未知';
+    envEl.textContent = uiText('环境信息不可用');
+    verEl.textContent = uiText('版本未知');
     return;
   }
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  const envLabel = CONN_ENV_LABELS[data.env] || (local ? '本地服务' : '');
-  envEl.textContent = [envLabel, CONN_REGION_LABELS[data.region]].filter(Boolean).join(' · ') || '服务环境未标注';
+  const envLabel = CONN_ENV_LABELS[data.env] || (local ? uiText('本地服务') : '');
+  envEl.textContent = [envLabel, CONN_REGION_LABELS[data.region]].filter(Boolean).join(' · ') || uiText('服务环境未标注');
   const ver = data.version;
-  if (!ver || ver === 'unknown') { verEl.textContent = '版本未知'; return; }
+  if (!ver || ver === 'unknown') { verEl.textContent = uiText('版本未知'); return; }
   const sha = data.commitSha;
   const short = sha && sha !== 'unknown' ? ' · ' + String(sha).slice(0, 7) : '';
   verEl.textContent = 'v' + ver + short;
@@ -1093,7 +1093,7 @@ async function connProbeHealth() {
   try {
     const data = await connWithTimeout(API.health(), CONN_TIMEOUT_MS);
     if (data && data.ok === true && data.db === 'down') {
-      connRenderState('down', '数据库不可达（db=down）');
+      connRenderState('down', uiText('数据库不可达（db=down）'));
       return;
     }
     const p = data && data.platforms;
@@ -1103,14 +1103,14 @@ async function connProbeHealth() {
       && (p.valid === null || typeof p.valid === 'boolean')
       && typeof p.reason === 'string' && p.reason.length > 0;
     if (data && data.ok === true && data.db === 'up' && shapeOk) {
-      if (p.configured === false) connRenderState('unconfigured', p.reason);
-      else if (p.valid === true) connRenderState('up', p.reason);
-      else connRenderState('down', p.reason);
+      if (p.configured === false) connRenderState('unconfigured', HDLocale.label(p.reason));
+      else if (p.valid === true) connRenderState('up', HDLocale.label(p.reason));
+      else connRenderState('down', HDLocale.label(p.reason));
     } else {
-      connRenderState('off', '健康响应无效（ok!==true 或解析失败）');
+      connRenderState('off', uiText('健康响应无效（ok!==true 或解析失败）'));
     }
   } catch (err) {
-    connRenderState('off', (err && err.message) || '网络错误');
+    connRenderState('off', (err && err.message) || uiText('网络错误'));
   }
 }
 

@@ -76,10 +76,10 @@ function reqDetailLeaveCleanup() {
 function reqEventOperatorNote(ev) {
   const op = ev && ev.payload && ev.payload.operator;
   if (!op || typeof op !== 'object') return null;
-  const label = op.kind === 'system' ? '系统'
-    : op.kind === 'webhook' ? '外部推送·' + (op.source || '未知来源')
-    : (op.username || (op.id != null ? '用户 ' + op.id : '未知'));
-  return h('span', { class: 'dim', style: 'font-size:12px;margin-left:8px' }, '操作：' + label);
+  const label = op.kind === 'system' ? uiText('系统')
+    : op.kind === 'webhook' ? uiText("外部推送·{0}", (op.source || uiText('未知来源')))
+    : (op.username || (op.id != null ? uiText("用户 {0}", op.id) : uiText('未知')));
+  return h('span', { class: 'dim', style: 'font-size:12px;margin-left:8px' }, uiText("操作：{0}", label));
 }
 
 Views.reqDetail = async function (id, pidHint) {
@@ -162,13 +162,13 @@ Views.reqDetail = async function (id, pidHint) {
     const backPath = pidHint
       ? (hintProj ? reqListPath({ projectId: hintProj.id }) : '/projects')
       : reqListPath(null);
-    const back = h('button', { class: 'btn', onclick: () => navigate(backPath) }, '返回需求列表');
+    const back = h('button', { class: 'btn', onclick: () => navigate(backPath) }, uiText('返回需求列表'));
     if (detailError && detailError.status !== 404) {
-      return emptyState('需求详情加载失败。' + detailError.message,
+      return emptyState(uiText("需求详情加载失败。{0}", detailError.message),
         h('div', { style: 'display:flex;gap:8px' }, back,
-          h('button', { class: 'btn primary', onclick: () => render() }, '重试')));
+          h('button', { class: 'btn primary', onclick: () => render() }, uiText('重试'))));
     }
-    return emptyState('需求不存在', back);
+    return emptyState(uiText('需求不存在'), back);
   }
   // REQ-2026-1503 URL 规范化：以详情 DTO 的 projectId 为权威，旧路径/错 pid 一律收敛到规范深链
   // （单一规则同时覆盖旧书签兼容重定向与错 pid 自愈；projectId 缺失防御态就地渲染不跳转）。
@@ -258,11 +258,11 @@ function reqCapsuleBlock(req, canDevelop, tailCapHost) {
     d.innerHTML = html || '';
     return d.textContent.length;
   };
-  const descEmpty = !desc || desc === '（暂无描述）';
+  const descEmpty = !desc || desc === uiText('（暂无描述）');
   const caps = [
-    { key: 'idea', name: '原始需求', meta: idea ? idea.length + ' 字' : '未留存' },
-    { key: 'desc', name: 'AI 增强需求', meta: (descEmpty ? 0 : plainLen(desc)) + ' 字' },
-    { key: 'env', name: '环境需求', meta: plainLen(accept) + ' 字' },
+    { key: 'idea', name: uiText('原始需求'), meta: idea ? uiText("{0} 字", idea.length) : uiText('未留存') },
+    { key: 'desc', name: uiText('AI 增强需求'), meta: uiText("{0} 字", (descEmpty ? 0 : plainLen(desc))) },
+    { key: 'env', name: uiText('环境需求'), meta: uiText("{0} 字", plainLen(accept)) },
   ];
   // 展开内容（设计 §2.1.3/§3.3/§3.4）：idea 纯文本渲染（绝不走 html 注入，不新增 XSS 面）；
   // desc 与原全量渲染逐字同款 req-desc html 口径；env 按首个连续「【验收标准】」边界分段——
@@ -271,11 +271,11 @@ function reqCapsuleBlock(req, canDevelop, tailCapHost) {
     if (key === 'idea') {
       return idea
         ? [h('div', { style: 'white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.7' }, idea)]
-        : [h('div', { class: 'dim', style: 'font-size:13px' }, '原始想法未留存')];
+        : [h('div', { class: 'dim', style: 'font-size:13px' }, uiText('原始想法未留存'))];
     }
-    if (key === 'desc') return [h('div', { class: 'req-desc', html: desc || '（暂无描述）' })];
-    if (!accept) return [h('div', { class: 'dim', style: 'font-size:13px' }, '（暂无环境描述）')];
-    const idx = accept.indexOf('【验收标准】');
+    if (key === 'desc') return [h('div', { class: 'req-desc', html: desc || uiText('（暂无描述）') })];
+    if (!accept) return [h('div', { class: 'dim', style: 'font-size:13px' }, uiText('（暂无环境描述）'))];
+    const idx = HDLocale.criteriaIndex(accept);
     if (idx < 0) return [h('div', { class: 'req-desc', html: accept })];
     return [
       h('div', { class: 'req-desc', html: accept.slice(0, idx) }),
@@ -297,7 +297,7 @@ function reqCapsuleBlock(req, canDevelop, tailCapHost) {
     const nameEl = h('span', { style: 'font-weight:600' }, c.name);
     // 切换时保留焦点，展开样式由 aria-expanded 决定。
     c.cap = h('span', {
-      role: 'button', tabindex: '0', 'aria-expanded': 'false', title: '展开/收起' + c.name,
+      role: 'button', tabindex: '0', 'aria-expanded': 'false', title: uiText("展开/收起{0}", c.name),
       onclick: toggle,
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } },
     }, nameEl, h('span', { class: 'dim', style: 'font-size:11px' }, c.meta), chev);
@@ -312,10 +312,10 @@ function reqCapsuleBlock(req, canDevelop, tailCapHost) {
     const openReview = () => openRequirementReviewHistory(req, canDevelop ? undefined : { hideTrigger: true });
     row.append(h('span', {
       id: 'req-review-capsule',
-      role: 'button', tabindex: '0', title: '查看复盘历史与报告',
+      role: 'button', tabindex: '0', title: uiText('查看复盘历史与报告'),
       onclick: openReview,
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openReview(); } },
-    }, h('span', { style: 'font-weight:600;color:var(--ink2)' }, '复盘查看'), icon('hd-history', 16)));
+    }, h('span', { style: 'font-weight:600;color:var(--ink2)' }, uiText('复盘查看')), icon('hd-history', 16)));
   }
   // REQ-2026-1731：尾部胶囊宿主追加在行末位（「复盘查看」之后）——「交付成果」胶囊头由
   // reqDeliverablesPanel 挂入；宿主缺失（外部快照/deliverables 文件缺失）时不追加，行 DOM 与现状逐字一致
@@ -360,19 +360,19 @@ function agentcoreCardPanel(req, tt, liveAgentTask) {
   // 执行方式行：通道徽标（身份色：团队紫/单兵青/排队琥珀/未下发灰）+ 名称。
   // 团队/排队逐字消费 ex.text（已含「团队（名称未知）」兜底与脱敏 ws 后缀），完整 ws 进 title（1563 D5 同款）；
   // 单兵按 D3 直接消费 DTO 原始字段（名缺回落 agentId，不消费/不切分 ex.text），智能体 ID 进 title
-  const modeBadge = winner === 'queue' ? badge('排队', 'amber')
-    : winner === 'solo' ? badge('单兵', 'cyan')
-    : winner === 'team' ? badge('团队', 'purple')
-    : badge('未下发', 'gray');
+  const modeBadge = winner === 'queue' ? badge(uiText('排队'), 'amber')
+    : winner === 'solo' ? badge(uiText('单兵'), 'cyan')
+    : winner === 'team' ? badge(uiText('团队'), 'purple')
+    : badge(uiText('未下发'), 'gray');
   let modeName = null;
   if (winner === 'solo') {
     const soloName = req.lastExecAgentName || req.agentId;
     modeName = soloName
-      ? h('span', { title: req.agentId ? '智能体 ID：' + req.agentId : null }, soloName)
+      ? h('span', { title: req.agentId ? uiText("智能体 ID：{0}", req.agentId) : null }, soloName)
       : h('span', { class: 'dim' }, '—');
   } else if (queueFallback) {
     // D2：卡片本地组合队列绑定名称/ws（与 execCellText 内部 withWs/fullOf 同构，不改单一事实源、不参与仲裁）
-    const name = req.queueTeamName || '团队（名称未知）';
+    const name = req.queueTeamName || uiText('团队（名称未知）');
     const ws = req.queueWorkspaceId;
     modeName = h('span', { title: ws ? name + ' · ' + ws : name }, ws ? name + ' · ' + maskWsId(ws) : name);
   } else if (winner !== 'none') {
@@ -391,7 +391,7 @@ function agentcoreCardPanel(req, tt, liveAgentTask) {
   // 单兵任务（winner=单兵门禁，防旧单兵任务遮蔽团队最近一次执行）> 队列行 QUEUE_META（承接取消后终态）> 无徽标
   let statusMeta = null;
   if (req.queueStatus === 'pending') statusMeta = QUEUE_META.pending;
-  else if (req.teamTaskId && tt) statusMeta = { label: tt.statusLabel || tt.status, tone: TEAM_TASK_TONE[tt.status] || 'gray' };
+  else if (req.teamTaskId && tt) statusMeta = { label: HDLocale.label(tt.statusLabel) || tt.status, tone: TEAM_TASK_TONE[tt.status] || 'gray' };
   else if (winner === 'solo' && soloTask) statusMeta = TASK_BADGE_META[soloTask.status] || { label: soloTask.status, tone: 'gray' };
   else if (req.queueStatus != null) statusMeta = QUEUE_META[req.queueStatus] || { label: req.queueStatus, tone: 'gray' };
 
@@ -408,16 +408,16 @@ function agentcoreCardPanel(req, tt, liveAgentTask) {
   // sub 状态驱动一句话（§1.5，与 winner/徽标同源；teamProcessing 与 :2035 同式；
   // 队列绑定兜底 D7 走「最近一次执行 · {状态}」——最近一次派发尝试语义；无可靠状态来源不造状态）
   const teamProcessing = !tt || tt.processing !== false;
-  const sub = ex.pending ? '已入队 · 等待自动派发'
-    : winner === 'none' ? '尚未下发'
-    : winner === 'team' && req.teamTaskId && teamProcessing ? '团队执行中 · 每 2.5s 自动刷新'
-    : winner === 'solo' && soloTask && soloTask.status === 'running' ? '单兵执行中 · 每 2.5s 自动刷新'
-    : '最近一次执行' + (statusMeta ? ' · ' + statusMeta.label : '');
+  const sub = ex.pending ? uiText('已入队 · 等待自动派发')
+    : winner === 'none' ? uiText('尚未下发')
+    : winner === 'team' && req.teamTaskId && teamProcessing ? uiText('团队执行中 · 每 2.5s 自动刷新')
+    : winner === 'solo' && soloTask && soloTask.status === 'running' ? uiText('单兵执行中 · 每 2.5s 自动刷新')
+    : uiText("最近一次执行{0}", (statusMeta ? ' · ' + statusMeta.label : ''));
 
   const rows = kvGrid([
-    ['执行方式', h('span', { style: 'display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%' }, modeBadge, modeName)],
-    ['集成实例', instance || h('span', { class: 'dim' }, '—')],
-    ['最近任务', taskNode],
+    [uiText('执行方式'), h('span', { style: 'display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%' }, modeBadge, modeName)],
+    [uiText('集成实例'), instance || h('span', { class: 'dim' }, '—')],
+    [uiText('最近任务'), taskNode],
   ]);
   // 窄列防溢出（§1.3「长 ULID 折行不溢出」）：kv 网格 1fr 列 dd 默认 min-width:auto 会被芯片
   // min-content（170+5+16=191px）撑开；消费侧实例样式 dd min-width:0 + 行容器 max-width:100% +
@@ -430,7 +430,7 @@ function agentcoreCardPanel(req, tt, liveAgentTask) {
       // 只有存在执行记录时才说明该次执行的通道。尚未派发的需求没有可确认的协议。
       req.lastExecTaskId && req.lastExecChannel && h('div',
         { class: 'dim', style: 'font-size:11.5px;margin-top:12px;line-height:1.6' },
-        req.lastExecChannel === 'team' ? '团队协作 · AgentTeams' : '单兵执行 · AG-UI'),
+        req.lastExecChannel === 'team' ? uiText('团队协作 · AgentTeams') : uiText('单兵执行 · AG-UI')),
     ],
   });
 }
@@ -444,10 +444,10 @@ function reqHistorySummary(req) {
   const usage = sumExecUsage(req.lastExecUsage);
   const name = team ? req.lastExecTeamName : req.lastExecAgentName;
   return h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere' },
-    badge(team ? '团队' : '单兵', team ? 'purple' : 'cyan'),
+    badge(team ? uiText('团队') : uiText('单兵'), team ? 'purple' : 'cyan'),
     name ? h('span', null, name) : null,
     copyChip(req.lastExecTaskId),
-    usage ? h('span', { class: 'dim' }, 'Token 用量 ' + usage.total.toLocaleString('zh-CN')) : null);
+    usage ? h('span', { class: 'dim' }, uiText("Token 用量 {0}", usage.total.toLocaleString(HDLocale.tag))) : null);
 }
 
 /** 卡片宿主刷新助手（§1.6/§2.3）：宿主 #req-agentcore-card 存在且 isConnected 时 replaceChildren 原地重建
@@ -514,7 +514,7 @@ function renderReqDetail(req, local, teamTask, ctx) {
   const isLocal = !!req.localId;
   const statusMeta = formatReqStatus(req.status);
   // REQ-2026-1740（T2）：deploy 完成路径改指向 done（原 deploy→online「上线」）；done 无 nextStep（终态）
-  const nextStep = { designing: ['dev', '开始开发'], dev: ['test', '提交测试'], test: ['deploy', '验收通过'], deploy: ['done', '完成'] }[req.status];
+  const nextStep = { designing: ['dev', uiText('开始开发')], dev: ['test', uiText('提交测试')], test: ['deploy', uiText('验收通过')], deploy: ['done', uiText('完成')] }[req.status];
   const canDispatch = isLocal && (req.status === 'review' || req.status === 'dev');
   const runningTask = (req.tasks || []).find(t => t.status === 'running');
   const agentTask = (req.tasks || [])[0] || null;
@@ -523,7 +523,7 @@ function renderReqDetail(req, local, teamTask, ctx) {
   const canDevelop = canDevelopProject(projectOfReq(req));
 
   const actions = [
-    h('button', { class: 'btn ghost', onclick: () => navigate(reqListPath(req)) }, icon('hd-back', 16), '返回需求列表'),
+    h('button', { class: 'btn ghost', onclick: () => navigate(reqListPath(req)) }, icon('hd-back', 16), uiText('返回需求列表')),
     statusBadge(statusMeta),
     priTag(req.priority),
   ];
@@ -535,9 +535,9 @@ function renderReqDetail(req, local, teamTask, ctx) {
     const editLock = reqEditLock(req);
     actions.push(h('button', {
       class: 'btn', disabled: editLock.editable ? null : true,
-      title: editLock.editable ? '编辑需求字段' : editLock.reason,
+      title: editLock.editable ? uiText('编辑需求字段') : editLock.reason,
       onclick: () => { if (editLock.editable) openEditReqModal(req, local); },
-    }, icon('hd-edit', 16), '编辑'));
+    }, icon('hd-edit', 16), uiText('编辑')));
     if (!editLock.editable) actions.push(h('span', { class: 'hint req-lock-reason' }, editLock.reason));
     // REQ-2026-1603（契约⑥，设计 §2.8.1）：done 需求「继续修改」入口（REQ-2026-1740：online 并入 done）——
     // 渲染条件镜像后端预检（活跃轮次/活跃队列/running 单兵任务任一命中即隐藏），后端 422 为最终权威；
@@ -563,7 +563,7 @@ function renderReqDetail(req, local, teamTask, ctx) {
       && CONTINUE_MODIFY_ALLOWED_STATUSES.includes(req.status);
     if (isWorkflowReq && ['done'].includes(req.status) && canDevelop) {
       actions.push(h('span', { style: 'font-size:12px;color:var(--ink2)' },
-        '流程需求完成后不可修改，如需变更请新建需求'));
+        uiText('流程需求完成后不可修改，如需变更请新建需求')));
     } else if (continueModifyVisible) {
       actions.push(h('button', {
         class: 'btn primary',
@@ -571,22 +571,22 @@ function renderReqDetail(req, local, teamTask, ctx) {
         title: continueModifyEnabled ? null : continueModifyBlockedHint(req.status),
         'aria-disabled': continueModifyEnabled ? null : 'true',
         onclick: () => { if (!continueModifyEnabled) return; openContinueModifyReq(req, local); },
-      }, icon('hd-dispatch', 16), '继续修改'));
+      }, icon('hd-dispatch', 16), uiText('继续修改')));
     }
     if (canDispatch) {
       actions.push(h('button', { class: 'btn primary' + (runningTask ? ' disabled' : ''), disabled: runningTask ? true : null,
         onclick: () => { if (!runningTask) openDispatchReq(req); } },
-      icon('hd-dispatch', 16), runningTask ? '执行中…' : '下发执行'));
+      icon('hd-dispatch', 16), runningTask ? uiText('执行中…') : uiText('下发执行')));
     }
     if (nextStep) {
       // ICON-01（I087）：验收通过用完成勾明确语义（与视觉场景判定/任务自动完成分别记录）；其余阶段流转沿用右箭头
-      const stepIcon = nextStep[1] === '验收通过' ? 'hd-done' : 'hd-arrow';
+      const stepIcon = nextStep[1] === uiText('验收通过') ? 'hd-done' : 'hd-arrow';
       actions.push(h('button', { class: 'btn', onclick: () => transitionReq(req, nextStep[0], nextStep[1]) },
         icon(stepIcon, 16), nextStep[1]));
     }
     // 转发到外部需求平台（创建时未转发 / 追加转发到其它目标项目）
-    actions.push(h('button', { class: 'btn', onclick: () => openForwardReqModal(req) }, icon('hd-forward', 16), '转发'));
-    actions.push(h('button', { class: 'btn danger', onclick: () => deleteReq(req) }, icon('hd-trash', 16), '删除需求'));
+    actions.push(h('button', { class: 'btn', onclick: () => openForwardReqModal(req) }, icon('hd-forward', 16), uiText('转发')));
+    actions.push(h('button', { class: 'btn danger', onclick: () => deleteReq(req) }, icon('hd-trash', 16), uiText('删除需求')));
   }
 
   // 执行记录：每条任务单独一个 host，running 时轮询原地更新
@@ -640,14 +640,14 @@ function renderReqDetail(req, local, teamTask, ctx) {
   // 24px 较标准 .btn（38px）收紧、与 20px h1 垂直居中；原生 button 天然键盘可达（Tab 聚焦，Enter/Space 触发）
   const copyTitleBtn = h('button', {
     class: 'btn ghost', type: 'button',
-    title: '复制编号和标题', 'aria-label': '复制编号和标题',
+    title: uiText('复制编号和标题'), 'aria-label': uiText('复制编号和标题'),
     style: 'height:24px;width:24px;padding:0',
     onclick: async () => {
       // 读取当次渲染的 req：切换需求/编辑保存整页重绘后按钮随新渲染重建，天然复制当前详情页内容；
       // 编号与标题间恰好一个空格；制表符/换行折叠为空格（口径同 reqPageTsv 的 clean），保证单行纯文本
       const clean = v => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ');
       const ok = await copyText(clean(req.id) + ' ' + clean(req.title));
-      toast(ok ? '已复制编号和标题' : '复制失败，请手动复制', ok ? 'green' : 'red');
+      toast(ok ? uiText('已复制编号和标题') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
     },
   }, icon('hd-copy', 16));
 
@@ -658,12 +658,12 @@ function renderReqDetail(req, local, teamTask, ctx) {
   // 失败文案对齐 REQ-2026-1632 口径
   const copyMdLinkBtn = h('button', {
     class: 'btn ghost', type: 'button',
-    title: '复制 Markdown 链接', 'aria-label': '复制 Markdown 链接',
+    title: uiText('复制 Markdown 链接'), 'aria-label': uiText('复制 Markdown 链接'),
     style: 'height:24px;width:24px;padding:0',
     onclick: async () => {
       const text = reqMdLinkText(req);
       const ok = await copyText(text);
-      toast(ok ? '已复制 Markdown 链接：' + text : '复制失败，请手动复制', ok ? 'green' : 'red');
+      toast(ok ? uiText("已复制 Markdown 链接：{0}", text) : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
     },
   }, icon('hd-export-link', 16));
 
@@ -716,19 +716,19 @@ function renderReqDetail(req, local, teamTask, ctx) {
         // 与 isLocal 渲染门禁逐字保留（外部快照需求详情页零变化）。
         // 原 class:'mt'（margin-top:20px）顶部间距维持去掉（1533 口径不变）
         isLocal && panel({
-          title: [icon('hd-tasks', 16), 'Agent 执行记录'],
-          sub: queued ? '排队中' : req.teamTaskId
-            ? (teamProcessing ? '团队任务 · 每 2.5s 自动刷新' : '团队任务 · ' + ((teamTask && (teamTask.statusLabel || teamTask.status)) || '已结束'))
-            : runningTask ? '执行中 · 每 2.5s 自动刷新'
-            : historySummary || agentTask || (req.rounds || []).length ? '最近一次任务' : '尚未下发',
+          title: [icon('hd-tasks', 16), uiText('Agent 执行记录')],
+          sub: queued ? uiText('排队中') : req.teamTaskId
+            ? (teamProcessing ? uiText('团队任务 · 每 2.5s 自动刷新') : uiText("团队任务 · {0}", ((teamTask && (HDLocale.label(teamTask.statusLabel) || teamTask.status)) || uiText('已结束'))))
+            : runningTask ? uiText('执行中 · 每 2.5s 自动刷新')
+            : historySummary || agentTask || (req.rounds || []).length ? uiText('最近一次任务') : uiText('尚未下发'),
           body: (teamTaskHost || historySummary || taskList.length || roundsSection)
             // REQ-2026-1654：遗留待确认操作区 additive 末位追加（轮次时间线之后，镜像 1569 旧挂点）；
             // legacyAwaiting=true 时 roundsSection 必非 null（multi 恒渲染），条件与空态分支逐字不变
             ? [teamTaskHost, historySummary, ...taskList, roundsSection, confirmActionPanel]
             : [h('div', { class: 'dim', style: 'font-size:13px' }, queued
-              ? '需求已入队，等待自动派发。'
-              : canDevelop && canDispatch ? '还没有下发记录。点击「下发执行」选择智能体开始。'
-              : '还没有下发记录。')],
+              ? uiText('需求已入队，等待自动派发。')
+              : canDevelop && canDispatch ? uiText('还没有下发记录。点击「下发执行」选择智能体开始。')
+              : uiText('还没有下发记录。'))],
         }),
         // release/baseline-trim：「流程执行」面板（views-req-workflow.js）随流程编排基线裁剪删除
         // REQ-2026-1558：「观测」面板——仅有团队任务标识（活跃或最近一次 team 执行）时渲染；
@@ -753,34 +753,34 @@ function renderReqDetail(req, local, teamTask, ctx) {
         // 面板自带手动「刷新」按钮，批次切换/签署/重采后即时重拉本端点
         h('div', { id: 'req-visual-card' }, visualAcceptanceDetailPanel(req, local && local.visualAcceptance)),
         isLocal && panel({
-          title: [icon('hd-history', 16), '操作记录'], class: 'mt',
+          title: [icon('hd-history', 16), uiText('操作记录')], class: 'mt',
           // REQ-2026-1764（设计 D7.5）：行末 additive 追加 operator 小字（reqEventOperatorNote）——
           // 有 operator 的新事件展示「操作：X」，无 operator 的存量事件返回 null 渲染逐字不变
           body: [h('div', { class: 'tl' }, (req.events || []).map(ev =>
             h('div', { class: 'tl-item' }, h('span', { class: 't' }, ev.time.split(' ')[1] || ev.time),
               h('span', null, h('span', { class: 'dim' }, ev.time.split(' ')[0] + '　'), ev.text, reqEventOperatorNote(ev)))))],
         })),
-      h('aside', { class: 'req-inspector', 'aria-label': '需求信息' },
+      h('aside', { class: 'req-inspector', 'aria-label': uiText('需求信息') },
         panel({
-          title: '基本信息',
+          title: uiText('基本信息'),
           body: [kvGrid([
-            ['需求编号', h('span', { class: 'mono' }, req.id)],
-            ['状态', statusBadge(statusMeta)],
-            ['优先级', priTag(req.priority)],
+            [uiText('需求编号'), h('span', { class: 'mono' }, req.id)],
+            [uiText('状态'), statusBadge(statusMeta)],
+            [uiText('优先级'), priTag(req.priority)],
             // REQ-2026-1556：负责人展示姓名优先、原值兜底（与列表/看板/TSV 同口径，详情经同一 mapLocalReq 携带新字段）
-            ['负责人', req.ownerDisplayName],
-            ['录入平台', srcTag(req.source) || h('span', null, req.source)],
-            ['所属产线', req.project ? h('span', null, req.project) : h('span', { class: 'dim' }, '—')],
-            ['创建时间', h('span', { class: 'mono' }, fmtReqTime(req.createdAt))],
+            [uiText('负责人'), req.ownerDisplayName],
+            [uiText('录入平台'), srcTag(req.source) || h('span', null, req.source)],
+            [uiText('所属产线'), req.project ? h('span', null, req.project) : h('span', { class: 'dim' }, '—')],
+            [uiText('创建时间'), h('span', { class: 'mono' }, fmtReqTime(req.createdAt))],
             // REQ-2026-1474：开始时间 = 最近一次实际派发时刻，与列表同口径同精度；未下发由 fmtReqTime 空值兜底显「—」
-            ['开始时间', h('span', { class: 'mono' }, fmtReqTime(req.sentAt))],
+            [uiText('开始时间'), h('span', { class: 'mono' }, fmtReqTime(req.sentAt))],
             // REQ-2026-1442：完成时间与列表同规则同精度（有值即展示，无值「—」）
-            ['完成时间', h('span', { class: 'mono' }, req.completedAt ? fmtReqTime(req.completedAt) : '—')],
+            [uiText('完成时间'), h('span', { class: 'mono' }, req.completedAt ? fmtReqTime(req.completedAt) : '—')],
             // REQ-2026-1508：详情 meta 行改「最近一次执行」口径（与列表 copyChip/TSV 同源 lastExecTaskId）；
             // 通道前缀 团队/单兵，编号完整展示不截断；取消后（活跃字段清空）仍可见被取消那次执行的 taskId。
             // 进度块/复盘入口/轮询继续以活跃 teamTaskId 为键（不动，取消/单兵场景自然不展示进度块）
-            ...(req.lastExecTaskId ? [['Agent任务', h('span', { style: 'word-break:break-all' },
-              req.lastExecChannel === 'team' ? '团队 · ' : req.lastExecChannel === 'solo' ? '单兵 · ' : '',
+            ...(req.lastExecTaskId ? [[uiText('Agent任务'), h('span', { style: 'word-break:break-all' },
+              req.lastExecChannel === 'team' ? uiText('团队 · ') : req.lastExecChannel === 'solo' ? uiText('单兵 · ') : '',
               h('span', { class: 'mono' }, req.lastExecTaskId))]] : []),
           ])] }),
         // 转发记录：有转发过（或转发中 / 失败待重试）才展示

@@ -4,19 +4,19 @@
 
 /* ---------- 地域元数据（接入向导下拉选项） ---------- */
 const AGENTCORE_REGIONS = [
-  { id: 'cn-hangzhou', label: '华东1（杭州）' },
-  { id: 'cn-shanghai', label: '华东2（上海）' },
-  { id: 'cn-beijing', label: '华北2（北京）' },
+  { id: 'cn-hangzhou', label: uiText('华东1（杭州）') },
+  { id: 'cn-shanghai', label: uiText('华东2（上海）') },
+  { id: 'cn-beijing', label: uiText('华北2（北京）') },
 ];
 
-const FS_NODES = ['待处理（开始节点）', '研发中（开发节点）', '测试中（测试节点）', '待发布（发布节点）', '已发布（完成节点）'];
+const FS_NODES = [uiText('待处理（开始节点）'), uiText('研发中（开发节点）'), uiText('测试中（测试节点）'), uiText('待发布（发布节点）'), uiText('已发布（完成节点）')];
 // REQ-2026-1740：第 5 键 online→done（online 并入 done；映射值不变，纯 UI 词表，后端不消费 statusMap）
 const FS_DEFAULT_MAP = {
-  review: '待处理（开始节点）',
-  dev: '研发中（开发节点）',
-  test: '测试中（测试节点）',
-  deploy: '待发布（发布节点）',
-  done: '已发布（完成节点）',
+  review: uiText('待处理（开始节点）'),
+  dev: uiText('研发中（开发节点）'),
+  test: uiText('测试中（测试节点）'),
+  deploy: uiText('待发布（发布节点）'),
+  done: uiText('已发布（完成节点）'),
 };
 const JIRA_NODES = ['Backlog', 'In Progress', 'In Review', 'Testing', 'Blocked', 'Done'];
 // REQ-2026-1740：第 5 键 online→done（online 并入 done；映射值不变）
@@ -29,7 +29,7 @@ const JIRA_DEFAULT_MAP = {
 };
 
 /* 产线统一五状态（状态映射向导共用）；REQ-2026-1740：第 5 项 online→done（online 并入 done） */
-const PROD_STAGES = [['review', '待评审'], ['dev', '研发中'], ['test', '测试中'], ['deploy', '待部署'], ['done', '已完成']];
+const PROD_STAGES = [['review', uiText('待评审')], ['dev', uiText('研发中')], ['test', uiText('测试中')], ['deploy', uiText('待部署')], ['done', uiText('已完成')]];
 
 /* 已连接后支持「配置」按钮重新编辑凭证的数据源 */
 const CAN_EDIT = ['jira', 'tapd', 'gitlab', 'jenkins', 'codearts', 'feishu', 'gitea', 'forgejo'];
@@ -48,8 +48,8 @@ function yunxiaoProviderOf(kind, name) {
 
 /* 系统配置管理平台共享的连接，资源选择留在对应产线。 */
 const SETTINGS_TABS = [
-  ['sources', '数据源接入'],
-  ['aliyun', '阿里云凭证'],
+  ['sources', uiText('数据源接入')],
+  ['aliyun', uiText('阿里云凭证')],
 ];
 
 function normalizeSettingsTab(focus) {
@@ -65,7 +65,7 @@ function realNote(dto) {
 /** 同一实例只展示一次，多能力平台共享连接。云效由独立凭证接口提供。 */
 function sourceDirectoryRows(integrations, instances, unavailable) {
   const products = [
-    { id: 'yunxiao', label: '云效', kinds: ['req', 'repo', 'cicd'], instances },
+    { id: 'yunxiao', label: uiText('云效'), kinds: ['req', 'repo', 'cicd'], instances },
     ...DB.integrations.map(it => ({
       ...it, kinds: INTEGRATION_CAPABILITIES[it.id] || [it.provKey],
       instances: integrations.filter(d => d.key === it.id && ['connected', 'error'].includes(d.status)),
@@ -77,41 +77,41 @@ function sourceDirectoryRows(integrations, instances, unavailable) {
     const rows = product.instances.length ? product.instances : [null];
     return rows.map((inst, i) => {
       const configured = cloud ? inst?.configured : inst?.status === 'connected';
-      const status = missing ? '读取失败' : configured ? (cloud ? '已配置' : '已连接')
-        : inst?.status === 'error' ? '连接失败' : '未接入';
+      const status = missing ? uiText('读取失败') : configured ? (cloud ? uiText('已配置') : uiText('已连接'))
+        : inst?.status === 'error' ? uiText('连接失败') : uiText('未接入');
       return { product, inst, first: i === 0, cloud, missing, configured, status };
     });
   });
 }
 
 function sourceDirectory(rows, kind) {
-  const action = (text, label, onclick) => h('button', { type: 'button', class: 'source-action' + (['清除', '删除'].includes(text) ? ' destructive' : ''), 'aria-label': label, onclick }, text);
+  const action = (text, label, onclick) => h('button', { type: 'button', class: 'source-action' + ([uiText('清除'), uiText('删除')].includes(text) ? ' destructive' : ''), 'aria-label': label, onclick }, text);
   return table({
-    cols: [{ label: '平台' }, { label: '可用功能' }, { label: '实例' }, { label: '状态' }, { label: '操作' }],
+    cols: [{ label: uiText('平台') }, { label: uiText('可用功能') }, { label: uiText('实例') }, { label: uiText('状态') }, { label: uiText('操作') }],
     rows: rows.filter(r => !kind || r.product.kinds.includes(kind)),
     render: ({ product, inst, first, cloud, missing, configured, status }) => {
       const op = product.options?.[0];
-      const label = inst && (cloud && inst.name === 'default' ? '默认组织' : inst.name);
+      const label = inst && (cloud && inst.name === 'default' ? uiText('默认组织') : inst.name);
       const details = !inst ? '' : cloud
-        ? (inst.mode === 'central' ? '中心版' : 'Region 版')
-        : (inst.lastTestedAt ? '测试于 ' + String(inst.lastTestedAt).replace('T', ' ').slice(0, 16) : '');
+        ? (inst.mode === 'central' ? uiText('中心版') : uiText('Region 版'))
+        : (inst.lastTestedAt ? uiText("测试于 {0}", String(inst.lastTestedAt).replace('T', ' ').slice(0, 16)) : '');
       const hint = cloud && inst
         ? [inst.mode === 'central' ? inst.orgId : inst.apiBaseUrl, inst.usernameHint, inst.updatedAt].filter(Boolean).join('  ')
         : inst && realNote(inst);
       const actions = [];
       if (inst && !missing) {
-        actions.push(action(configured ? '编辑' : '配置', '配置' + product.label + '实例 ' + label, () =>
+        actions.push(action(configured ? uiText('编辑') : uiText('配置'), uiText("配置{0}实例 {1}", product.label, label), () =>
           cloud ? openYunxiaoCredential(inst) : editOption(product, product.provKey, op, inst.name)));
-        if ((cloud && configured) || (!cloud && inst.name !== op.key)) actions.push(action(cloud ? '清除' : '删除', (cloud ? '清除' : '删除') + product.label + '实例 ' + label, () =>
+        if ((cloud && configured) || (!cloud && inst.name !== op.key)) actions.push(action(cloud ? uiText('清除') : uiText('删除'), uiText("{0}实例 {1}", (cloud ? uiText('清除') : uiText('删除')) + product.label, label), () =>
           cloud ? clearYunxiaoCredentialLocal(inst) : removeInstance(op, inst.name)));
       }
       if (!missing && first && (cloud || CAN_EDIT.includes(product.id))) {
-        actions.push(action(inst ? '添加实例' : '接入', (inst ? '添加' : '接入') + product.label + '实例', () =>
+        actions.push(action(inst ? uiText('添加实例') : uiText('接入'), uiText("{0}实例", (inst ? uiText('添加') : uiText('接入')) + product.label), () =>
           cloud ? openYunxiaoCredential(null, true) : editOption(product, product.provKey, op, null, true)));
       }
       return [
         h('strong', { id: cloud && first ? 'sec-yunxiao' : product.id === 'jenkins' && first ? 'sec-cicd-panel' : null }, product.label),
-        product.kinds.map(k => KIND_LABEL[k]).join('、'),
+        product.kinds.map(k => KIND_LABEL[k]).join(HDLocale.listSeparator),
         inst ? h('span', { title: hint || null }, label, details ? h('small', null, details) : null) : null,
         h('span', { class: 'source-status' + (configured ? ' ready' : missing || inst?.status === 'error' ? ' failed' : ''), title: hint || null }, status),
         h('div', { class: 'source-actions' }, actions),
@@ -126,7 +126,7 @@ Views.settings = function (focus) {
   const from = query.get('from');
   const project = currentProject();
   const returnKind = project && ['repo', 'cicd'].includes(from) && String(project.id) === query.get('project') ? from : null;
-  const filters = [['', '全部'], ['req', '需求'], ['repo', '代码库'], ['cicd', '流水线']];
+  const filters = [['', uiText('全部')], ['req', uiText('需求')], ['repo', uiText('代码库')], ['cicd', uiText('流水线')]];
   let kind = focus === 'providers' ? 'cicd' : filters.find(([k]) => k === query.get('kind'))?.[0] || '';
   const wrap = h('div', { class: 'settings-page' });
   let pendingMcp = focus === 'mcp';
@@ -150,7 +150,7 @@ Views.settings = function (focus) {
   const withSec = (el, id) => { el.id = id; el.style.scrollMarginTop = '12px'; return el; };
   const loadingHint = text => h('div', { class: 'dim', style: 'font-size:12.5px;padding:10px 0' }, spinner(), ' ' + text);
   const errorHint = (msg, retry) => h('div', { class: 'hint', style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px' },
-    '加载失败：' + msg, h('button', { class: 'btn sm ghost', onclick: retry }, '重试'));
+    uiText("加载失败：{0}", msg), h('button', { class: 'btn sm ghost', onclick: retry }, uiText('重试')));
 
   const builders = {
     aliyun: async host => {
@@ -169,7 +169,7 @@ Views.settings = function (focus) {
       if (!unavailable.integrations) registerInstanceKinds(INTEGRATION_DTOS);
       const rows = sourceDirectoryRows(INTEGRATION_DTOS, YUNXIAO_INSTANCES, unavailable);
       const directory = h('div', { class: 'source-directory' });
-      const group = h('div', { class: 'source-filters', role: 'group', 'aria-label': '按功能筛选平台' });
+      const group = h('div', { class: 'source-filters', role: 'group', 'aria-label': uiText('按功能筛选平台') });
       const more = h('div', { class: 'source-services' });
       const projectLinks = h('div', { class: 'source-project' });
       function resourceLink(k) {
@@ -179,12 +179,12 @@ Views.settings = function (focus) {
         const active = candidates.some(r =>
           (r.cloud ? yunxiaoProviderOf(k, r.inst.name) : r.inst.name) === provider);
         const missing = provider && !active && !unavailable.integrations && !unavailable.yunxiao;
-        const label = resourceSourceName(provider) + (missing ? '（未连接）' : '');
+        const label = resourceSourceName(provider) + (missing ? uiText('（未连接）') : '');
         return h('div', { class: 'source-resource' },
           h('span', null, icon(k === 'repo' ? 'hd-repository' : 'hd-pipeline', 16), KIND_LABEL[k]),
           h('span', null, label),
           h('a', { href: '#' + projectResourcePath(project, k) + (choose ? '?choose=1' : ''),
-            'aria-label': (choose ? '选择' : '查看') + KIND_LABEL[k] }, choose ? '选择' : '查看'));
+            'aria-label': (choose ? uiText('选择') : uiText('查看')) + KIND_LABEL[k] }, choose ? uiText('选择') : uiText('查看')));
       }
       function filter(next) {
         kind = next;
@@ -193,7 +193,7 @@ Views.settings = function (focus) {
         more.hidden = kind === 'repo' || kind === 'cicd';
         projectLinks.hidden = !project || kind === 'req';
         if (!projectLinks.hidden) {
-          projectLinks.replaceChildren(h('span', null, '当前产线 ', h('strong', null, project.name)),
+          projectLinks.replaceChildren(h('span', null, uiText('当前产线 '), h('strong', null, project.name)),
             ...['repo', 'cicd'].filter(k => !kind || kind === k).map(resourceLink));
         }
       }
@@ -201,10 +201,10 @@ Views.settings = function (focus) {
         onclick: () => { filter(k); syncUrl('sources'); } }, label)));
       const sourcesSec = h('section', { class: 'source-section' },
         h('div', { class: 'source-heading' },
-          h('div', null, h('h2', null, '平台连接'), h('p', null, '连接由所有产线共用。代码库和流水线在各产线内选择。')),
+          h('div', null, h('h2', null, uiText('平台连接')), h('p', null, uiText('连接由所有产线共用。代码库和流水线在各产线内选择。'))),
           group));
-      const errors = [unavailable.yunxiao && '云效实例', unavailable.integrations && '其他平台实例', providers.status === 'rejected' && '默认数据源'].filter(Boolean);
-      if (errors.length) sourcesSec.append(errorHint(errors.join('、'), () => buildTab('sources')));
+      const errors = [unavailable.yunxiao && uiText('云效实例'), unavailable.integrations && uiText('其他平台实例'), providers.status === 'rejected' && uiText('默认数据源')].filter(Boolean);
+      if (errors.length) sourcesSec.append(errorHint(errors.join(HDLocale.listSeparator), () => buildTab('sources')));
       sourcesSec.append(directory, projectLinks);
       host.append(withSec(sourcesSec, 'sec-sources'), more);
       filter(kind);
@@ -218,7 +218,7 @@ Views.settings = function (focus) {
       }
     },
   };
-  const LOAD_TEXT = { aliyun: '加载阿里云凭证…', sources: '加载数据源…' };
+  const LOAD_TEXT = { aliyun: uiText('加载阿里云凭证…'), sources: uiText('加载数据源…') };
 
   function buildTab(key) {
     const entry = cache[key];
@@ -249,7 +249,7 @@ Views.settings = function (focus) {
 
   // tab 条：复用 .tabs（style.css 零改动）；ARIA + roving tabindex 按 views-req-rounds.js 成熟先例
   const tabButtons = {};
-  const tablist = h('div', { class: 'tabs', role: 'tablist', 'aria-label': '系统配置功能区',
+  const tablist = h('div', { class: 'tabs', role: 'tablist', 'aria-label': uiText('系统配置功能区'),
     onkeydown: e => {
       const keys = SETTINGS_TABS.map(([k]) => k);
       const idx = keys.indexOf(activeKey);
@@ -276,7 +276,7 @@ Views.settings = function (focus) {
   });
   wrap.append(h('div', { class: 'settings-nav' }, tablist,
     returnKind ? h('a', { class: 'source-return', href: '#' + projectResourcePath(project, returnKind) },
-      icon('hd-back', 16), '返回「' + project.name + '」' + KIND_LABEL[returnKind]) : null));
+      icon('hd-back', 16), uiText("返回「{0}」{1}", project.name, KIND_LABEL[returnKind])) : null));
   const panelHost = h('div', null);
   wrap.append(panelHost);
 
@@ -312,8 +312,8 @@ Views.settings = function (focus) {
 };
 /* ---------- 需求 Webhook 回调（云效 / Jira 创建需求 → 落库 + 可选自动派发） ---------- */
 function webhookDisplayName(source, instance) {
-  if (source === 'yunxiao') return instance === 'default' ? '默认组织（default）' : instance;
-  return instance === source ? '默认实例（' + source + '）' : instance;
+  if (source === 'yunxiao') return instance === 'default' ? uiText('默认组织（default）') : instance;
+  return instance === source ? uiText("默认实例（{0}）", source) : instance;
 }
 
 // 从回调 URL 中解析 ?token= 后的值；不含 ?token= 返回 null（不覆盖 Secret）
@@ -348,14 +348,14 @@ const CUSTOM_MAPPING_TEMPLATE = {
     status: { paths: ['$.issue.status'] },
     locator: { paths: ['$.issue.project'] },
   },
-  priorityMap: { '紧急': 'P0', '高': 'P1' },
+  priorityMap: HDLocale.en ? { Urgent: 'P0', High: 'P1' } : { '紧急': 'P0', '高': 'P1' },
   statusMap: { 'Open': 'review', 'In Progress': 'dev' },
 };
 
 /** 样例载荷默认值（与模板配套，供「预览映射」dry-run） */
 const CUSTOM_PAYLOAD_SAMPLE = {
   event: 'issue.created',
-  issue: { id: '10001', key: 'ACME-10001', summary: '测试需求', description: '<p>描述</p>', priority: '高', assignee: '张三', status: 'Open', project: 'ACME-PROJ' },
+  issue: { id: '10001', key: 'ACME-10001', summary: uiText('测试需求'), description: uiText('<p>描述</p>'), priority: uiText('高'), assignee: uiText('张三'), status: 'Open', project: 'ACME-PROJ' },
 };
 
 /** 回调完整 URL 前缀（设计 §9.2，与既有云效/Jira/TAPD 同规则）：手动基地址优先（绝不二次叠加部署前缀），
@@ -369,7 +369,7 @@ function customWebhookBase(cfg) {
 function customToggleSelect(value, disabled, onChange) {
   const s = select({
     value: value ? 'on' : 'off', disabled,
-    options: [{ value: 'off', label: '关闭' }, { value: 'on', label: '开启' }],
+    options: [{ value: 'off', label: uiText('关闭') }, { value: 'on', label: uiText('开启') }],
   });
   s.style.width = '76px';
   s.addEventListener('change', () => onChange(s.value === 'on'));
@@ -381,11 +381,11 @@ function customToggleSelect(value, disabled, onChange) {
    集成实例（云效/Jira/TAPD）与自定义通道共用同一组选项文案。 */
 const AUTO_ENQUEUE_MODES = ['off', 'team', 'rules'];
 const AUTO_ENQUEUE_MODE_OPTIONS = [
-  { value: 'off', label: '关闭（仅保存，人工下发）' },
-  { value: 'team', label: '开启：派发到默认团队' },
-  { value: 'rules', label: '开启：按分流规则入队' },
+  { value: 'off', label: uiText('关闭（仅保存，人工下发）') },
+  { value: 'team', label: uiText('开启：派发到默认团队') },
+  { value: 'rules', label: uiText('开启：按分流规则入队') },
 ];
-const AUTO_ENQUEUE_MODE_SHORT = { off: '关闭', team: '默认团队', rules: '分流规则' };
+const AUTO_ENQUEUE_MODE_SHORT = { off: uiText('关闭'), team: uiText('默认团队'), rules: uiText('分流规则') };
 
 /** 自动入队模式下拉（通道列表行内 / 表单）：值非法时按 off 回显 */
 function autoEnqueueModeSelect(mode, disabled, onChange, compact) {
@@ -425,10 +425,10 @@ function customChannelsPanel(opts) {
   async function refresh() {
     host.innerHTML = '';
     if (!projectId && !globalMode) {
-      host.append(h('div', { class: 'hint' }, '平台管理员可在此查看全部通道。产线管理员可在「产线管理 → 需求与规范 → Webhook 接入」中管理本产线通道。'));
+      host.append(h('div', { class: 'hint' }, uiText('平台管理员可在此查看全部通道。产线管理员可在「产线管理 → 需求与规范 → Webhook 接入」中管理本产线通道。')));
       return;
     }
-    const loadEl = h('div', { class: 'dim', style: 'font-size:12.5px;padding:10px 0' }, spinner(), ' 加载自定义通道…');
+    const loadEl = h('div', { class: 'dim', style: 'font-size:12.5px;padding:10px 0' }, spinner(), uiText(' 加载自定义通道…'));
     host.append(loadEl);
     let items = [], err = null;
     try {
@@ -441,78 +441,78 @@ function customChannelsPanel(opts) {
     loadEl.remove();
     if (err) {
       host.append(h('div', { class: 'hint', style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
-        '加载失败：' + err, h('button', { class: 'btn sm ghost', onclick: () => refresh() }, '重试')));
+        uiText("加载失败：{0}", err), h('button', { class: 'btn sm ghost', onclick: () => refresh() }, uiText('重试'))));
       return;
     }
     if (!items.length) {
-      host.append(emptyState('暂无自定义通道', canWrite
-        ? h('button', { class: 'btn sm primary', onclick: () => customChannelFormModal(null, { projectId, proj, base }, refresh) }, '+ 新建通道')
+      host.append(emptyState(uiText('暂无自定义通道'), canWrite
+        ? h('button', { class: 'btn sm primary', onclick: () => customChannelFormModal(null, { projectId, proj, base }, refresh) }, uiText('+ 新建通道'))
         : null));
       return;
     }
     const cols = [
-      { label: '通道', w: '20%' },
-      ...(globalMode ? [{ label: '绑定项目', w: '13%' }] : []),
+      { label: uiText('通道'), w: '20%' },
+      ...(globalMode ? [{ label: uiText('绑定项目'), w: '13%' }] : []),
       { label: 'Secret', w: '11%' },
-      { label: '启用', w: '86px' },
-      { label: '自动入队', w: '116px' },
-      { label: '回调地址（点击复制）' },
-      { label: '操作', w: globalMode ? '200px' : '170px' },
+      { label: uiText('启用'), w: '86px' },
+      { label: uiText('自动入队'), w: '116px' },
+      { label: uiText('回调地址（点击复制）') },
+      { label: uiText('操作'), w: globalMode ? '200px' : '170px' },
     ];
     const rows = items.map(ch => {
       const patch = (body, okMsg) => API.updateCustomChannel(ch.name, body)
         .then(() => { toast(okMsg); refresh(); })
-        .catch(e => { toast('操作失败：' + e.message, 'red'); refresh(); });
+        .catch(e => { toast(uiText("操作失败：{0}", e.message), 'red'); refresh(); });
       const ops = [];
       if (Auth.isAdmin())
-        ops.push(h('button', { class: 'btn sm ghost', onclick: () => customChannelDeliveriesDrawer(ch) }, icon('hd-history', 14), '投递记录'));
+        ops.push(h('button', { class: 'btn sm ghost', onclick: () => customChannelDeliveriesDrawer(ch) }, icon('hd-history', 14), uiText('投递记录')));
       if (canWrite) {
-        ops.push(h('button', { class: 'btn sm ghost', onclick: () => customChannelFormModal(ch, { projectId, proj, base }, refresh) }, icon('hd-edit', 14), '编辑'));
+        ops.push(h('button', { class: 'btn sm ghost', onclick: () => customChannelFormModal(ch, { projectId, proj, base }, refresh) }, icon('hd-edit', 14), uiText('编辑')));
         // 堆叠 modal 确认（同设计规范面板先例）：confirmDlg 的 closeAllModals 会把「配置产线」父弹窗一并关闭
         ops.push(h('button', { class: 'btn sm ghost danger', onclick: () => {
           const mm = modal({
-            title: '删除自定义通道', width: 440,
+            title: uiText('删除自定义通道'), width: 440,
             body: h('div', { style: 'font-size:13.5px;color:var(--ink2);line-height:1.7' },
-              '将删除通道「' + ch.name + '」及其密钥与映射配置。已入库需求与投递记录保留；同名重建将续用幂等键。'),
+              uiText("将删除通道「{0}」及其密钥与映射配置。已入库需求与投递记录保留；同名重建将续用幂等键。", ch.name)),
             footer: [
-              h('button', { class: 'btn', onclick: () => mm.close() }, '取消'),
+              h('button', { class: 'btn', onclick: () => mm.close() }, uiText('取消')),
               h('button', { class: 'btn danger', onclick: () => {
                 mm.close();
                 API.deleteCustomChannel(ch.name)
-                  .then(() => { toast('已删除通道 ' + ch.name); refresh(); })
-                  .catch(e => toast('删除失败：' + e.message, 'red'));
-              } }, '确认删除'),
+                  .then(() => { toast(uiText("已删除通道 {0}", ch.name)); refresh(); })
+                  .catch(e => toast(uiText("删除失败：{0}", e.message), 'red'));
+              } }, uiText('确认删除')),
             ],
           });
-        } }, icon('hd-trash', 14), '删除'));
+        } }, icon('hd-trash', 14), uiText('删除')));
       }
       return [
         h('div', null,
           h('div', { class: 'strong' }, ch.displayName || ch.name),
           h('div', { class: 'mono dim', style: 'font-size:11.5px' }, ch.name)),
-        ...(globalMode ? [h('span', { style: 'font-size:12.5px' }, ch.projectName || ('项目 #' + ch.projectId))] : []),
-        h('span', { class: 'mono dim', style: 'font-size:12px', title: 'Secret 掩码（明文不回显）' }, ch.secretHint || '****'),
-        customToggleSelect(ch.enabled, !canWrite, v => patch({ enabled: v }, v ? '已启用通道 ' + ch.name : '已停用通道 ' + ch.name)),
+        ...(globalMode ? [h('span', { style: 'font-size:12.5px' }, ch.projectName || (uiText("项目 #{0}", ch.projectId)))] : []),
+        h('span', { class: 'mono dim', style: 'font-size:12px', title: uiText('Secret 掩码（明文不回显）') }, ch.secretHint || '****'),
+        customToggleSelect(ch.enabled, !canWrite, v => patch({ enabled: v }, v ? uiText("已启用通道 {0}", ch.name) : uiText("已停用通道 {0}", ch.name))),
         autoEnqueueModeSelect(channelAutoEnqueueMode(ch), !canWrite, v => {
           const label = AUTO_ENQUEUE_MODE_SHORT[v];
-          patch({ autoEnqueueMode: v }, v === 'off' ? '已关闭自动入队（仅入库）' : '已设置自动入队：' + label + (v === 'rules' ? '（按产线分流规则，未命中回落默认团队）' : '（仅新建需求入队）'));
+          patch({ autoEnqueueMode: v }, v === 'off' ? uiText('已关闭自动入队（仅入库）') : uiText("已设置自动入队：{0}{1}", label, (v === 'rules' ? uiText('（按产线分流规则，未命中回落默认团队）') : uiText('（仅新建需求入队）'))));
         }, true),
         copyChip(base + ch.path),
         h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, ...ops),
       ];
     });
-    host.append(table({ cols, rows, render: r => r, empty: '暂无自定义通道' }));
+    host.append(table({ cols, rows, render: r => r, empty: uiText('暂无自定义通道') }));
     host.append(h('div', { class: 'dim', style: 'font-size:12px;margin-top:8px;line-height:1.6' },
-      '只接收创建需求事件。外部 ID 相同的推送会更新已有需求。'));
+      uiText('只接收创建需求事件。外部 ID 相同的推送会更新已有需求。')));
   }
 
   refresh();
   return panel({
-    title: [icon('hd-webhook', 16), '自定义 Webhook 通道'],
-    sub: globalMode ? '全部产线' : '本产线',
+    title: [icon('hd-webhook', 16), uiText('自定义 Webhook 通道')],
+    sub: globalMode ? uiText('全部产线') : uiText('本产线'),
     actions: [
-      ...(canWrite ? [h('button', { class: 'btn sm primary', onclick: () => customChannelFormModal(null, { projectId, proj }, refresh) }, '新建通道')] : []),
-      h('button', { class: 'btn sm ghost', onclick: () => refresh() }, icon('hd-refresh', 14), '刷新'),
+      ...(canWrite ? [h('button', { class: 'btn sm primary', onclick: () => customChannelFormModal(null, { projectId, proj }, refresh) }, uiText('新建通道'))] : []),
+      h('button', { class: 'btn sm ghost', onclick: () => refresh() }, icon('hd-refresh', 14), uiText('刷新')),
     ],
     body: [host],
   });
@@ -525,29 +525,29 @@ function customChannelFormModal(existing, ctx, onSaved) {
   const projects = DB.projects || [];
   const fixedProjectId = ctx.projectId ? Number(ctx.projectId) : null;
 
-  const nameIn = input({ value: existing ? existing.name : '', placeholder: '如 acme-itsm', disabled: !!existing });
-  const displayIn = input({ value: existing ? existing.displayName : '', placeholder: '展示名（可选，≤64 字符）' });
+  const nameIn = input({ value: existing ? existing.name : '', placeholder: uiText('如 acme-itsm'), disabled: !!existing });
+  const displayIn = input({ value: existing ? existing.displayName : '', placeholder: uiText('展示名（可选，≤64 字符）') });
   const projOptions = projects.map(p => ({ value: String(p.id), label: p.name + '（' + p.id + '）' }));
   const initProjectId = existing ? existing.projectId : fixedProjectId;
   if (initProjectId && !projOptions.some(o => o.value === String(initProjectId)))
-    projOptions.unshift({ value: String(initProjectId), label: ((ctx.proj && ctx.proj.name) || '项目') + '（' + initProjectId + '）' });
+    projOptions.unshift({ value: String(initProjectId), label: ((ctx.proj && ctx.proj.name) || uiText('项目')) + '（' + initProjectId + '）' });
   const projSel = select({
     value: initProjectId ? String(initProjectId) : '',
     disabled: !!existing || !!fixedProjectId,
-    options: [{ value: '', label: '请选择绑定项目' }, ...projOptions],
+    options: [{ value: '', label: uiText('请选择绑定项目') }, ...projOptions],
   });
 
   // Secret：password 输入 + 显隐眼睛 + 客户端随机生成（32 位 hex，crypto.getRandomValues；服务端永不回显明文）
-  const secretIn = input({ type: 'password', placeholder: isNew ? '≥8 位；可点「随机生成」' : '留空保留原值；填写则更新（≥8 位）' });
+  const secretIn = input({ type: 'password', placeholder: isNew ? uiText('≥8 位；可点「随机生成」') : uiText('留空保留原值；填写则更新（≥8 位）') });
   let secretShown = false;
   const secretEye = h('button', {
-    type: 'button', class: 'pwd-eye', title: '显示/隐藏 Secret', 'aria-label': '显示 Secret',
+    type: 'button', class: 'pwd-eye', title: uiText('显示/隐藏 Secret'), 'aria-label': uiText('显示 Secret'),
     onmousedown: e => e.preventDefault(),
     onclick: () => {
       secretShown = !secretShown;
       secretIn.type = secretShown ? 'text' : 'password';
       secretEye.replaceChildren(icon(secretShown ? 'hd-eye-off' : 'hd-eye', 16));
-      secretEye.setAttribute('aria-label', secretShown ? '隐藏 Secret' : '显示 Secret');
+      secretEye.setAttribute('aria-label', secretShown ? uiText('隐藏 Secret') : uiText('显示 Secret'));
     },
   }, icon('hd-eye', 16));
   const genBtn = h('button', { type: 'button', class: 'btn sm ghost', onclick: () => {
@@ -557,81 +557,80 @@ function customChannelFormModal(existing, ctx, onSaved) {
     // 生成后明示明文便于复制到第三方系统（眼睛状态同步）
     secretShown = true; secretIn.type = 'text';
     secretEye.replaceChildren(icon('hd-eye-off', 16));
-    secretEye.setAttribute('aria-label', '隐藏 Secret');
-  } }, icon('hd-key', 14), '随机生成');
+    secretEye.setAttribute('aria-label', uiText('隐藏 Secret'));
+  } }, icon('hd-key', 14), uiText('随机生成'));
   const secretWrap = h('div', { style: 'display:flex;gap:8px;align-items:center' },
     h('div', { class: 'pwd-wrap', style: 'flex:1' }, secretIn, secretEye), genBtn);
 
   // 映射规则 JSON 编辑器 + 样例载荷 + 预览（dry-run）
-  const mapIn = textarea({ rows: 12, placeholder: '映射规则 JSON（MAPPING 契约）' });
+  const mapIn = textarea({ rows: 12, placeholder: uiText('映射规则 JSON（MAPPING 契约）') });
   mapIn.value = JSON.stringify(existing ? existing.mapping : CUSTOM_MAPPING_TEMPLATE, null, 2);
   mapIn.style.fontFamily = 'var(--font-mono)';
   mapIn.style.fontSize = '12px';
-  const payloadIn = textarea({ rows: 6, placeholder: '样例载荷 JSON（第三方系统推送的原始报文）' });
+  const payloadIn = textarea({ rows: 6, placeholder: uiText('样例载荷 JSON（第三方系统推送的原始报文）') });
   payloadIn.value = JSON.stringify(CUSTOM_PAYLOAD_SAMPLE, null, 2);
   payloadIn.style.fontFamily = 'var(--font-mono)';
   payloadIn.style.fontSize = '12px';
   const previewHost = h('div', null);
   const previewBtn = h('button', { type: 'button', class: 'btn sm', disabled: isNew, onclick: async () => {
     let payload, mapping;
-    try { payload = JSON.parse(payloadIn.value); } catch (e) { toast('样例载荷不是合法 JSON', 'red'); return; }
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) { toast('样例载荷须为 JSON 对象', 'red'); return; }
-    try { mapping = JSON.parse(mapIn.value); } catch (e) { toast('映射规则不是合法 JSON，无法预览', 'red'); return; }
+    try { payload = JSON.parse(payloadIn.value); } catch (e) { toast(uiText('样例载荷不是合法 JSON'), 'red'); return; }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) { toast(uiText('样例载荷须为 JSON 对象'), 'red'); return; }
+    try { mapping = JSON.parse(mapIn.value); } catch (e) { toast(uiText('映射规则不是合法 JSON，无法预览'), 'red'); return; }
     previewBtn.disabled = true;
-    previewHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px;padding:6px 0' }, spinner(), ' 预览中…'));
+    previewHost.replaceChildren(h('div', { class: 'dim', style: 'font-size:12.5px;padding:6px 0' }, spinner(), uiText(' 预览中…')));
     try {
       // 编辑稿未保存时以当前 mapping 覆盖预览（设计 §9.1）；后端零写入
       const r = await API.previewCustomChannel(existing.name, { payload, mapping });
       previewHost.replaceChildren(customPreviewResult(r));
     } catch (e) {
       previewHost.replaceChildren();
-      toast('预览失败：' + e.message, 'red');
+      toast(uiText("预览失败：{0}", e.message), 'red');
     } finally { previewBtn.disabled = false; }
-  } }, icon('hd-inspect', 14), '预览映射');
+  } }, icon('hd-inspect', 14), uiText('预览映射'));
 
-  const locatorIn = input({ value: existing ? (existing.locatorValue || '') : '', placeholder: '期望 locator 值（可选）' });
+  const locatorIn = input({ value: existing ? (existing.locatorValue || '') : '', placeholder: uiText('期望 locator 值（可选）') });
   const aeSel = autoEnqueueModeSelect(existing ? channelAutoEnqueueMode(existing) : 'off', false, () => {});
   const enSel = select({
     value: !existing || existing.enabled ? 'on' : 'off',
-    options: [{ value: 'on', label: '启用（接收推送）' }, { value: 'off', label: '停用（推送一律 401）' }],
+    options: [{ value: 'on', label: uiText('启用（接收推送）') }, { value: 'off', label: uiText('停用（推送一律 401）') }],
   });
 
   const dlg = modal({
-    title: isNew ? '新建自定义通道' : '编辑自定义通道 · ' + existing.name, width: 660,
+    title: isNew ? uiText('新建自定义通道') : uiText("编辑自定义通道 · {0}", existing.name), width: 660,
     body: h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
-      field({ label: '通道名', required: true, control: nameIn,
-        hint: '小写字母/数字/短横线，1–32 位且以字母或数字开头；创建后不可改（回调 URL 路径段 = 通道名）' }),
-      field({ label: '展示名', control: displayIn }),
-      field({ label: '绑定项目', required: true, control: projSel,
-        hint: '推送的需求落入该项目；创建后不可改绑（改绑 = 删除重建，避免已入库需求来源归属漂移）' }),
-      field({ label: 'Secret（回调验签 token）', required: isNew, control: secretWrap,
-        hint: isNew ? '第三方系统推送时以请求头 X-Webhook-Token 携带；服务端加密存储，绝不回显明文' : '留空保留原值；填写则更新（≥8 位）' }),
-      field({ label: '映射规则（JSON）', required: true, control: mapIn,
-        hint: 'JSONPath-lite 路径：$.a.b、$[0]、$["a.b"]（不支持通配/过滤/递归）；event 须配 equals/contains 之一或 allowMissing=true；fields.externalId 必填；priorityMap 值 ∈ P0/P1/P2，statusMap 值 ∈ review/dev/test/deploy/done/cancelled' }),
-      field({ label: '样例载荷（JSON）', control: payloadIn, hint: '供「预览映射」dry-run 使用，不入库' }),
+      field({ label: uiText('通道名'), required: true, control: nameIn,
+        hint: uiText('小写字母/数字/短横线，1–32 位且以字母或数字开头；创建后不可改（回调 URL 路径段 = 通道名）') }),
+      field({ label: uiText('展示名'), control: displayIn }),
+      field({ label: uiText('绑定项目'), required: true, control: projSel,
+        hint: uiText('推送的需求落入该项目；创建后不可改绑（改绑 = 删除重建，避免已入库需求来源归属漂移）') }),
+      field({ label: uiText('Secret（回调验签 token）'), required: isNew, control: secretWrap,
+        hint: isNew ? uiText('第三方系统推送时以请求头 X-Webhook-Token 携带；服务端加密存储，绝不回显明文') : uiText('留空保留原值；填写则更新（≥8 位）') }),
+      field({ label: uiText('映射规则（JSON）'), required: true, control: mapIn,
+        hint: uiText('JSONPath-lite 路径：$.a.b、$[0]、$["a.b"]（不支持通配/过滤/递归）；event 须配 equals/contains 之一或 allowMissing=true；fields.externalId 必填；priorityMap 值 ∈ P0/P1/P2，statusMap 值 ∈ review/dev/test/deploy/done/cancelled') }),
+      field({ label: uiText('样例载荷（JSON）'), control: payloadIn, hint: uiText('供「预览映射」dry-run 使用，不入库') }),
       h('div', { style: 'display:flex;align-items:center;gap:10px' },
         previewBtn,
-        isNew ? h('span', { class: 'hint' }, '通道保存后可预览映射（预览端点按通道名定位）') : null),
+        isNew ? h('span', { class: 'hint' }, uiText('通道保存后可预览映射（预览端点按通道名定位）')) : null),
       previewHost,
-      field({ label: '期望 locator 值', control: locatorIn,
-        hint: '可选：配置后载荷提取的 locator 必须等于此值，否则跳过入库；留空 = 不校验（编辑时清空 = 清除校验）' }),
-      field({ label: '自动入队', control: aeSel, hint: '默认关闭：创建需求仅入库，由人工「发送需求队列」再下发；'
-        + '「按分流规则入队」按绑定项目既有的分流规则进入对应流程，未命中回落默认团队' }),
-      field({ label: '启用状态', control: enSel })),
+      field({ label: uiText('期望 locator 值'), control: locatorIn,
+        hint: uiText('可选：配置后载荷提取的 locator 必须等于此值，否则跳过入库；留空 = 不校验（编辑时清空 = 清除校验）') }),
+      field({ label: uiText('自动入队'), control: aeSel, hint: uiText("默认关闭：创建需求仅入库，由人工「发送需求队列」再下发；「按分流规则入队」按绑定项目既有的分流规则进入对应流程，未命中回落默认团队") }),
+      field({ label: uiText('启用状态'), control: enSel })),
     footer: [
-      h('button', { class: 'btn', onclick: () => dlg.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => dlg.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: async e => {
         const btn = e.currentTarget;
         const name = nameIn.value.trim();
-        if (isNew && !CUSTOM_CHANNEL_NAME_RE.test(name)) { toast('通道名仅允许小写字母、数字、短横线，1–32 位且以字母或数字开头', 'red'); return; }
+        if (isNew && !CUSTOM_CHANNEL_NAME_RE.test(name)) { toast(uiText('通道名仅允许小写字母、数字、短横线，1–32 位且以字母或数字开头'), 'red'); return; }
         const projectId = Number(projSel.value);
-        if (isNew && (!Number.isInteger(projectId) || projectId <= 0)) { toast('请选择绑定项目', 'red'); return; }
+        if (isNew && (!Number.isInteger(projectId) || projectId <= 0)) { toast(uiText('请选择绑定项目'), 'red'); return; }
         const secret = secretIn.value.trim();
-        if (isNew && secret.length < 8) { toast('Secret 至少 8 位（可点「随机生成」）', 'red'); return; }
-        if (!isNew && secret && secret.length < 8) { toast('新 Secret 至少 8 位；留空则保留原值', 'red'); return; }
+        if (isNew && secret.length < 8) { toast(uiText('Secret 至少 8 位（可点「随机生成」）'), 'red'); return; }
+        if (!isNew && secret && secret.length < 8) { toast(uiText('新 Secret 至少 8 位；留空则保留原值'), 'red'); return; }
         let mapping;
-        try { mapping = JSON.parse(mapIn.value); } catch (err) { toast('映射规则不是合法 JSON', 'red'); return; }
-        if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) { toast('映射规则须为 JSON 对象', 'red'); return; }
+        try { mapping = JSON.parse(mapIn.value); } catch (err) { toast(uiText('映射规则不是合法 JSON'), 'red'); return; }
+        if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) { toast(uiText('映射规则须为 JSON 对象'), 'red'); return; }
         const locator = locatorIn.value.trim();
         btn.disabled = true;
         try {
@@ -647,10 +646,10 @@ function customChannelFormModal(existing, ctx, onSaved) {
             if (secret) body.secret = secret;
             await API.updateCustomChannel(existing.name, body);
           }
-          dlg.close(); toast(isNew ? '通道已创建' : '通道已更新'); onSaved && onSaved();
-        } catch (err) { toast('保存失败：' + err.message, 'red'); }
+          dlg.close(); toast(isNew ? uiText('通道已创建') : uiText('通道已更新')); onSaved && onSaved();
+        } catch (err) { toast(uiText("保存失败：{0}", err.message), 'red'); }
         finally { btn.disabled = false; }
-      } }, '保存'),
+      } }, uiText('保存')),
     ],
   });
 }
@@ -658,24 +657,24 @@ function customChannelFormModal(existing, ctx, onSaved) {
 /** 映射预览结果渲染（设计 §4.3 响应：classification 徽标 / fields 表格 / wouldInsert / wouldEnqueue / skipReason） */
 function customPreviewResult(r) {
   const CLS_META = {
-    'create': ['创建类', 'green'],
-    'non-create': ['非创建事件', 'gray'],
-    'missing-event': ['缺少事件类型', 'amber'],
-    'invalid': ['提取失败', 'red'],
+    'create': [uiText('创建类'), 'green'],
+    'non-create': [uiText('非创建事件'), 'gray'],
+    'missing-event': [uiText('缺少事件类型'), 'amber'],
+    'invalid': [uiText('提取失败'), 'red'],
   };
-  const cls = CLS_META[r.classification] || [r.classification || '未知', 'gray'];
+  const cls = CLS_META[r.classification] || [r.classification || uiText('未知'), 'gray'];
   const f = r.fields || {};
   const FIELD_LABELS = [
-    ['externalId', '外部 ID'], ['code', '外部编号'], ['title', '标题'], ['description', '描述'],
-    ['priority', '优先级'], ['owner', '负责人'], ['statusName', '状态'], ['locator', '项目定位'],
+    ['externalId', uiText('外部 ID')], ['code', uiText('外部编号')], ['title', uiText('标题')], ['description', uiText('描述')],
+    ['priority', uiText('优先级')], ['owner', uiText('负责人')], ['statusName', uiText('状态')], ['locator', uiText('项目定位')],
   ];
   return h('div', { style: 'border:1px dashed var(--border-strong);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px' },
     h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
       badge(cls[0], cls[1]),
-      h('span', { class: 'mono dim', style: 'font-size:12px' }, '事件值：' + (r.eventType || '（缺失）')),
-      badge(r.wouldInsert ? '将新建需求' : '不新建', r.wouldInsert ? 'green' : 'gray'),
-      badge(r.wouldEnqueue ? '将自动入队' : '不入队', r.wouldEnqueue ? 'blue' : 'gray')),
-    r.existingRequirementId ? h('div', { class: 'hint' }, '已存在需求 #' + r.existingRequirementId + '（同一外部 ID 重复推送将走更新，不重复入队）') : null,
+      h('span', { class: 'mono dim', style: 'font-size:12px' }, uiText("事件值：{0}", (r.eventType || uiText('（缺失）')))),
+      badge(r.wouldInsert ? uiText('将新建需求') : uiText('不新建'), r.wouldInsert ? 'green' : 'gray'),
+      badge(r.wouldEnqueue ? uiText('将自动入队') : uiText('不入队'), r.wouldEnqueue ? 'blue' : 'gray')),
+    r.existingRequirementId ? h('div', { class: 'hint' }, uiText("已存在需求 #{0}（同一外部 ID 重复推送将走更新，不重复入队）", r.existingRequirementId)) : null,
     r.skipReason ? h('div', { style: 'font-size:12.5px;color:var(--failed-fg)' }, r.skipReason) : null,
     h('table', { class: 'tbl', style: 'font-size:12px' },
       h('tbody', null, FIELD_LABELS.map(([k, label]) => h('tr', null,
@@ -688,11 +687,11 @@ function customPreviewResult(r) {
 function customChannelDeliveriesDrawer(ch) {
   const filterSel = select({
     value: '',
-    options: [{ value: '', label: '全部状态' }, { value: 'ok', label: 'ok（成功）' }, { value: 'skipped', label: 'skipped（跳过）' }, { value: 'error', label: 'error（失败）' }],
+    options: [{ value: '', label: uiText('全部状态') }, { value: 'ok', label: uiText('ok（成功）') }, { value: 'skipped', label: uiText('skipped（跳过）') }, { value: 'error', label: uiText('error（失败）') }],
   });
   filterSel.style.width = '150px';
   const listHost = h('div', null);
-  const moreBtn = h('button', { class: 'btn sm ghost', style: 'display:none', onclick: () => load(false) }, '加载更多');
+  const moreBtn = h('button', { class: 'btn sm ghost', style: 'display:none', onclick: () => load(false) }, uiText('加载更多'));
   let nextBefore = null;
   let loading = false;
 
@@ -709,14 +708,14 @@ function customChannelDeliveriesDrawer(ch) {
         d.requirementId ? h('button', { class: 'btn sm ghost', onclick: () => {
           drawer.close();
           navigate(reqDetailPath({ id: d.requirementId, projectId: d.projectId }));
-        } }, icon('hd-requirements', 14), '查看需求') : null),
+        } }, icon('hd-requirements', 14), uiText('查看需求')) : null),
       h('div', { style: 'font-size:12px;color:var(--ink-2);margin-top:4px;display:flex;gap:12px;flex-wrap:wrap' },
-        h('span', null, '外部 ID：' + (d.externalId || '—')),
-        h('span', null, '来源地址：' + (d.senderAddr || '—')),
-        d.projectId ? h('span', null, '项目 #' + d.projectId) : null),
+        h('span', null, uiText("外部 ID：{0}", (d.externalId || '—'))),
+        h('span', null, uiText("来源地址：{0}", (d.senderAddr || '—'))),
+        d.projectId ? h('span', null, uiText("项目 #{0}", d.projectId)) : null),
       d.error ? h('div', { style: 'font-size:12px;color:var(--failed-fg);margin-top:4px' }, d.error) : null,
       h('details', { style: 'margin-top:6px' },
-        h('summary', { style: 'cursor:pointer;font-size:12px;color:var(--ink-3)' }, '原始载荷'),
+        h('summary', { style: 'cursor:pointer;font-size:12px;color:var(--ink-3)' }, uiText('原始载荷')),
         h('pre', { class: 'mono', style: 'max-height:260px;overflow:auto;background:var(--subtle);padding:8px;border-radius:8px;font-size:11.5px;margin:6px 0 0;white-space:pre-wrap;word-break:break-all' },
           JSON.stringify(d.rawPayload, null, 2))));
   }
@@ -725,7 +724,7 @@ function customChannelDeliveriesDrawer(ch) {
     if (loading) return;
     loading = true;
     if (reset) { nextBefore = null; listHost.innerHTML = ''; }
-    const loadEl = h('div', { class: 'dim', style: 'font-size:12.5px;padding:8px 0' }, spinner(), ' 加载投递记录…');
+    const loadEl = h('div', { class: 'dim', style: 'font-size:12.5px;padding:8px 0' }, spinner(), uiText(' 加载投递记录…'));
     listHost.append(loadEl);
     try {
       const q = { source: 'custom', instance: ch.name, limit: 20 };
@@ -736,19 +735,19 @@ function customChannelDeliveriesDrawer(ch) {
       (r.items || []).forEach(d => listHost.append(deliveryRow(d)));
       nextBefore = r.nextBefore;
       moreBtn.style.display = nextBefore ? '' : 'none';
-      if (!listHost.children.length) listHost.append(emptyState('暂无投递记录'));
+      if (!listHost.children.length) listHost.append(emptyState(uiText('暂无投递记录')));
     } catch (e) {
       loadEl.remove();
-      toast('投递记录加载失败：' + e.message, 'red');
+      toast(uiText("投递记录加载失败：{0}", e.message), 'red');
     } finally { loading = false; }
   }
   filterSel.addEventListener('change', () => load(true));
 
   const drawer = Drawer({
-    title: '投递记录 · ' + (ch.displayName || ch.name), width: 640,
+    title: uiText("投递记录 · {0}", (ch.displayName || ch.name)), width: 640,
     body: [
       h('div', { style: 'display:flex;align-items:center;gap:10px;margin-bottom:8px' },
-        h('span', { class: 'hint' }, '处理状态'), filterSel,
+        h('span', { class: 'hint' }, uiText('处理状态')), filterSel,
         h('span', { class: 'dim', style: 'font-size:12px' }, 'source=custom · instance=' + ch.name)),
       listHost,
       h('div', { style: 'padding:10px 0;text-align:center' }, moreBtn),
@@ -762,23 +761,23 @@ function customChannelDeliveriesDrawer(ch) {
    不随弹窗 footer「保存」按钮（同设计规范 TAB 先例）；「保存」仅保存 Webhook 接入绑定 */
 function customChannelsSection(proj) {
   return h('div', null,
-    h('h4', { class: 'fm-sec' }, '自定义 Webhook 通道'),
-    h('div', { class: 'hint', style: 'margin-bottom:8px' }, '通道的新建/编辑/开关/删除即时生效，不随下方「保存」按钮；「保存」仅保存上方需求平台绑定。'),
+    h('h4', { class: 'fm-sec' }, uiText('自定义 Webhook 通道')),
+    h('div', { class: 'hint', style: 'margin-bottom:8px' }, uiText('通道的新建/编辑/开关/删除即时生效，不随下方「保存」按钮；「保存」仅保存上方需求平台绑定。')),
     customChannelsPanel({ projectId: proj.id, proj }));
 }
 
 function webhookInstanceFields(source, instance, autoEnqueue, initialSecret, onSecretInput) {
-  const secret = input({ type: 'password', placeholder: '留空保留已存 Secret；填写则更新', value: initialSecret || '' });
+  const secret = input({ type: 'password', placeholder: uiText('留空保留已存 Secret；填写则更新'), value: initialSecret || '' });
   if (onSecretInput) onSecretInput(secret);
   let secretShown = false;
   const secretEye = h('button', {
-    type: 'button', class: 'pwd-eye', title: '显示/隐藏 Secret', 'aria-label': '显示 Secret',
+    type: 'button', class: 'pwd-eye', title: uiText('显示/隐藏 Secret'), 'aria-label': uiText('显示 Secret'),
     onmousedown: e => e.preventDefault(),
     onclick: () => {
       secretShown = !secretShown;
       secret.type = secretShown ? 'text' : 'password';
       secretEye.replaceChildren(icon(secretShown ? 'hd-eye-off' : 'hd-eye', 16));
-      secretEye.setAttribute('aria-label', secretShown ? '隐藏 Secret' : '显示 Secret');
+      secretEye.setAttribute('aria-label', secretShown ? uiText('隐藏 Secret') : uiText('显示 Secret'));
     },
   }, icon('hd-eye', 16));
   const secretWrap = h('div', { class: 'pwd-wrap' }, secret, secretEye);
@@ -796,14 +795,13 @@ function webhookInstanceFields(source, instance, autoEnqueue, initialSecret, onS
   const row = h('div', { style: 'display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)' });
   row.append(
     h('div', { style: 'min-width:180px' },
-      field({ label: '实例 / 组织', control: input({ value: webhookDisplayName(source, instance), disabled: true }) })),
+      field({ label: uiText('实例 / 组织'), control: input({ value: webhookDisplayName(source, instance), disabled: true }) })),
     h('div', { style: 'min-width:240px;flex:1' },
       field({ label: 'Webhook Secret', control: secretWrap,
-        hint: '需与 ' + ((SRC_META[source] || {}).name || source) + ' 端配置的 Secret 一致（仅校验，不显示明文）' })),
+        hint: uiText("需与 {0} 端配置的 Secret 一致（仅校验，不显示明文）", ((SRC_META[source] || {}).name || source)) })),
     h('div', { style: 'min-width:260px' },
-      field({ label: '自动入队', control: toggle,
-        hint: '关闭：需求只保存，由人工下发；默认团队：新需求自动派发到本产线第一个 Agent 团队；'
-          + '分流规则：新需求按产线既有分流规则进入对应流程，没有命中规则时派发到默认团队' })),
+      field({ label: uiText('自动入队'), control: toggle,
+        hint: uiText("关闭：需求只保存，由人工下发；默认团队：新需求自动派发到本产线第一个 Agent 团队；分流规则：新需求按产线既有分流规则进入对应流程，没有命中规则时派发到默认团队") })),
   );
 
   return {
@@ -846,13 +844,13 @@ function yunxiaoWebhookBlock(autoEnqueue, baseUrl, modeFilter) {
     ? { value: base + '/api/webhooks/yunxiao', disabled: true }
     : { value: base + '/api/webhooks/yunxiao?token=' + yxToken });
   const copyBtn = h('button', {
-    type: 'button', class: 'pwd-eye', title: '拷贝回调地址', 'aria-label': '拷贝回调地址',
+    type: 'button', class: 'pwd-eye', title: uiText('拷贝回调地址'), 'aria-label': uiText('拷贝回调地址'),
     onclick: async () => {
       const url = hookUrl.value.trim();
-      if (!url) { toast('回调地址为空', 'red'); return; }
-      if (!isCentral && !tokenFromUrl(url)) { toast('请先在地址中填写 Webhook 密钥', 'red'); return; }
+      if (!url) { toast(uiText('回调地址为空'), 'red'); return; }
+      if (!isCentral && !tokenFromUrl(url)) { toast(uiText('请先在地址中填写 Webhook 密钥'), 'red'); return; }
       const ok = await copyText(url);
-      toast(ok ? '回调地址已复制' : '复制失败，请手动复制', ok ? 'green' : 'red');
+      toast(ok ? uiText('回调地址已复制') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
     },
   }, icon('hd-copy', 16));
   const hookWrap = h('div', { class: 'pwd-wrap' }, hookUrl, copyBtn);
@@ -876,10 +874,10 @@ function yunxiaoWebhookBlock(autoEnqueue, baseUrl, modeFilter) {
 
   const box = h('div', null);
   box.append(
-    field({ label: 'Webhook 回调地址', control: hookWrap,
+    field({ label: uiText('Webhook 回调地址'), control: hookWrap,
       hint: isCentral
-        ? '多实例共用同一 URL：在云效控制台配置时将所选实例的 Webhook Secret 填入 ?token=（或 X-Yunxiao-Token 头），后端凭 Secret 归属实例。'
-        : '在 ?token= 后填写随机密钥，保存后将完整地址配置到云效 Projex。已保存的密钥不回显，留空保留原值。' }),
+        ? uiText('多实例共用同一 URL：在云效控制台配置时将所选实例的 Webhook Secret 填入 ?token=（或 X-Yunxiao-Token 头），后端凭 Secret 归属实例。')
+        : uiText('在 ?token= 后填写随机密钥，保存后将完整地址配置到云效 Projex。已保存的密钥不回显，留空保留原值。') }),
     ...fields.map(x => x.f.el),
   );
   return { el: box, save: () => Promise.all(fields.map(x => x.f.save())) };
@@ -898,12 +896,12 @@ function jiraWebhookBlock(autoEnqueue, baseUrl) {
   // 回调地址只读展示 + 复制（Jira 无 ?token= 编辑需求，区别于云效块的可编辑输入）
   const hookUrl = input({ value: base + '/api/webhooks/jira', disabled: true });
   const copyBtn = h('button', {
-    type: 'button', class: 'pwd-eye', title: '拷贝回调地址', 'aria-label': '拷贝回调地址',
+    type: 'button', class: 'pwd-eye', title: uiText('拷贝回调地址'), 'aria-label': uiText('拷贝回调地址'),
     onclick: async () => {
       const url = hookUrl.value.trim();
-      if (!url) { toast('回调地址为空', 'red'); return; }
+      if (!url) { toast(uiText('回调地址为空'), 'red'); return; }
       const ok = await copyText(url);
-      toast(ok ? '回调地址已复制' : '复制失败，请手动复制', ok ? 'green' : 'red');
+      toast(ok ? uiText('回调地址已复制') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
     },
   }, icon('hd-copy', 16));
   const hookWrap = h('div', { class: 'pwd-wrap' }, hookUrl, copyBtn);
@@ -915,9 +913,9 @@ function jiraWebhookBlock(autoEnqueue, baseUrl) {
   box.append(
     // 图 1 标题旁说明原文（逐字，设计契约 §3）
     h('p', { class: 'hint', style: 'margin:0 0 8px' },
-      'Jira 创建 Issue 时推送（jira:issue_created，Bug 类不进入需求队列）；多实例共用同一 URL，凭 Secret 区分'),
-    field({ label: 'Webhook 回调地址', control: hookWrap,
-      hint: '在 Jira 控制台 → Webhook 中配置此 URL（POST）。' }),
+      uiText('Jira 创建 Issue 时推送（jira:issue_created，Bug 类不进入需求队列）；多实例共用同一 URL，凭 Secret 区分')),
+    field({ label: uiText('Webhook 回调地址'), control: hookWrap,
+      hint: uiText('在 Jira 控制台 → Webhook 中配置此 URL（POST）。') }),
     ...fields.map(f => f.el),
   );
   return { el: box, save: () => Promise.all(fields.map(f => f.save())) };
@@ -936,12 +934,12 @@ function tapdWebhookBlock(autoEnqueue, baseUrl) {
   // 回调地址只读展示 + 复制（TAPD 无 ?token= 编辑需求，区别于云效块的可编辑输入）
   const hookUrl = input({ value: base + '/api/webhooks/tapd', disabled: true });
   const copyBtn = h('button', {
-    type: 'button', class: 'pwd-eye', title: '拷贝回调地址', 'aria-label': '拷贝回调地址',
+    type: 'button', class: 'pwd-eye', title: uiText('拷贝回调地址'), 'aria-label': uiText('拷贝回调地址'),
     onclick: async () => {
       const url = hookUrl.value.trim();
-      if (!url) { toast('回调地址为空', 'red'); return; }
+      if (!url) { toast(uiText('回调地址为空'), 'red'); return; }
       const ok = await copyText(url);
-      toast(ok ? '回调地址已复制' : '复制失败，请手动复制', ok ? 'green' : 'red');
+      toast(ok ? uiText('回调地址已复制') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red');
     },
   }, icon('hd-copy', 16));
   const hookWrap = h('div', { class: 'pwd-wrap' }, hookUrl, copyBtn);
@@ -953,9 +951,9 @@ function tapdWebhookBlock(autoEnqueue, baseUrl) {
   box.append(
     // 图 1 标题旁说明原文（逐字，设计契约 §3）
     h('p', { class: 'hint', style: 'margin:0 0 8px' },
-      'TAPD 创建需求（story）时推送；凭 Secret 区分实例，收需求 ID 后回源取详情'),
-    field({ label: 'Webhook 回调地址', control: hookWrap,
-      hint: '在 TAPD 控制台 → Webhook 中配置此 URL（POST）。' }),
+      uiText('TAPD 创建需求（story）时推送；凭 Secret 区分实例，收需求 ID 后回源取详情')),
+    field({ label: uiText('Webhook 回调地址'), control: hookWrap,
+      hint: uiText('在 TAPD 控制台 → Webhook 中配置此 URL（POST）。') }),
     ...fields.map(f => f.el),
   );
   return { el: box, save: () => Promise.all(fields.map(f => f.save())) };
@@ -963,12 +961,12 @@ function tapdWebhookBlock(autoEnqueue, baseUrl) {
 
 /* ---------- 项目 CRUD + 数据源绑定（项目列表页复用） ---------- */
 const PROV_NAME = {
-  req:   { jira: 'Jira', tapd: 'TAPD', yunxiao: '云效 Projex', feishu: '飞书项目' },
-  repo:  { codeup: '云效 Codeup', gitlab: 'GitLab', codearts: '华为 CodeArts', gitea: 'Gitea', forgejo: 'Forgejo' },
-  cicd:  { flow: '云效 Flow', jenkins: 'Jenkins', codearts: '华为 CodeArts' },
+  req:   { jira: 'Jira', tapd: 'TAPD', yunxiao: uiText('云效 Projex'), feishu: uiText('飞书项目') },
+  repo:  { codeup: uiText('云效 Codeup'), gitlab: 'GitLab', codearts: uiText('华为 CodeArts'), gitea: 'Gitea', forgejo: 'Forgejo' },
+  cicd:  { flow: uiText('云效 Flow'), jenkins: 'Jenkins', codearts: uiText('华为 CodeArts') },
   agent: { agentcore: 'AgentCore' },
 };
-const KIND_LABEL = { req: '需求', repo: '代码库', cicd: '流水线', agent: 'Agent' };
+const KIND_LABEL = { req: uiText('需求'), repo: uiText('代码库'), cicd: uiText('流水线'), agent: 'Agent' };
 
 /* 项目绑定下拉的可选项：取该类别全部已接入实例（value=实例名）。
  * 云效多实例：codeup/flow/yunxiao 系统类型不在集成表中登记，按云效实例列表展开出 codeup[-org]/flow[-org]/yunxiao[-org]。
@@ -982,21 +980,21 @@ function providerOptions(kind, opts) {
     && !(kind === 'req' && d.key === 'feishu'));
   const base = dtos.map(d => ({
     value: d.name,
-    label: d.displayName + (d.name !== d.key ? ' · ' + d.name : '') + (d.status === 'connected' ? '' : '（未连接）'),
+    label: d.displayName + (d.name !== d.key ? ' · ' + d.name : '') + (d.status === 'connected' ? '' : uiText('（未连接）')),
   }));
   // REQ-2026-1709：无 tapd 实例时补「TAPD 项目（未连接）」占位（替换原飞书占位语义）；
   // 有真实实例时沿用上方 displayName 选项命名，不追加占位
   if (kind === 'req' && !dtos.some(d => d.key === 'tapd'))
-    base.push({ value: 'tapd', label: 'TAPD 项目（未连接）' });
+    base.push({ value: 'tapd', label: uiText('TAPD 项目（未连接）') });
   const yxKind = YUNXIAO_KIND_KEY[kind];
   const yxOpts = yxKind ? (YUNXIAO_INSTANCES || []).map(i => ({
     value: yunxiaoProviderOf(kind, i.name),
-    label: PROV_NAME[kind][yxKind] + (i.name === 'default' ? '' : ' · ' + i.name) + (i.configured ? '' : '（未配置）'),
+    label: PROV_NAME[kind][yxKind] + (i.name === 'default' ? '' : ' · ' + i.name) + (i.configured ? '' : uiText('（未配置）')),
   })) : [];
   const merged = [...base, ...yxOpts];
   if (merged.length) return merged;
   if (kind === 'agent' && opts && opts.aliyunSharedConfigured)
-    return [{ value: 'agentcore', label: 'AgentCore · 默认（平台共享凭证）' }];
+    return [{ value: 'agentcore', label: uiText('AgentCore · 默认（平台共享凭证）') }];
   return [];
 }
 
@@ -1011,53 +1009,53 @@ function sourceLabel(kind, provider) {
 async function openProjectForm(proj) {
   const isEdit = !!proj;
   const me = Auth.currentUser();
-  const nameIn = input({ value: isEdit ? proj.name : '', placeholder: '如：客服 Agent 产线' });
-  const codeIn = input({ value: isEdit ? (proj.code || '') : '', placeholder: '如：PRJ-001' });
+  const nameIn = input({ value: isEdit ? proj.name : '', placeholder: uiText('如：客服 Agent 产线') });
+  const codeIn = input({ value: isEdit ? (proj.code || '') : '', placeholder: uiText('如：PRJ-001') });
   // 负责人：编辑保持自由文本；创建时 admin 从「用户管理」人员中挑选，普通成员默认自己（只读）
   let ownerCtl;
   if (isEdit) {
-    ownerCtl = input({ value: proj.owner || '', placeholder: '如：陈曦' });
+    ownerCtl = input({ value: proj.owner || '', placeholder: uiText('如：陈曦') });
   } else if (me && me.role === 'admin') {
     let users = [];
     try { users = ((await API.listUsers()).users || []); } catch { users = []; }
     ownerCtl = select({ options: [
-      { value: '', label: '（未指定）' },
+      { value: '', label: uiText('（未指定）') },
       ...users.map(u => ({ value: u.displayName || u.username, label: (u.displayName || u.username) + '（' + u.username + '）' })),
     ] });
   } else {
     const self = (me && (me.displayName || me.username)) || '';
-    ownerCtl = select({ options: [{ value: self, label: self + '（当前用户）' }], disabled: true });
+    ownerCtl = select({ options: [{ value: self, label: uiText("{0}（当前用户）", self) }], disabled: true });
   }
   const statusSel = select({ options: [
-    { value: 'active', label: '进行中' }, { value: 'archived', label: '已归档' }],
+    { value: 'active', label: uiText('进行中') }, { value: 'archived', label: uiText('已归档') }],
     value: isEdit ? (proj.status || 'active') : 'active' });
   const descIn = textarea({ rows: 3 });
   if (isEdit) descIn.value = proj.description || '';
   // 项目上下文包 P1（设计 docs/design/2026-12-19-project-context-pack.md §2.6）：业务背景长文本
   // （注入 Agent 任务上下文供理解项目业务全貌；≤8000 字，maxLength 原生约束 + 计数提示）
-  const bizIn = textarea({ rows: 5, placeholder: '项目业务全貌：业务域、核心流程、模块职责、关键术语等（将注入 Agent 任务上下文）' });
+  const bizIn = textarea({ rows: 5, placeholder: uiText('项目业务全貌：业务域、核心流程、模块职责、关键术语等（将注入 Agent 任务上下文）') });
   bizIn.maxLength = 8000;
   if (isEdit) bizIn.value = proj.businessContext || '';
-  const bizField = field({ label: '业务背景', control: bizIn, hint: '供 Agent 理解项目业务全貌（可选）' });
+  const bizField = field({ label: uiText('业务背景'), control: bizIn, hint: uiText('供 Agent 理解项目业务全貌（可选）') });
   const bizHint = bizField.querySelector('.hint');
-  const bizCount = () => { if (bizHint) bizHint.textContent = '供 Agent 理解项目业务全貌（可选） · ' + bizIn.value.length + '/8000'; };
+  const bizCount = () => { if (bizHint) bizHint.textContent = uiText("供 Agent 理解项目业务全貌（可选） · {0}/8000", bizIn.value.length); };
   bizIn.addEventListener('input', bizCount);
   bizCount();
-  const hint = isEdit ? '' : (me && me.role === 'admin' ? '负责人可选「用户管理」中的全部人员' : '负责人默认为当前用户（创建后可在「用户管理」中调整授权）');
+  const hint = isEdit ? '' : (me && me.role === 'admin' ? uiText('负责人可选「用户管理」中的全部人员') : uiText('负责人默认为当前用户（创建后可在「用户管理」中调整授权）'));
   const dlg = modal({
-    title: isEdit ? '编辑产线' : '新建产线', width: 480,
+    title: isEdit ? uiText('编辑产线') : uiText('新建产线'), width: 480,
     body: [
       h('div', { class: 'f-row' },
-        field({ label: '产线名称', required: true, control: nameIn }),
-        field({ label: '产线编码', control: codeIn, hint: '唯一标识（可选）' })),
+        field({ label: uiText('产线名称'), required: true, control: nameIn }),
+        field({ label: uiText('产线编码'), control: codeIn, hint: uiText('唯一标识（可选）') })),
       h('div', { class: 'f-row' },
-        field({ label: '负责人', control: ownerCtl, hint }),
-        field({ label: '状态', control: statusSel })),
-      field({ label: '产线描述', control: descIn, hint: '一句话说明该产线的业务范围' }),
+        field({ label: uiText('负责人'), control: ownerCtl, hint }),
+        field({ label: uiText('状态'), control: statusSel })),
+      field({ label: uiText('产线描述'), control: descIn, hint: uiText('一句话说明该产线的业务范围') }),
       bizField,
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => dlg.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => dlg.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: () => {
         const name = nameIn.value.trim();
         const code = codeIn.value.trim().toUpperCase();
@@ -1065,14 +1063,14 @@ async function openProjectForm(proj) {
         const status = statusSel.value;
         const description = descIn.value.trim();
         const businessContext = bizIn.value.trim();
-        if (!name) { toast('请填写产线名称', 'red'); return; }
+        if (!name) { toast(uiText('请填写产线名称'), 'red'); return; }
         const payload = { name, description, businessContext, code, owner, status };
-        const finish = () => { dlg.close(); buildProjSwitch(); buildSidebar(); render(); toast(isEdit ? '产线已更新' : '产线已创建'); };
+        const finish = () => { dlg.close(); buildProjSwitch(); buildSidebar(); render(); toast(isEdit ? uiText('产线已更新') : uiText('产线已创建')); };
         const call = isEdit ? API.updateProject(proj.id, payload) : API.createProject(payload);
         call.then(() => API.listProjects())
           .then(({ projects }) => { DB.projects = projects; finish(); })
-          .catch(e => toast('保存失败：' + e.message, 'red'));
-      } }, isEdit ? '保存' : '创建'),
+          .catch(e => toast(uiText("保存失败：{0}", e.message), 'red'));
+      } }, isEdit ? uiText('保存') : uiText('创建')),
     ],
   });
   setTimeout(() => nameIn.focus(), 50);
@@ -1081,23 +1079,23 @@ async function openProjectForm(proj) {
 function removeProject(proj) {
   // 允许删除到零个项目（不再强制保留一个）；删除项目时级联清空该项目下的需求与需求队列，数据源绑定随之解除
   confirmDlg({
-    title: '删除产线', danger: true, okText: '确认删除',
-    text: '将删除产线「' + proj.name + '」及其全部数据源绑定，并一并清空该产线下的需求与需求队列。代码库、流水线等外部系统数据不受影响，仅解除与本平台的关联。',
+    title: uiText('删除产线'), danger: true, okText: uiText('确认删除'),
+    text: uiText("将删除产线「{0}」及其全部数据源绑定，并一并清空该产线下的需求与需求队列。代码库、流水线等外部系统数据不受影响，仅解除与本平台的关联。", proj.name),
     onOk: () => {
       const finish = () => {
         if (state.projectId === proj.id) state.projectId = null;
-        buildProjSwitch(); buildSidebar(); render(); toast('产线已删除');
+        buildProjSwitch(); buildSidebar(); render(); toast(uiText('产线已删除'));
       };
       API.deleteProject(proj.id).then(() => API.listProjects())
         .then(({ projects }) => { DB.projects = projects; finish(); })
-        .catch(e => toast('删除失败：' + e.message, 'red'));
+        .catch(e => toast(uiText("删除失败：{0}", e.message), 'red'));
     },
   });
 }
 
 /* 绑定下拉空态指引（REQ-2026-1037）：无真实已接入实例时引导去系统配置接入，
  * 不再展示从未接入的静态系统类型选项 */
-const PROVIDER_EMPTY_HINT = '还没有可选实例。请先在「系统配置 → 数据源接入」连接平台。';
+const PROVIDER_EMPTY_HINT = uiText('还没有可选实例。请先在「系统配置 → 数据源接入」连接平台。');
 
 /* 云效项目单选下拉（搜索框过滤 + 原生 select）：value() 返回所选 spaceId（空串 = 不绑定）。
  *  setOptions(projects) 重建选项；setLoading / setError 处理异步拉取态；当前值不在列表时兜底保留原值。 */
@@ -1105,7 +1103,7 @@ function searchSelect(opts) {
   opts = opts || {};
   let projects = [];
   let current = opts.value || '';
-  const search = input({ placeholder: opts.placeholder || '搜索项目…' });
+  const search = input({ placeholder: opts.placeholder || uiText('搜索项目…') });
   search.style.cssText = 'display:none;width:100%;height:28px;font-size:12.5px';
   const sel = h('select', { class: 'ti' });
   const status = h('span', { class: 'hint', style: 'display:none;font-size:11.5px;color:var(--ink3)' });
@@ -1113,10 +1111,10 @@ function searchSelect(opts) {
   function build() {
     const kw = search.value.trim().toLowerCase();
     const list = [];
-    if (opts.noneLabel !== false) list.push({ value: '', label: opts.noneLabel || '不绑定项目' });
+    if (opts.noneLabel !== false) list.push({ value: '', label: opts.noneLabel || uiText('不绑定项目') });
     // 当前值不在列表（项目被删 / 换实例 / 凭证未配拉不到）→ 兜底保留原值，避免一打开就丢绑定
     if (current && !projects.some(p => p.id === current))
-      list.push({ value: current, label: current + '（项目不存在）' });
+      list.push({ value: current, label: uiText("{0}（项目不存在）", current) });
     for (const p of projects) {
       if (kw && !(String(p.name || '').toLowerCase().includes(kw) || String(p.id).includes(kw))) continue;
       list.push({ value: p.id, label: p.name + '（' + p.id + '）' });
@@ -1135,16 +1133,16 @@ function searchSelect(opts) {
       sel.disabled = false;
       search.style.display = projects.length > 8 ? '' : 'none';
       build();
-      setStatus(projects.length ? '' : '该实例下暂无可选项目');
+      setStatus(projects.length ? '' : uiText('该实例下暂无可选项目'));
     },
     setLoading: v => {
       sel.disabled = v;
-      if (v) { setStatus('正在拉取云效项目…'); sel.replaceChildren(h('option', { value: '', selected: null }, '加载中…')); }
+      if (v) { setStatus(uiText('正在拉取云效项目…')); sel.replaceChildren(h('option', { value: '', selected: null }, uiText('加载中…'))); }
     },
     setError: msg => {
       sel.disabled = false;
       build();
-      setStatus('拉取失败：' + (msg || '未知错误'));
+      setStatus(uiText("拉取失败：{0}", (msg || uiText('未知错误'))));
     },
   };
 }
@@ -1181,18 +1179,18 @@ async function openProjectSourcesModal(proj) {
   const cur = kind => (proj.sources && proj.sources[kind]) || { provider: '', locator: {}, selected: [] };
   /** 当前绑定值不在可选实例中（实例被删等）时兜底展示原值 */
   const withCur = (options, value) =>
-    value && !options.some(o => o.value === value) ? [{ value, label: value + '（实例不存在）' }, ...options] : options;
+    value && !options.some(o => o.value === value) ? [{ value, label: uiText("{0}（实例不存在）", value) }, ...options] : options;
   const pkIn = input({ value: String((cur('req').locator || {}).projectKey || ''), placeholder: 'SCRUM' });
   // 云效项目改为下拉选择（按项目名选，落到 spaceId）：先建空壳，选中云效通道卡片时再异步拉项目列表
   const spacePick = searchSelect({
     value: String((cur('req').locator || {}).spaceId || ''),
-    placeholder: '搜索项目…',
-    noneLabel: '不绑定项目',
+    placeholder: uiText('搜索项目…'),
+    noneLabel: uiText('不绑定项目'),
   });
-  const tapdIn = input({ value: String((cur('req').locator || {}).workspaceId || ''), placeholder: '19 位项目 ID' });
-  const pkField = field({ label: 'Jira 项目 Key', control: pkIn, hint: '绑定型：该项目只展示此 Key 下的需求（如 SCRUM）' });
-  const spaceField = field({ label: '云效项目', control: spacePick.el, hint: '不选 = 不绑定任何项目（默认）；选择后该项目只展示所选云效项目的需求' });
-  const tapdField = field({ label: 'TAPD 项目 ID', control: tapdIn, hint: '绑定型：该项目只展示此 TAPD 项目（workspace_id）的需求' });
+  const tapdIn = input({ value: String((cur('req').locator || {}).workspaceId || ''), placeholder: uiText('19 位项目 ID') });
+  const pkField = field({ label: uiText('Jira 项目 Key'), control: pkIn, hint: uiText('绑定型：该项目只展示此 Key 下的需求（如 SCRUM）') });
+  const spaceField = field({ label: uiText('云效项目'), control: spacePick.el, hint: uiText('不选 = 不绑定任何项目（默认）；选择后该项目只展示所选云效项目的需求') });
+  const tapdField = field({ label: uiText('TAPD 项目 ID'), control: tapdIn, hint: uiText('绑定型：该项目只展示此 TAPD 项目（workspace_id）的需求') });
 
   // —— REQ-2026-1787：并列通道卡片组（6 卡片单选：未绑定 / TAPD / 云效 Region 版 / 云效中心版 / Jira / 自定义 Webhook 通道） ——
   // 卡片选中 ≠ 绑定：pendingProvider 承载绑定意图，状态行恒显生效绑定；自定义通道/空态卡片选中为中性操作（设计 §4.1）。
@@ -1208,7 +1206,7 @@ async function openProjectSourcesModal(proj) {
     spacePick.setLoading(true);
     API.listYunxiaoProjects(proj.id, provider)
       .then(r => { if (seq !== spaceReq) return; spacePick.setOptions(r.projects || []); })
-      .catch(e => { if (seq !== spaceReq) return; spacePick.setError(e.message || '加载失败'); });
+      .catch(e => { if (seq !== spaceReq) return; spacePick.setError(e.message || uiText('加载失败')); });
   };
   // 云效 Region/中心版两个 Webhook 块（modeFilter 过滤实例行）+ Jira/TAPD 块；保存由 footer「保存」统一触发
   const yxRegionWh = yunxiaoWebhookBlock(autoEnqueue, yxBaseUrl, 'region');
@@ -1219,17 +1217,17 @@ async function openProjectSourcesModal(proj) {
   // 各卡片实例下拉选项：命名沿用 providerOptions 口径（默认组织无后缀 / 命名实例 ' · name' / 未配置后缀）
   const yxInsts = YUNXIAO_INSTANCES || [];
   const defaultInst = yxInsts.find(i => i.name === 'default');
-  const yxLabel = i => '云效 Projex' + (i.name === 'default' ? '' : ' · ' + i.name) + (i.configured ? '' : '（未配置）');
+  const yxLabel = i => uiText("云效 Projex{0}{1}", (i.name === 'default' ? '' : ' · ' + i.name), (i.configured ? '' : uiText('（未配置）')));
   const regionOpts = [
-    { value: 'yunxiao', label: '云效 Projex' + (defaultInst && !defaultInst.configured ? '（未配置）' : '') },
+    { value: 'yunxiao', label: uiText("云效 Projex{0}", (defaultInst && !defaultInst.configured ? uiText('（未配置）') : '')) },
     ...yxInsts.filter(i => i.name !== 'default' && i.mode !== 'central').map(i => ({ value: yunxiaoProviderOf('req', i.name), label: yxLabel(i) })),
   ];
   const centralOpts = yxInsts.filter(i => i.mode === 'central')
-    .map(i => ({ value: yunxiaoProviderOf('req', i.name), label: '云效 Projex · ' + i.name + '（中心版）' + (i.configured ? '' : '（未配置）') }));
+    .map(i => ({ value: yunxiaoProviderOf('req', i.name), label: uiText("云效 Projex · {0}（中心版）{1}", i.name, (i.configured ? '' : uiText('（未配置）'))) }));
   const tapdDtos = INTEGRATION_DTOS.filter(d => d.key === 'tapd');
   const jiraDtos = INTEGRATION_DTOS.filter(d => d.key === 'jira');
-  const dtoOpts = dtos => dtos.map(d => ({ value: d.name, label: d.displayName + (d.name !== d.key ? ' · ' + d.name : '') + (d.status === 'connected' ? '' : '（未连接）') }));
-  const tapdOpts = tapdDtos.length ? dtoOpts(tapdDtos) : [{ value: 'tapd', label: 'TAPD 项目（未连接）' }]; // REQ-2026-1709 占位语义保留
+  const dtoOpts = dtos => dtos.map(d => ({ value: d.name, label: d.displayName + (d.name !== d.key ? ' · ' + d.name : '') + (d.status === 'connected' ? '' : uiText('（未连接）')) }));
+  const tapdOpts = tapdDtos.length ? dtoOpts(tapdDtos) : [{ value: 'tapd', label: uiText('TAPD 项目（未连接）') }]; // REQ-2026-1709 占位语义保留
   const jiraOpts = dtoOpts(jiraDtos);
 
   // 回显（设计 §4.3）：由存量 provider 推导初始卡片；云效按 DTO.mode 选卡，DTO 缺失缺省 Region（与后端解读一致）
@@ -1245,17 +1243,17 @@ async function openProjectSourcesModal(proj) {
   }
 
   const cards = [
-    { key: 'none', title: '未绑定', desc: '不接入任何需求平台：需求仅本地创建，或经自定义 Webhook 通道推送', badge: p0 ? '' : '当前状态' },
-    { key: 'tapd', title: 'TAPD', desc: 'TAPD 创建需求（story）时推送，凭 Secret 区分实例', badge: tapdDtos.length ? tapdDtos.length + ' 个实例' : '未连接', opts: tapdOpts, whTitle: 'TAPD Webhook', wh: tapdWh },
-    { key: 'yx-region', title: '云效 Region 版', desc: 'Region 版组织（含默认组织）：实例访问域名直连', badge: regionOpts.length + ' 个实例', opts: regionOpts, whTitle: '云效 Projex Webhook', wh: yxRegionWh },
-    { key: 'yx-central', title: '云效中心版', desc: '中心版组织：统一接入点，按组织标识区分', badge: centralOpts.length ? centralOpts.length + ' 个实例' : '暂无实例', opts: centralOpts, whTitle: '云效 Projex Webhook', wh: yxCentralWh },
-    { key: 'jira', title: 'Jira', desc: 'Jira 创建 Issue 时推送（jira:issue_created）', badge: jiraDtos.length ? jiraDtos.length + ' 个实例' : '暂无实例', opts: jiraOpts, whTitle: 'Jira Webhook', wh: jiraWh },
-    { key: 'custom', title: '自定义 Webhook 通道', desc: '第三方系统按映射规则推送创建需求；管理即时生效', badge: '即时生效' },
+    { key: 'none', title: uiText('未绑定'), desc: uiText('不接入任何需求平台：需求仅本地创建，或经自定义 Webhook 通道推送'), badge: p0 ? '' : uiText('当前状态') },
+    { key: 'tapd', title: 'TAPD', desc: uiText('TAPD 创建需求（story）时推送，凭 Secret 区分实例'), badge: tapdDtos.length ? uiText("{0} 个实例", tapdDtos.length) : uiText('未连接'), opts: tapdOpts, whTitle: 'TAPD Webhook', wh: tapdWh },
+    { key: 'yx-region', title: uiText('云效 Region 版'), desc: uiText('Region 版组织（含默认组织）：实例访问域名直连'), badge: uiText("{0} 个实例", regionOpts.length), opts: regionOpts, whTitle: uiText('云效 Projex Webhook'), wh: yxRegionWh },
+    { key: 'yx-central', title: uiText('云效中心版'), desc: uiText('中心版组织：统一接入点，按组织标识区分'), badge: centralOpts.length ? uiText("{0} 个实例", centralOpts.length) : uiText('暂无实例'), opts: centralOpts, whTitle: uiText('云效 Projex Webhook'), wh: yxCentralWh },
+    { key: 'jira', title: 'Jira', desc: uiText('Jira 创建 Issue 时推送（jira:issue_created）'), badge: jiraDtos.length ? uiText("{0} 个实例", jiraDtos.length) : uiText('暂无实例'), opts: jiraOpts, whTitle: 'Jira Webhook', wh: jiraWh },
+    { key: 'custom', title: uiText('自定义 Webhook 通道'), desc: uiText('第三方系统按映射规则推送创建需求；管理即时生效'), badge: uiText('即时生效') },
   ];
 
   const statusRow = h('div', { class: 'hint', style: 'margin:0 0 8px' });
-  const updateStatusRow = () => { statusRow.textContent = '当前绑定：' + (pendingProvider ? sourceLabel('req', pendingProvider) : '未绑定'); };
-  const cardGrid = h('div', { role: 'radiogroup', 'aria-label': 'Webhook 接入通道',
+  const updateStatusRow = () => { statusRow.textContent = uiText("当前绑定：{0}", (pendingProvider ? sourceLabel('req', pendingProvider) : uiText('未绑定'))); };
+  const cardGrid = h('div', { role: 'radiogroup', 'aria-label': uiText('Webhook 接入通道'),
     style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px' });
   const bodyHost = h('div', null);
   const cardByKey = {};
@@ -1275,16 +1273,16 @@ async function openProjectSourcesModal(proj) {
     const body = h('div', { style: 'display:none' });
     const rec = { head, body, instSel: null, whHeading: null };
     if (c.key === 'none') {
-      body.append(h('div', { class: 'hint', style: 'margin-bottom:8px' }, '不接入任何需求平台：需求仅本地创建，或经自定义 Webhook 通道推送。'));
+      body.append(h('div', { class: 'hint', style: 'margin-bottom:8px' }, uiText('不接入任何需求平台：需求仅本地创建，或经自定义 Webhook 通道推送。')));
       // D4：未绑定态显式化，但不新增解绑能力（后端 provider 非空契约）；已绑定产线选中为中性操作
-      if (p0) body.append(h('div', { class: 'hint' }, '当前产线已绑定 ' + sourceLabel('req', p0) + '。选择其他通道即可更换需求来源。'));
+      if (p0) body.append(h('div', { class: 'hint' }, uiText("当前产线已绑定 {0}。选择其他通道即可更换需求来源。", sourceLabel('req', p0))));
     } else if (c.key === 'custom') {
-      body.append(h('div', { class: 'hint', style: 'margin-bottom:8px' }, '通道管理独立于需求平台绑定；新建/编辑/开关/删除即时生效，不随下方「保存」按钮。'));
+      body.append(h('div', { class: 'hint', style: 'margin-bottom:8px' }, uiText('通道管理独立于需求平台绑定；新建/编辑/开关/删除即时生效，不随下方「保存」按钮。')));
       body.append(customChannelsSection(proj));
     } else if (!c.opts.length) {
       // 空态卡片（无中心版实例 / 无 Jira 实例）：仅指引，选中不改绑定
       body.append(h('div', { class: 'hint' }, c.key === 'yx-central'
-        ? '请先在「系统配置 → 数据源接入 → 云效」接入中心版组织。'
+        ? uiText('请先在「系统配置 → 数据源接入 → 云效」接入中心版组织。')
         : PROVIDER_EMPTY_HINT));
     } else {
       const initVal = initialCard === c.key && p0 ? p0 : c.opts[0].value;
@@ -1295,9 +1293,9 @@ async function openProjectSourcesModal(proj) {
         if (c.key === 'yx-region' || c.key === 'yx-central') loadSpaceProjects(instSel.value);
       });
       rec.instSel = instSel;
-      body.append(field({ label: '实例', control: instSel }));
+      body.append(field({ label: uiText('实例'), control: instSel }));
       // 「项目绑定（可选）」与「通道接入」显式分块（任务书修复方向 1）
-      body.append(h('h4', { class: 'fm-sec' }, '项目绑定（可选）'));
+      body.append(h('h4', { class: 'fm-sec' }, uiText('项目绑定（可选）')));
       if (c.key === 'tapd') body.append(tapdField);
       if (c.key === 'jira') body.append(pkField);
       const whHeading = h('h4', { class: 'fm-sec' }, c.whTitle);
@@ -1359,7 +1357,7 @@ async function openProjectSourcesModal(proj) {
 
   // —— 2 个 TAB：Webhook 接入 / 设计规范（REQ-2026-1713 删除代码/CICD/Agent 三 TAB，其浏览内容由产线详情子 TAB 承载；REQ-2026-1787 页签改名） ——
   const tabDefs = [
-    ['req', 'Webhook 接入'], ['design', '设计规范'],
+    ['req', uiText('Webhook 接入')], ['design', uiText('设计规范')],
   ];
   let tab = 'req';
   const tabs = h('div', { class: 'tabs' });
@@ -1382,13 +1380,13 @@ async function openProjectSourcesModal(proj) {
   refreshTabs();
 
   const dlg = modal({
-    title: '需求接入与设计规范 · ' + proj.name, width: 560,
+    title: uiText("需求接入与设计规范 · {0}", proj.name), width: 560,
     body: [
       tabs,
       content,
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => dlg.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => dlg.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: () => {
         const reqLocator = {};
         if (reqType() === 'jira' && pkIn.value.trim()) reqLocator.projectKey = pkIn.value.trim().toUpperCase();
@@ -1400,7 +1398,7 @@ async function openProjectSourcesModal(proj) {
           req: { provider: pendingProvider, locator: reqLocator, selected: [] },
         };
         // 保存成功后 render() 重渲染当前视图：项目管理页会重新拉取健康快照，灯色随新绑定刷新
-        const finish = () => { dlg.close(); buildProjSwitch(); buildSidebar(); render(); toast('已保存本产线的需求接入设置'); };
+        const finish = () => { dlg.close(); buildProjSwitch(); buildSidebar(); render(); toast(uiText('已保存本产线的需求接入设置')); };
         Promise.all([
           // REQ-2026-1037：provider 为空的类别（未绑定且无真实实例）跳过保存——后端要求 provider 非空
           ...Object.entries(sources).filter(([, s]) => s.provider).map(([kind, s]) => API.updateProjectSource(proj.id, kind, s)),
@@ -1411,8 +1409,8 @@ async function openProjectSourcesModal(proj) {
         ])
           .then(() => API.listProjects())
           .then(({ projects }) => { DB.projects = projects; finish(); })
-          .catch(e => toast('保存失败：' + e.message, 'red'));
-      } }, '保存'),
+          .catch(e => toast(uiText("保存失败：{0}", e.message), 'red'));
+      } }, uiText('保存')),
     ],
   });
 }
@@ -1439,13 +1437,13 @@ function instanceNameField(key, instance, isNew) {
   const needsName = isNew && !!findDto(key, key);
   const inp = input({
     value: editing ? instance || key : instance || '',
-    placeholder: needsName ? '为新实例取一个名称' : '留空使用默认实例 ' + key,
+    placeholder: needsName ? uiText('为新实例取一个名称') : uiText("留空使用默认实例 {0}", key),
     disabled: editing,
   });
   return {
     field: field({
-      label: '实例名', control: inp, required: needsName,
-      hint: editing ? '各产线通过此名称使用连接。' : '使用小写字母、数字或连字符，以字母开头，最多 32 位。',
+      label: uiText('实例名'), control: inp, required: needsName,
+      hint: editing ? uiText('各产线通过此名称使用连接。') : uiText('使用小写字母、数字或连字符，以字母开头，最多 32 位。'),
     }),
     /** 留空或等于系统类型时返回 undefined（后端按默认实例落库） */
     value: () => {
@@ -1455,10 +1453,10 @@ function instanceNameField(key, instance, isNew) {
     /** 实例名即时校验（与后端 NAME_SCHEMA 一致；空值合法 = 默认实例） */
     validate: () => {
       const v = inp.value.trim();
-      if (isNew && needsName && !v) return '请填写新实例的名称';
-      if (isNew && findDto(key, v)) return '实例名已存在，请使用其他名称或编辑已有实例';
+      if (isNew && needsName && !v) return uiText('请填写新实例的名称');
+      if (isNew && findDto(key, v)) return uiText('实例名已存在，请使用其他名称或编辑已有实例');
       if (!v || v === key) return null;
-      return /^[a-z][a-z0-9-]{0,31}$/.test(v) ? null : '实例名需小写字母开头，仅含小写字母/数字/连字符';
+      return /^[a-z][a-z0-9-]{0,31}$/.test(v) ? null : uiText('实例名需小写字母开头，仅含小写字母/数字/连字符');
     },
   };
 }
@@ -1477,7 +1475,7 @@ function submitWizard(key, instName, payload, secrets) {
   if (keepSecrets && findDto(key, instName)) {
     return API.saveIntegration(key, {
       name: instName, category: payload.category, displayName: payload.displayName, config: payload.config,
-    }).then(() => ({ ok: true, detail: '已保存配置（保留原凭证）' }));
+    }).then(() => ({ ok: true, detail: uiText('已保存配置（保留原凭证）') }));
   }
   return API.connectIntegration(key, { ...payload, secrets: secrets || {} });
 }
@@ -1485,21 +1483,20 @@ function submitWizard(key, instName, payload, secrets) {
 /* ---------- 删除实例（默认实例不可删；被项目绑定引用时后端拒绝并列出项目名） ---------- */
 function removeInstance(op, name) {
   confirmDlg({
-    title: '删除实例 ' + name, danger: true, okText: '确认删除',
-    text: '将删除集成实例「' + name + '」及其加密凭证、同步快照与 Webhook 密钥配置，外部系统本身不受影响。'
-      + '如果仍有产线使用该实例，系统将列出产线名称并阻止删除。',
+    title: uiText("删除实例 {0}", name), danger: true, okText: uiText('确认删除'),
+    text: uiText("将删除集成实例「{0}」及其加密凭证、同步快照与 Webhook 密钥配置，外部系统本身不受影响。如果仍有产线使用该实例，系统将列出产线名称并阻止删除。", name),
     onOk: () => {
       API.removeIntegration(name)
         .then(r => {
           if (r.boundProjects && r.boundProjects.length) {
-            toast('无法删除：仍有项目绑定该实例（' + r.boundProjects.join('、') + '），请先在项目列表改绑', 'amber');
+            toast(uiText("无法删除：仍有项目绑定该实例（{0}），请先在项目列表改绑", r.boundProjects.join(HDLocale.listSeparator)), 'amber');
             return;
           }
-          logActivity(op.name + ' 实例 ' + name + ' 已删除', 'amber');
-          toast('实例 ' + name + ' 已删除');
+          logActivity(uiText("{0} 实例 {1} 已删除", op.name, name), 'amber');
+          toast(uiText("实例 {0} 已删除", name));
           render();
         })
-        .catch(e => toast('删除失败：' + e.message, 'red'));
+        .catch(e => toast(uiText("删除失败：{0}", e.message), 'red'));
     },
   });
 }
@@ -1526,12 +1523,12 @@ function wizardSubmit(btn, validate, apply, onFail) {
   const original = btn.innerHTML;
   btn.disabled = true;
   btn.textContent = '';
-  btn.append(spinner(), ' 正在测试连接…');
+  btn.append(spinner(), uiText(' 正在测试连接…'));
   Promise.resolve()
     .then(apply)
     .catch(e => {
       const handled = onFail && onFail(e);
-      if (!handled) toast(e.message || '连接失败', 'red');
+      if (!handled) toast(e.message || uiText('连接失败'), 'red');
       btn.innerHTML = original;
     })
     .finally(() => { btn.disabled = false; });
@@ -1578,42 +1575,42 @@ function openJiraConnect(integration, provKey, targetKey, instance, isNew) {
   const storedAuth = cfg.authMethod === 'basic' ? 'basic' : 'pat';
   const kindSel = select({
     options: [
-      { value: 'cloud', label: 'Jira Cloud（Atlassian 托管）' },
-      { value: 'dc', label: 'Data Center / Server（自建）' },
+      { value: 'cloud', label: uiText('Jira Cloud（Atlassian 托管）') },
+      { value: 'dc', label: uiText('Data Center / Server（自建）') },
     ],
     value: cfg.kind === 'dc' ? 'dc' : 'cloud',
     onChange: renderCred,
   });
-  const site = input({ value: cfg.site || '', placeholder: 'https://yourcompany.atlassian.net（自建填内网完整地址）' });
+  const site = input({ value: cfg.site || '', placeholder: uiText('https://yourcompany.atlassian.net（自建填内网完整地址）') });
   const credBox = h('div');
   function renderCred(kind, dcAuth) {
     credBox.replaceChildren();
     if (kind === 'cloud') {
       credEmail = input({ placeholder: 'name@company.com' });
-      credToken = input({ placeholder: '输入 API Token', type: 'password' });
+      credToken = input({ placeholder: uiText('输入 API Token'), type: 'password' });
       credPat = null;
       credBox.append(
-        field({ label: '登录邮箱', required: true, control: credEmail }),
+        field({ label: uiText('登录邮箱'), required: true, control: credEmail }),
         field({ label: 'API Token', required: true, control: credToken,
-          hint: 'id.atlassian.com → 安全 → 创建并管理 API 令牌；Cloud 上用户密码无法调用 REST API' }));
+          hint: uiText('id.atlassian.com → 安全 → 创建并管理 API 令牌；Cloud 上用户密码无法调用 REST API') }));
     } else {
       credEmail = credToken = null;
       const mode = dcAuth === 'basic' ? 'basic' : 'pat';   // kind 切换进来的 dcAuth 为 undefined → 默认 pat
       authSel = select({
         options: [
-          { value: 'pat', label: 'Personal Access Token（推荐）' },
-          { value: 'basic', label: '用户名 + 口令（旧版 Jira，不推荐）' },
+          { value: 'pat', label: uiText('Personal Access Token（推荐）') },
+          { value: 'basic', label: uiText('用户名 + 口令（旧版 Jira，不推荐）') },
         ],
         value: mode,
         onChange: renderDcCred,
       });
-      credBox.append(field({ label: '认证方式', control: authSel }));
+      credBox.append(field({ label: uiText('认证方式'), control: authSel }));
       dcCredBox = h('div');
       credBox.append(dcCredBox);
       renderDcCred(mode);
       // DC 同步限制说明（dc 形态恒显，与认证方式无关；本期不修轮询缺口，见设计 §2.6）
       credBox.append(h('div', { class: 'hint', style: 'font-size:11.5px;color:var(--ink3);margin-top:6px' },
-        '同步限制：当前轮询同步仅支持 Jira Cloud，DC 实例暂不参与需求快照/状态轮询；如需状态回流请在 Jira 端配置 Webhook 回调（取决于站点 Webhook 能力）'));
+        uiText('同步限制：当前轮询同步仅支持 Jira Cloud，DC 实例暂不参与需求快照/状态轮询；如需状态回流请在 Jira 端配置 Webhook 回调（取决于站点 Webhook 能力）')));
     }
   }
   /* DC 凭证区按认证方式渲染：pat → PAT 单框；basic → 用户名 + 口令（掩码）成对。
@@ -1622,68 +1619,68 @@ function openJiraConnect(integration, provKey, targetKey, instance, isNew) {
     credPat = credUser = credPass = null;
     dcCredBox.replaceChildren();
     if (mode === 'basic') {
-      credUser = input({ placeholder: '如 jira-admin' });
-      credPass = input({ type: 'password', placeholder: editing ? '留空保留已存口令；填写则更换' : '输入口令' });
+      credUser = input({ placeholder: uiText('如 jira-admin') });
+      credPass = input({ type: 'password', placeholder: editing ? uiText('留空保留已存口令；填写则更换') : uiText('输入口令') });
       dcCredBox.append(
-        field({ label: '用户名', required: true, control: credUser }),
-        field({ label: '口令', required: true, control: credPass,
-          hint: '旧版 Jira Server/DC 可用用户名+口令（Basic 认证，不推荐：口令权限等同账号本人，建议优先 PAT）' }));
+        field({ label: uiText('用户名'), required: true, control: credUser }),
+        field({ label: uiText('口令'), required: true, control: credPass,
+          hint: uiText('旧版 Jira Server/DC 可用用户名+口令（Basic 认证，不推荐：口令权限等同账号本人，建议优先 PAT）') }));
     } else {
-      credPat = input({ type: 'password', placeholder: editing ? '留空保留已存 PAT；填写则更换' : '输入 Personal Access Token' });
+      credPat = input({ type: 'password', placeholder: editing ? uiText('留空保留已存 PAT；填写则更换') : uiText('输入 Personal Access Token') });
       dcCredBox.append(
         field({ label: 'Personal Access Token', required: true, control: credPat,
-          hint: '自建 DC 支持 Bearer PAT（个人资料 → 个人访问令牌）' }));
+          hint: uiText('自建 DC 支持 Bearer PAT（个人资料 → 个人访问令牌）') }));
     }
   }
   renderCred(cfg.kind === 'dc' ? 'dc' : 'cloud', storedAuth);
-  const projectKey = input({ value: cfg.projectKey || '', placeholder: '如 LIGHTOUT' });
+  const projectKey = input({ value: cfg.projectKey || '', placeholder: uiText('如 LIGHTOUT') });
   const mapper = statusMapper(JIRA_NODES, normalizeStatusMap(cfg.statusMap) || JIRA_DEFAULT_MAP);
 
   const m = modal({
-    title: (editing ? '配置 ' : '接入 ') + 'Jira' + (inst.value() ? '（实例 ' + inst.value() + '）' : ''), width: 600,
+    title: (editing ? uiText('配置 ') : uiText('接入 ')) + 'Jira' + (inst.value() ? uiText("（实例 {0}）", inst.value()) : ''), width: 600,
     body: [
       h('div', { class: 'form-card' },
-        h('h4', null, icon('gear', 15), '站点与凭证'),
-        field({ label: '部署形态', control: kindSel }),
+        h('h4', null, icon('gear', 15), uiText('站点与凭证')),
+        field({ label: uiText('部署形态'), control: kindSel }),
         inst.field,
-        field({ label: '站点 URL', required: true, control: site }),
+        field({ label: uiText('站点 URL'), required: true, control: site }),
         credBox),
       h('div', { class: 'form-card' },
-        h('h4', null, icon('tasks', 15), '项目与状态映射',
-          h('span', { class: 'dim', style: 'font-weight:400;font-size:11.5px' }, 'Jira 状态为自定义，需映射到产线统一状态')),
-        field({ label: '项目 Key', required: true, control: projectKey }),
+        h('h4', null, icon('tasks', 15), uiText('项目与状态映射'),
+          h('span', { class: 'dim', style: 'font-weight:400;font-size:11.5px' }, uiText('Jira 状态为自定义，需映射到产线统一状态'))),
+        field({ label: uiText('项目 Key'), required: true, control: projectKey }),
         mapper.el,
         h('div', { class: 'hint', style: 'font-size:11.5px;color:var(--ink3)' },
-          '同步按此映射转换，产线侧状态回写按映射逆向流转；真实接入时字段与状态经 Jira REST API 拉取。')),
+          uiText('同步按此映射转换，产线侧状态回写按映射逆向流转；真实接入时字段与状态经 Jira REST API 拉取。'))),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: e => wizardSubmit(e.currentTarget,
         () => {
           const iv = inst.validate();
           if (iv) return iv;
-          if (!/^https?:\/\//.test(site.value.trim())) return '请填写正确的站点 URL（含 http/https）';
+          if (!/^https?:\/\//.test(site.value.trim())) return uiText('请填写正确的站点 URL（含 http/https）');
           if (kindSel.value === 'cloud') {
             const ev = credEmail.value.trim(), tv = credToken.value.trim();
-            if (!ev && !tv) { if (!editing) return '请填写登录邮箱'; }
-            else if (!ev) return '请填写登录邮箱';
-            else if (!tv) return '请填写 API Token';
+            if (!ev && !tv) { if (!editing) return uiText('请填写登录邮箱'); }
+            else if (!ev) return uiText('请填写登录邮箱');
+            else if (!tv) return uiText('请填写 API Token');
           } else {
             const mode = authSel.value;
             const switched = editing && mode !== storedAuth;   // 编辑中切换认证方式 = 更换凭证意图
             if (mode === 'basic') {
               const uv = credUser.value.trim(), pv = credPass.value.trim();
               if (!uv && !pv) {
-                if (!editing) return '请填写用户名';
-                if (switched) return '切换认证方式需填写新凭证（用户名与口令）';
-              } else if (!uv) return '请填写用户名';
-              else if (!pv) return '请填写口令';
+                if (!editing) return uiText('请填写用户名');
+                if (switched) return uiText('切换认证方式需填写新凭证（用户名与口令）');
+              } else if (!uv) return uiText('请填写用户名');
+              else if (!pv) return uiText('请填写口令');
             } else if (!credPat.value.trim()) {
-              if (!editing) return '请填写 Personal Access Token';
-              if (switched) return '切换认证方式需填写新的 Personal Access Token';
+              if (!editing) return uiText('请填写 Personal Access Token');
+              if (switched) return uiText('切换认证方式需填写新的 Personal Access Token');
             }
           }
-          if (!projectKey.value.trim()) return '请填写项目 Key';
+          if (!projectKey.value.trim()) return uiText('请填写项目 Key');
           return null;
         },
         async () => {
@@ -1703,12 +1700,12 @@ function openJiraConnect(integration, provKey, targetKey, instance, isNew) {
           }, secrets);
           if (!result.ok) throw new Error(result.detail);
           option.status = 'connected';
-          option.note = '已连接 · ' + result.detail;
-          logActivity('Jira 接入成功，' + result.detail, 'cyan');
+          option.note = uiText("已连接 · {0}", result.detail);
+          logActivity(uiText("Jira 接入成功，{0}", result.detail), 'cyan');
           m.close();
-          toast('Jira 连接成功');
+          toast(uiText('Jira 连接成功'));
           render();
-        }) }, icon('hd-connector', 16), '测试并接入'),
+        }) }, icon('hd-connector', 16), uiText('测试并接入')),
     ],
   });
   setTimeout(() => site.focus(), 60);
@@ -1722,30 +1719,30 @@ function openTapdConnect(integration, provKey, targetKey, instance, isNew) {
   const cfg = (dto && dto.config) || {};
   const editing = !!dto;
   const endpoint = input({ value: cfg.endpoint || 'api.tapd.cn', placeholder: 'api.tapd.cn' });
-  const apiUser = input({ placeholder: 'TAPD API 账号' });
-  const apiPassword = input({ type: 'password', placeholder: editing ? '留空保留已存 API 口令' : 'TAPD API 口令' });
+  const apiUser = input({ placeholder: uiText('TAPD API 账号') });
+  const apiPassword = input({ type: 'password', placeholder: editing ? uiText('留空保留已存 API 口令') : uiText('TAPD API 口令') });
 
   const m = modal({
-    title: (editing ? '配置 ' : '接入 ') + 'TAPD' + (inst.value() ? '（实例 ' + inst.value() + '）' : ''), width: 600,
+    title: (editing ? uiText('配置 ') : uiText('接入 ')) + 'TAPD' + (inst.value() ? uiText("（实例 {0}）", inst.value()) : ''), width: 600,
     body: [
       h('div', { class: 'form-card' },
-        h('h4', null, icon('gear', 15), '实例与凭证'),
+        h('h4', null, icon('gear', 15), uiText('实例与凭证')),
         inst.field,
-        field({ label: 'API 端点', required: true, control: endpoint, hint: 'TAPD 开放平台 API 域名，默认 api.tapd.cn（私有化部署填自己的域名）' }),
-        field({ label: 'API 账号', required: true, control: apiUser, hint: '开放平台「API」账号，Basic Auth 用户名' }),
-        field({ label: 'API 口令', required: true, control: apiPassword, hint: '开放平台「API」口令，Basic Auth 密码' })),
+        field({ label: uiText('API 端点'), required: true, control: endpoint, hint: uiText('TAPD 开放平台 API 域名，默认 api.tapd.cn（私有化部署填自己的域名）') }),
+        field({ label: uiText('API 账号'), required: true, control: apiUser, hint: uiText('开放平台「API」账号，Basic Auth 用户名') }),
+        field({ label: uiText('API 口令'), required: true, control: apiPassword, hint: uiText('开放平台「API」口令，Basic Auth 密码') })),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: e => wizardSubmit(e.currentTarget,
         () => {
           const iv = inst.validate();
           if (iv) return iv;
-          if (!endpoint.value.trim()) return '请填写 API 端点';
+          if (!endpoint.value.trim()) return uiText('请填写 API 端点');
           const u = apiUser.value.trim(), p = apiPassword.value.trim();
-          if (!u && !p) { if (!editing) return '请填写 API 账号'; }
-          else if (!u) return '请填写 API 账号';
-          else if (!p) return '请填写 API 口令';
+          if (!u && !p) { if (!editing) return uiText('请填写 API 账号'); }
+          else if (!u) return uiText('请填写 API 账号');
+          else if (!p) return uiText('请填写 API 口令');
           return null;
         },
         async () => {
@@ -1758,12 +1755,12 @@ function openTapdConnect(integration, provKey, targetKey, instance, isNew) {
           }, secrets);
           if (!result.ok) throw new Error(result.detail);
           option.status = 'connected';
-          option.note = '已连接 · ' + result.detail;
-          logActivity('TAPD 接入成功，' + result.detail, 'cyan');
+          option.note = uiText("已连接 · {0}", result.detail);
+          logActivity(uiText("TAPD 接入成功，{0}", result.detail), 'cyan');
           m.close();
-          toast('TAPD 连接成功');
+          toast(uiText('TAPD 连接成功'));
           render();
-        }) }, icon('hd-connector', 16), '测试并接入'),
+        }) }, icon('hd-connector', 16), uiText('测试并接入')),
     ],
   });
   setTimeout(() => endpoint.focus(), 60);
@@ -1777,31 +1774,31 @@ function openCodeArtsConnect(integration, provKey, targetKey, instance, isNew) {
   const cfg = (dto && dto.config) || {};
   const editing = !!dto;
   const region = input({ value: cfg.region || 'cn-north-4', placeholder: 'cn-north-4' });
-  const projectId = input({ value: cfg.projectId || '', placeholder: 'CodeArts 项目 ID（32 位字母数字）' });
-  const ak = input({ type: 'password', placeholder: editing ? '留空保留已存 AK；填写则更换' : 'Access Key ID' });
-  const sk = input({ type: 'password', placeholder: editing ? '留空保留已存 SK；填写则更换' : 'Secret Access Key' });
+  const projectId = input({ value: cfg.projectId || '', placeholder: uiText('CodeArts 项目 ID（32 位字母数字）') });
+  const ak = input({ type: 'password', placeholder: editing ? uiText('留空保留已存 AK；填写则更换') : 'Access Key ID' });
+  const sk = input({ type: 'password', placeholder: editing ? uiText('留空保留已存 SK；填写则更换') : 'Secret Access Key' });
   const prevAuthType = cfg.gitAuthType === 'ssh' ? 'ssh' : 'https';
   const gitAuthType = select({
     options: [
-      { value: 'https', label: 'HTTPS（用户名 + 密码 / 访问令牌）' },
-      { value: 'ssh', label: 'SSH（私钥）' },
+      { value: 'https', label: uiText('HTTPS（用户名 + 密码 / 访问令牌）') },
+      { value: 'ssh', label: uiText('SSH（私钥）') },
     ],
     value: prevAuthType,
   });
-  const gitUser = input({ placeholder: editing ? '留空保留已存用户名（修改凭证需一并重填 AK/SK）' : 'HTTPS 克隆用户名（可选）' });
-  const gitPass = input({ type: 'password', placeholder: editing ? '留空保留已存密码' : 'HTTPS 密码 / 访问令牌（可选）' });
-  const gitKey = textarea({ rows: 6, placeholder: editing ? '留空保留已存 SSH 私钥（修改凭证需一并重填 AK/SK）' : '-----BEGIN OPENSSH PRIVATE KEY-----\n…\n-----END OPENSSH PRIVATE KEY-----' });
-  const gitKeyPass = input({ type: 'password', placeholder: editing ? '留空保留已存口令' : '私钥口令（私钥未加密可留空）' });
+  const gitUser = input({ placeholder: editing ? uiText('留空保留已存用户名（修改凭证需一并重填 AK/SK）') : uiText('HTTPS 克隆用户名（可选）') });
+  const gitPass = input({ type: 'password', placeholder: editing ? uiText('留空保留已存密码') : uiText('HTTPS 密码 / 访问令牌（可选）') });
+  const gitKey = textarea({ rows: 6, placeholder: editing ? uiText('留空保留已存 SSH 私钥（修改凭证需一并重填 AK/SK）') : '-----BEGIN OPENSSH PRIVATE KEY-----\n…\n-----END OPENSSH PRIVATE KEY-----' });
+  const gitKeyPass = input({ type: 'password', placeholder: editing ? uiText('留空保留已存口令') : uiText('私钥口令（私钥未加密可留空）') });
   const httpsBox = h('div', null,
-    field({ label: 'Git 用户名', control: gitUser,
-      hint: 'CodeArts 个人设置中的 HTTPS 克隆用户名；与下方密码成对填写' }),
-    field({ label: 'HTTPS 密码 / 访问令牌', control: gitPass,
-      hint: '仅用于服务端浅克隆源码（GIT_ASKPASS），不落快照/日志；未配置时仓库导入可用，但代码分析不可用' }));
+    field({ label: uiText('Git 用户名'), control: gitUser,
+      hint: uiText('CodeArts 个人设置中的 HTTPS 克隆用户名；与下方密码成对填写') }),
+    field({ label: uiText('HTTPS 密码 / 访问令牌'), control: gitPass,
+      hint: uiText('仅用于服务端浅克隆源码（GIT_ASKPASS），不落快照/日志；未配置时仓库导入可用，但代码分析不可用') }));
   const sshBox = h('div', null,
-    field({ label: 'SSH 私钥', control: gitKey,
-      hint: 'OpenSSH/PEM 私钥全文（对应公钥需添加到 CodeArts「个人设置 → SSH 密钥」）；仅加密落库，绝不回显' }),
-    field({ label: '私钥口令', control: gitKeyPass,
-      hint: '私钥未加密可留空；加密私钥须填写口令（仅用于服务端 SSH_ASKPASS）' }));
+    field({ label: uiText('SSH 私钥'), control: gitKey,
+      hint: uiText('OpenSSH/PEM 私钥全文（对应公钥需添加到 CodeArts「个人设置 → SSH 密钥」）；仅加密落库，绝不回显') }),
+    field({ label: uiText('私钥口令'), control: gitKeyPass,
+      hint: uiText('私钥未加密可留空；加密私钥须填写口令（仅用于服务端 SSH_ASKPASS）') }));
   const toggleGitAuth = () => {
     httpsBox.style.display = gitAuthType.value === 'https' ? '' : 'none';
     sshBox.style.display = gitAuthType.value === 'ssh' ? '' : 'none';
@@ -1814,60 +1811,60 @@ function openCodeArtsConnect(integration, provKey, targetKey, instance, isNew) {
   pipeCb.checked = kinds0.includes('pipeline');
   buildCb.checked = kinds0.includes('build');
   const kindBox = h('div', { class: 'pick-list', style: 'max-height:none' },
-    h('label', { class: 'pick-item' }, pipeCb, h('span', { style: 'flex:1' }, '流水线（CodeArts Pipeline）')),
-    h('label', { class: 'pick-item' }, buildCb, h('span', { style: 'flex:1' }, '构建任务（CodeArts Build）')));
+    h('label', { class: 'pick-item' }, pipeCb, h('span', { style: 'flex:1' }, uiText('流水线（CodeArts Pipeline）'))),
+    h('label', { class: 'pick-item' }, buildCb, h('span', { style: 'flex:1' }, uiText('构建任务（CodeArts Build）'))));
 
   const m = modal({
-    title: (editing ? '配置 ' : '接入 ') + option.name + (inst.value() ? '（实例 ' + inst.value() + '）' : ''), width: 640,
+    title: (editing ? uiText('配置 ') : uiText('接入 ')) + option.name + (inst.value() ? uiText("（实例 {0}）", inst.value()) : ''), width: 640,
     body: [
       h('div', { class: 'form-card' },
-        h('h4', null, icon('gear', 15), '实例与项目'),
+        h('h4', null, icon('gear', 15), uiText('实例与项目')),
         inst.field,
-        field({ label: '区域 Region', required: true, control: region,
-          hint: '华为云区域（如 cn-north-4）；AK/SK 账号级全局，切区域无需换凭证' }),
-        field({ label: 'CodeArts 项目 ID', required: true, control: projectId,
-          hint: 'CodeArts 项目 UUID（32 位字母数字）。一个实例对应一个 CodeArts 项目，多项目请添加多个实例' })),
+        field({ label: uiText('区域 Region'), required: true, control: region,
+          hint: uiText('华为云区域（如 cn-north-4）；AK/SK 账号级全局，切区域无需换凭证') }),
+        field({ label: uiText('CodeArts 项目 ID'), required: true, control: projectId,
+          hint: uiText('CodeArts 项目 UUID（32 位字母数字）。一个实例对应一个 CodeArts 项目，多项目请添加多个实例') })),
       h('div', { class: 'form-card' },
-        h('h4', null, icon('hd-key', 15), 'API 凭证（AK/SK）'),
+        h('h4', null, icon('hd-key', 15), uiText('API 凭证（AK/SK）')),
         field({ label: 'Access Key ID', required: !editing, control: ak }),
         field({ label: 'Secret Access Key', required: !editing, control: sk,
-          hint: '用于调用 CodeArts Repo / Pipeline / Build OpenAPI；仅加密落库，绝不回显' })),
+          hint: uiText('用于调用 CodeArts Repo / Pipeline / Build OpenAPI；仅加密落库，绝不回显') })),
       h('div', { class: 'form-card' },
-        h('h4', null, icon('branch', 15), 'Git 凭证（代码图谱 / 需求依赖）'),
-        field({ label: '接入方式', required: true, control: gitAuthType,
-          hint: 'SSH 方式请在 CodeArts「个人设置 → SSH 密钥」添加对应公钥；HTTPS 方式使用用户名 + 密码/访问令牌。修改任一凭证会整体替换已存凭据' }),
+        h('h4', null, icon('branch', 15), uiText('Git 凭证（代码图谱 / 需求依赖）')),
+        field({ label: uiText('接入方式'), required: true, control: gitAuthType,
+          hint: uiText('SSH 方式请在 CodeArts「个人设置 → SSH 密钥」添加对应公钥；HTTPS 方式使用用户名 + 密码/访问令牌。修改任一凭证会整体替换已存凭据') }),
         httpsBox, sshBox),
       h('div', { class: 'form-card' },
-        h('h4', null, icon('pipeline', 15), '导入范围'),
-        field({ label: '资源类型', required: true, control: kindBox,
-          hint: '同步时按所选类型导入；至少选择一类，后续可修改并重新同步' })),
+        h('h4', null, icon('pipeline', 15), uiText('导入范围')),
+        field({ label: uiText('资源类型'), required: true, control: kindBox,
+          hint: uiText('同步时按所选类型导入；至少选择一类，后续可修改并重新同步') })),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: e => wizardSubmit(e.currentTarget,
         () => {
           const iv = inst.validate();
           if (iv) return iv;
           const rg = region.value.trim().toLowerCase(), pid = projectId.value.trim();
-          if (!/^[a-z0-9-]+$/i.test(rg)) return '请填写正确的区域（示例：cn-north-4）';
-          if (!/^[A-Za-z0-9-]{8,64}$/.test(pid)) return '请填写正确的 CodeArts 项目 ID（32 位字母数字）';
+          if (!/^[a-z0-9-]+$/i.test(rg)) return uiText('请填写正确的区域（示例：cn-north-4）');
+          if (!/^[A-Za-z0-9-]{8,64}$/.test(pid)) return uiText('请填写正确的 CodeArts 项目 ID（32 位字母数字）');
           const av = ak.value.trim(), sv = sk.value.trim();
           const auth = gitAuthType.value;
           const gu = gitUser.value.trim(), gp = gitPass.value.trim();
           const gk = gitKey.value.trim(), kp = gitKeyPass.value.trim();
           const anyGit = auth === 'https' ? !!(gu || gp) : !!(gk || kp);
           const anySecret = !!(av || sv || anyGit);
-          if ((!editing || anySecret) && (!av || !sv)) return '请填写 AK 与 SK（修改任一凭证需重新填写）';
+          if ((!editing || anySecret) && (!av || !sv)) return uiText('请填写 AK 与 SK（修改任一凭证需重新填写）');
           if (auth === 'https') {
-            if (!!gu !== !!gp) return 'Git 用户名与 HTTPS 密码需成对填写';
-            if (auth !== prevAuthType && (!gu || !gp)) return '切换为 HTTPS 需填写 Git 用户名与密码';
+            if (!!gu !== !!gp) return uiText('Git 用户名与 HTTPS 密码需成对填写');
+            if (auth !== prevAuthType && (!gu || !gp)) return uiText('切换为 HTTPS 需填写 Git 用户名与密码');
           } else {
-            if (kp && !gk) return '填写私钥口令时需同时填写 SSH 私钥';
-            if (!gk && (!editing || anySecret || auth !== prevAuthType)) return 'SSH 方式需填写私钥（修改任一凭证需一并重填）';
-            if (gk && !/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(gk)) return 'SSH 私钥格式不正确（应为 -----BEGIN … PRIVATE KEY----- 文本）';
-            if (gk && /ENCRYPTED/.test(gk) && !kp) return '该 SSH 私钥已加密，请填写私钥口令';
+            if (kp && !gk) return uiText('填写私钥口令时需同时填写 SSH 私钥');
+            if (!gk && (!editing || anySecret || auth !== prevAuthType)) return uiText('SSH 方式需填写私钥（修改任一凭证需一并重填）');
+            if (gk && !/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(gk)) return uiText('SSH 私钥格式不正确（应为 -----BEGIN … PRIVATE KEY----- 文本）');
+            if (gk && /ENCRYPTED/.test(gk) && !kp) return uiText('该 SSH 私钥已加密，请填写私钥口令');
           }
-          if (!pipeCb.checked && !buildCb.checked) return '请至少选择一种导入资源类型';
+          if (!pipeCb.checked && !buildCb.checked) return uiText('请至少选择一种导入资源类型');
           return null;
         },
         async () => {
@@ -1890,17 +1887,17 @@ function openCodeArtsConnect(integration, provKey, targetKey, instance, isNew) {
           if (buildCb.checked) resourceKinds.push('build');
           const result = await submitWizard('codearts', inst.value(), {
             name: inst.value(),
-            category: 'repo', displayName: '华为 CodeArts',
+            category: 'repo', displayName: uiText('华为 CodeArts'),
             config: { region: region.value.trim().toLowerCase(), projectId: projectId.value.trim(), resourceKinds, gitAuthType: auth },
           }, Object.keys(secrets).length ? secrets : null);
           if (!result.ok) throw new Error(result.detail);
           option.status = 'connected';
-          option.note = '已连接 · ' + result.detail;
-          logActivity('华为 CodeArts 接入成功，' + result.detail, 'cyan');
+          option.note = uiText("已连接 · {0}", result.detail);
+          logActivity(uiText("华为 CodeArts 接入成功，{0}", result.detail), 'cyan');
           m.close();
-          toast('CodeArts 连接成功');
+          toast(uiText('CodeArts 连接成功'));
           render();
-        }) }, icon('hd-connector', 16), '测试并接入'),
+        }) }, icon('hd-connector', 16), uiText('测试并接入')),
     ],
   });
   setTimeout(() => projectId.focus(), 60);
@@ -1914,18 +1911,18 @@ function openGitLabConnect(integration, provKey, targetKey, instance, isNew) {
   const cfg = (dto && dto.config) || {};
   const editing = !!dto;
   const site = input({ value: cfg.baseUrl || 'https://gitlab.example.com', placeholder: 'https://gitlab.example.com' });
-  const pat = input({ placeholder: editing ? '留空保留已存 Token；填写则更换' : '输入 Personal Access Token', type: 'password' });
+  const pat = input({ placeholder: editing ? uiText('留空保留已存 Token；填写则更换') : uiText('输入 Personal Access Token'), type: 'password' });
 
   /* REQ-2026-1702 仓库同步范围单选：新增（isNew 或尚无已存实例）默认「全部可访问的项目」；
      编辑已存实例按 config.syncScope 回填，存量无 syncScope 字段视同 'membership'
      （与后端缺失字段保持 membership=true 的存量行为一致），可手动切换。
      控件复用既有 pick-list/pick-item 单选范式（目标智能体下发面板同款），不新增组件/样式 */
-  const SCOPE_OPTIONS = [['all', '全部可访问的项目（推荐）'], ['membership', '仅我参与的项目']];
+  const SCOPE_OPTIONS = [['all', uiText('全部可访问的项目（推荐）')], ['membership', uiText('仅我参与的项目')]];
   let syncScope = (editing && !isNew) ? (cfg.syncScope === 'all' ? 'all' : 'membership') : 'all';
   openGitLabConnect._seq = (openGitLabConnect._seq || 0) + 1;
   const scopeGroupName = 'gitlab-sync-scope-' + openGitLabConnect._seq;   // 唯一 name，避免与页面其他单选组串扰
   const scopeRows = [];
-  const scopeBox = h('div', { class: 'pick-list', role: 'radiogroup', 'aria-label': '仓库同步范围', style: 'max-height:none' },
+  const scopeBox = h('div', { class: 'pick-list', role: 'radiogroup', 'aria-label': uiText('仓库同步范围'), style: 'max-height:none' },
     SCOPE_OPTIONS.map(([v, label]) => {
       const radio = h('input', { type: 'radio', name: scopeGroupName, value: v, checked: v === syncScope ? '' : null });
       const el = h('label', { class: 'pick-item' }, radio, h('span', { style: 'flex:1' }, label));
@@ -1957,45 +1954,45 @@ function openGitLabConnect(integration, provKey, targetKey, instance, isNew) {
     const items = (result.diagnostics && result.diagnostics.items) || [];
     if (!items.length) return null;
     const ok = !!result.ok;
-    return h('div', { class: 'form-card', role: 'region', 'aria-label': '连接诊断', tabindex: '-1' },
-      h('h4', null, icon(ok ? 'check' : 'alert', 15), '连接诊断'),
+    return h('div', { class: 'form-card', role: 'region', 'aria-label': uiText('连接诊断'), tabindex: '-1' },
+      h('h4', null, icon(ok ? 'check' : 'alert', 15), uiText('连接诊断')),
       h('p', { class: 'hint', style: 'margin:0 0 12px;line-height:1.7' + (ok ? '' : ';color:var(--failed-fg)') },
-        ok ? '连接正常 · ' + result.detail : result.detail),
+        ok ? uiText("连接正常 · {0}", result.detail) : result.detail),
       table({
-        cols: [{ label: '项目' }, { label: '结果' }, { label: '说明' }],
+        cols: [{ label: uiText('项目') }, { label: uiText('结果') }, { label: uiText('说明') }],
         rows: items,
         render: it => [
           h('span', { style: 'white-space:nowrap' }, it.label),   // 项名不折行：说明列长文案时保持列宽稳定
           h('span', { class: 'bdg ' + (it.status === 'ok' ? 't-green' : it.status === 'fail' ? 't-red' : 't-gray') },
-            it.status === 'ok' ? '正常' : it.status === 'fail' ? '异常' : '未获取'),
+            it.status === 'ok' ? uiText('正常') : it.status === 'fail' ? uiText('异常') : uiText('未获取')),
           diagItemDesc(it),
         ],
       }));
   }
 
   const m = modal({
-    title: (editing ? '配置 ' : '接入 ') + option.name + (inst.value() ? '（实例 ' + inst.value() + '）' : ''), width: 600,
+    title: (editing ? uiText('配置 ') : uiText('接入 ')) + option.name + (inst.value() ? uiText("（实例 {0}）", inst.value()) : ''), width: 600,
     body: [
       h('div', { class: 'form-card' },
-        h('h4', null, icon('gear', 15), '实例与凭证'),
+        h('h4', null, icon('gear', 15), uiText('实例与凭证')),
         inst.field,
-        field({ label: '实例 Base URL', required: true, control: site,
-          hint: '完整地址：协议 + 域名/IP + 端口（自建若挂在子路径需一并填写）' }),
+        field({ label: uiText('实例 Base URL'), required: true, control: site,
+          hint: uiText('完整地址：协议 + 域名/IP + 端口（自建若挂在子路径需一并填写）') }),
         field({ label: 'Personal Access Token', required: true, control: pat,
-          hint: 'Token 需勾选 api scope；无需另填用户名，Token 即代表身份' })),
+          hint: uiText('Token 需勾选 api scope；无需另填用户名，Token 即代表身份') })),
       h('div', { class: 'form-card' },
-        h('h4', null, icon('refresh', 15), '同步范围'),
-        field({ label: '仓库同步范围', required: true, control: scopeBox,
-          hint: '决定仓库同步的项目范围：「全部可访问」含 Token 有权访问的全部项目；「仅我参与」仅含 Token 账号为成员的项目。修改后需重新同步生效' })),
+        h('h4', null, icon('refresh', 15), uiText('同步范围')),
+        field({ label: uiText('仓库同步范围'), required: true, control: scopeBox,
+          hint: uiText('决定仓库同步的项目范围：「全部可访问」含 Token 有权访问的全部项目；「仅我参与」仅含 Token 账号为成员的项目。修改后需重新同步生效') })),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: e => wizardSubmit(e.currentTarget,
         () => {
           const iv = inst.validate();
           if (iv) return iv;
-          if (!/^https?:\/\//.test(site.value.trim())) return '请填写正确的实例 Base URL（含 http/https）';
-          if (!pat.value.trim() && !editing) return '请填写 Personal Access Token';
+          if (!/^https?:\/\//.test(site.value.trim())) return uiText('请填写正确的实例 Base URL（含 http/https）');
+          if (!pat.value.trim() && !editing) return uiText('请填写 Personal Access Token');
           return null;
         },
         async () => {
@@ -2019,12 +2016,12 @@ function openGitLabConnect(integration, provKey, targetKey, instance, isNew) {
             throw new Error(result.detail);
           }
           option.status = 'connected';
-          option.note = '已连接 · ' + result.detail;
-          logActivity('GitLab 接入成功，' + result.detail, 'cyan');
+          option.note = uiText("已连接 · {0}", result.detail);
+          logActivity(uiText("GitLab 接入成功，{0}", result.detail), 'cyan');
           showSavedStep(panel);   // REQ-2026-1702：保存成功后提供「立即重新同步」入口，不立即关窗；REQ-2026-1705：面板置于「配置已保存」卡片上方
         },
         // REQ-2026-1705 onFail：诊断面板已展示失败原因时跳过 toast；无面板（旧后端/网络错误）保持原 toast
-        () => !!diagPanel) }, icon('hd-connector', 16), '测试并接入'),
+        () => !!diagPanel) }, icon('hd-connector', 16), uiText('测试并接入')),
     ],
   });
 
@@ -2039,30 +2036,30 @@ function openGitLabConnect(integration, provKey, targetKey, instance, isNew) {
     // REQ-2026-1705：有诊断面板时置于「配置已保存」卡片上方；无面板（编辑保存路径）DOM 与改前一致
     body.replaceChildren(...(panel ? [panel] : []),
       h('div', { class: 'form-card' },
-        h('h4', null, icon('check', 15), '配置已保存'),
+        h('h4', null, icon('check', 15), uiText('配置已保存')),
         h('p', { class: 'hint', style: 'line-height:1.7;margin:0' },
-          '实例「' + savedName + '」的仓库同步范围为「' + scopeLabel + '」。同步后，可在「代码库」为产线选择仓库。')));
-    const doneBtn = h('button', { class: 'btn', onclick: () => { m.close(); render(); } }, '完成');
-    const syncBtn = h('button', { class: 'btn primary', onclick: () => doResync() }, icon('refresh', 16), '立即重新同步');
+          uiText("实例「{0}」的仓库同步范围为「{1}」。同步后，可在「代码库」为产线选择仓库。", savedName, scopeLabel))));
+    const doneBtn = h('button', { class: 'btn', onclick: () => { m.close(); render(); } }, uiText('完成'));
+    const syncBtn = h('button', { class: 'btn primary', onclick: () => doResync() }, icon('refresh', 16), uiText('立即重新同步'));
     async function doResync() {
       const original = syncBtn.innerHTML;
       syncBtn.disabled = true; doneBtn.disabled = true;
-      syncBtn.replaceChildren(spinner(), ' 正在同步…');
+      syncBtn.replaceChildren(spinner(), uiText(' 正在同步…'));
       try {
         const r = await API.syncRepos(savedName);
         if (r.lastError) throw new Error(r.lastError);
         refreshSettingsRepos(savedName, 'gitlab', r);
-        toast('已同步 ' + r.itemCount + ' 个仓库', 'green');
+        toast(uiText("已同步 {0} 个仓库", r.itemCount), 'green');
         m.close();
         render();
       } catch (e) {
-        toast('同步失败：' + e.message, 'red');
+        toast(uiText("同步失败：{0}", e.message), 'red');
         syncBtn.disabled = false; doneBtn.disabled = false;
         syncBtn.innerHTML = original;
       }
     }
     foot.replaceChildren(doneBtn, syncBtn);
-    toast('GitLab 配置已保存');
+    toast(uiText('GitLab 配置已保存'));
     setTimeout(() => syncBtn.focus(), 60);   // 原提交按钮已移除，焦点落到新的主操作
   }
 
@@ -2084,17 +2081,17 @@ function openGiteaFamilyConnect(productKey) {
     const cfg = (dto && dto.config) || {};
     const editing = !!dto;
     const site = input({ value: cfg.baseUrl || '', placeholder: 'http://gitea.example.com:3000' });
-    const pat = input({ placeholder: editing ? '留空保留已存令牌；填写则更换' : '输入访问令牌', type: 'password' });
-    const sshPort = input({ value: cfg.sshPort != null ? String(cfg.sshPort) : '', placeholder: '可选，如 2222', type: 'number' });
+    const pat = input({ placeholder: editing ? uiText('留空保留已存令牌；填写则更换') : uiText('输入访问令牌'), type: 'password' });
+    const sshPort = input({ value: cfg.sshPort != null ? String(cfg.sshPort) : '', placeholder: uiText('可选，如 2222'), type: 'number' });
 
     /* 同步范围单选（all/membership/starred）：新建默认 all；编辑按 config.syncScope 回填，缺失视同 all；
        控件复用既有 pick-list/pick-item 单选范式（GitLab 向导同款），唯一 name 避免与页面其他单选组串扰 */
-    const SCOPE_OPTIONS = [['all', '全部可访问的仓库（推荐）'], ['membership', '仅我参与的仓库'], ['starred', '仅星标的仓库']];
+    const SCOPE_OPTIONS = [['all', uiText('全部可访问的仓库（推荐）')], ['membership', uiText('仅我参与的仓库')], ['starred', uiText('仅星标的仓库')]];
     let syncScope = (editing && !isNew) ? (cfg.syncScope === 'membership' || cfg.syncScope === 'starred' ? cfg.syncScope : 'all') : 'all';
     openGiteaFamilyConnect._seq = (openGiteaFamilyConnect._seq || 0) + 1;
     const scopeGroupName = productKey + '-sync-scope-' + openGiteaFamilyConnect._seq;
     const scopeRows = [];
-    const scopeBox = h('div', { class: 'pick-list', role: 'radiogroup', 'aria-label': '仓库同步范围', style: 'max-height:none' },
+    const scopeBox = h('div', { class: 'pick-list', role: 'radiogroup', 'aria-label': uiText('仓库同步范围'), style: 'max-height:none' },
       SCOPE_OPTIONS.map(([v, label]) => {
         const radio = h('input', { type: 'radio', name: scopeGroupName, value: v, checked: v === syncScope ? '' : null });
         const el = h('label', { class: 'pick-item' }, radio, h('span', { style: 'flex:1' }, label));
@@ -2123,49 +2120,49 @@ function openGiteaFamilyConnect(productKey) {
       const items = (result.diagnostics && result.diagnostics.items) || [];
       if (!items.length) return null;
       const ok = !!result.ok;
-      return h('div', { class: 'form-card', role: 'region', 'aria-label': '连接诊断', tabindex: '-1' },
-        h('h4', null, icon(ok ? 'check' : 'alert', 15), '连接诊断'),
+      return h('div', { class: 'form-card', role: 'region', 'aria-label': uiText('连接诊断'), tabindex: '-1' },
+        h('h4', null, icon(ok ? 'check' : 'alert', 15), uiText('连接诊断')),
         h('p', { class: 'hint', style: 'margin:0 0 12px;line-height:1.7' + (ok ? '' : ';color:var(--failed-fg)') },
-          ok ? '连接正常 · ' + result.detail : result.detail),
+          ok ? uiText("连接正常 · {0}", result.detail) : result.detail),
         table({
-          cols: [{ label: '项目' }, { label: '结果' }, { label: '说明' }],
+          cols: [{ label: uiText('项目') }, { label: uiText('结果') }, { label: uiText('说明') }],
           rows: items,
           render: it => [
             h('span', { style: 'white-space:nowrap' }, it.label),
             h('span', { class: 'bdg ' + (it.status === 'ok' ? 't-green' : it.status === 'fail' ? 't-red' : 't-gray') },
-              it.status === 'ok' ? '正常' : it.status === 'fail' ? '异常' : '未获取'),
+              it.status === 'ok' ? uiText('正常') : it.status === 'fail' ? uiText('异常') : uiText('未获取')),
             diagItemDesc(it),
           ],
         }));
     }
 
     const m = modal({
-      title: (editing ? '配置 ' : '接入 ') + option.name + (inst.value() ? '（实例 ' + inst.value() + '）' : ''), width: 600,
+      title: (editing ? uiText('配置 ') : uiText('接入 ')) + option.name + (inst.value() ? uiText("（实例 {0}）", inst.value()) : ''), width: 600,
       body: [
         h('div', { class: 'form-card' },
-          h('h4', null, icon('gear', 15), '实例与凭证'),
+          h('h4', null, icon('gear', 15), uiText('实例与凭证')),
           inst.field,
-          field({ label: '实例 Base URL', required: true, control: site,
-            hint: '完整地址：协议 + IP/域名 + 端口，如 http://gitea.example.com:3000（自建若挂在子路径需一并填写）' }),
-          field({ label: '访问令牌', required: !editing, control: pat,
-            hint: '源端「设置 → 应用 → 生成令牌」创建；仅加密落库，绝不回显' }),
-          field({ label: 'SSH 端口', control: sshPort,
-            hint: '源端 SSH 服务端口（如 2222/2223），仅用于连接诊断，不影响 HTTPS 拉取' })),
+          field({ label: uiText('实例 Base URL'), required: true, control: site,
+            hint: uiText('完整地址：协议 + IP/域名 + 端口，如 http://gitea.example.com:3000（自建若挂在子路径需一并填写）') }),
+          field({ label: uiText('访问令牌'), required: !editing, control: pat,
+            hint: uiText('源端「设置 → 应用 → 生成令牌」创建；仅加密落库，绝不回显') }),
+          field({ label: uiText('SSH 端口'), control: sshPort,
+            hint: uiText('源端 SSH 服务端口（如 2222/2223），仅用于连接诊断，不影响 HTTPS 拉取') })),
         h('div', { class: 'form-card' },
-          h('h4', null, icon('refresh', 15), '同步范围'),
-          field({ label: '仓库同步范围', required: true, control: scopeBox,
-            hint: '决定仓库同步的范围：「全部可访问」含令牌有权访问的全部仓库；「仅我参与」仅含令牌账号拥有或参与的仓库；「仅星标」仅含令牌账号星标的仓库。修改后需重新同步生效' })),
+          h('h4', null, icon('refresh', 15), uiText('同步范围')),
+          field({ label: uiText('仓库同步范围'), required: true, control: scopeBox,
+            hint: uiText('决定仓库同步的范围：「全部可访问」含令牌有权访问的全部仓库；「仅我参与」仅含令牌账号拥有或参与的仓库；「仅星标」仅含令牌账号星标的仓库。修改后需重新同步生效') })),
       ],
       footer: [
-        h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+        h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
         h('button', { class: 'btn primary', onclick: e => wizardSubmit(e.currentTarget,
           () => {
             const iv = inst.validate();
             if (iv) return iv;
-            if (!/^https?:\/\//.test(site.value.trim())) return '请填写正确的实例 Base URL（含 http/https）';
-            if (!pat.value.trim() && !editing) return '请填写访问令牌';
+            if (!/^https?:\/\//.test(site.value.trim())) return uiText('请填写正确的实例 Base URL（含 http/https）');
+            if (!pat.value.trim() && !editing) return uiText('请填写访问令牌');
             const sp = sshPort.value.trim();
-            if (sp && (!/^\d+$/.test(sp) || Number(sp) < 1 || Number(sp) > 65535)) return 'SSH 端口需为 1-65535 的整数';
+            if (sp && (!/^\d+$/.test(sp) || Number(sp) < 1 || Number(sp) > 65535)) return uiText('SSH 端口需为 1-65535 的整数');
             return null;
           },
           async () => {
@@ -2191,12 +2188,12 @@ function openGiteaFamilyConnect(productKey) {
               throw new Error(result.detail);
             }
             option.status = 'connected';
-            option.note = '已连接 · ' + result.detail;
-            logActivity(productName + ' 接入成功，' + result.detail, 'cyan');
+            option.note = uiText("已连接 · {0}", result.detail);
+            logActivity(uiText("{0} 接入成功，{1}", productName, result.detail), 'cyan');
             showSavedStep(panel);
           },
           // onFail：诊断面板已展示失败原因时跳过 toast；无面板（网络错误等）保持原 toast
-          () => !!diagPanel) }, icon('hd-connector', 16), '测试并接入'),
+          () => !!diagPanel) }, icon('hd-connector', 16), uiText('测试并接入')),
       ],
     });
 
@@ -2209,30 +2206,30 @@ function openGiteaFamilyConnect(productKey) {
       const foot = m.overlay.querySelector('.modal-f');
       body.replaceChildren(...(panel ? [panel] : []),
         h('div', { class: 'form-card' },
-          h('h4', null, icon('check', 15), '配置已保存'),
+          h('h4', null, icon('check', 15), uiText('配置已保存')),
           h('p', { class: 'hint', style: 'line-height:1.7;margin:0' },
-            '实例「' + savedName + '」的仓库同步范围为「' + scopeLabel + '」。同步后，可在「代码库」为产线选择仓库。')));
-      const doneBtn = h('button', { class: 'btn', onclick: () => { m.close(); render(); } }, '完成');
-      const syncBtn = h('button', { class: 'btn primary', onclick: () => doResync() }, icon('refresh', 16), '立即重新同步');
+            uiText("实例「{0}」的仓库同步范围为「{1}」。同步后，可在「代码库」为产线选择仓库。", savedName, scopeLabel))));
+      const doneBtn = h('button', { class: 'btn', onclick: () => { m.close(); render(); } }, uiText('完成'));
+      const syncBtn = h('button', { class: 'btn primary', onclick: () => doResync() }, icon('refresh', 16), uiText('立即重新同步'));
       async function doResync() {
         const original = syncBtn.innerHTML;
         syncBtn.disabled = true; doneBtn.disabled = true;
-        syncBtn.replaceChildren(spinner(), ' 正在同步…');
+        syncBtn.replaceChildren(spinner(), uiText(' 正在同步…'));
         try {
           const r = await (productKey === 'forgejo' ? API.syncForgejoRepos(savedName) : API.syncGiteaRepos(savedName));
           if (r.lastError) throw new Error(r.lastError);
           refreshSettingsRepos(savedName, productKey, r);
-          toast('已同步 ' + r.itemCount + ' 个仓库', 'green');
+          toast(uiText("已同步 {0} 个仓库", r.itemCount), 'green');
           m.close();
           render();
         } catch (e) {
-          toast('同步失败：' + e.message, 'red');
+          toast(uiText("同步失败：{0}", e.message), 'red');
           syncBtn.disabled = false; doneBtn.disabled = false;
           syncBtn.innerHTML = original;
         }
       }
       foot.replaceChildren(doneBtn, syncBtn);
-      toast(productName + ' 配置已保存');
+      toast(uiText("{0} 配置已保存", productName));
       setTimeout(() => syncBtn.focus(), 60);   // 原提交按钮已移除，焦点落到新的主操作
     }
 
@@ -2256,42 +2253,42 @@ function openJenkinsConnect(integration, provKey, targetKey, instance, isNew) {
   const cfg = (dto && dto.config) || {};
   const editing = !!dto;
   const site = input({ value: cfg.baseUrl || 'https://jenkins.example.com', placeholder: 'https://jenkins.example.com' });
-  const user = input({ value: 'lightout-bot', placeholder: '专用账号（最小权限）' });
-  const token = input({ placeholder: editing ? '留空保留已存凭证（用户名一并保留）' : '输入 API Token', type: 'password' });
-  const jobPrefix = input({ value: cfg.jobPattern || 'lightout-*', placeholder: '如 lightout-*' });
+  const user = input({ value: 'lightout-bot', placeholder: uiText('专用账号（最小权限）') });
+  const token = input({ placeholder: editing ? uiText('留空保留已存凭证（用户名一并保留）') : uiText('输入 API Token'), type: 'password' });
+  const jobPrefix = input({ value: cfg.jobPattern || 'lightout-*', placeholder: uiText('如 lightout-*') });
   // REQ-2026-1519：Jenkins 保持仅 origin 回落的现状语义（不读配置基地址），子路径部署时追加 API.basePath
   const hookUrl = input({ value: location.origin + API.basePath + '/api/webhooks/jenkins', disabled: true });
 
   const m = modal({
-    title: (editing ? '配置 ' : '接入 ') + option.name + (inst.value() ? '（实例 ' + inst.value() + '）' : ''), width: 600,
+    title: (editing ? uiText('配置 ') : uiText('接入 ')) + option.name + (inst.value() ? uiText("（实例 {0}）", inst.value()) : ''), width: 600,
     body: [
       h('div', { class: 'form-card' },
-        h('h4', null, icon('gear', 15), '实例与凭证'),
+        h('h4', null, icon('gear', 15), uiText('实例与凭证')),
         inst.field,
         field({ label: 'Jenkins URL', required: true, control: site,
-          hint: '完整地址；若挂在反向代理子路径下需一并填写' }),
-        field({ label: '用户名', required: true, control: user }),
+          hint: uiText('完整地址；若挂在反向代理子路径下需一并填写') }),
+        field({ label: uiText('用户名'), required: true, control: user }),
         field({ label: 'API Token', required: true, control: token,
-          hint: 'Jenkins → 用户 → 安全 → API Token；API Token 认证可豁免 CSRF crumb，请勿使用登录口令' })),
+          hint: uiText('Jenkins → 用户 → 安全 → API Token；API Token 认证可豁免 CSRF crumb，请勿使用登录口令') })),
       h('div', { class: 'form-card' },
-        h('h4', null, icon('tasks', 15), 'Job 约定与回调'),
-        field({ label: 'Job 命名约定', required: true, control: jobPrefix,
-          hint: '流水线模块按此约定发现 Job 与视图' }),
-        field({ label: 'Webhook 回调地址', control: hookUrl,
-          hint: '需在 Jenkins Job（Generic Webhook Trigger 等插件）或全局通知中配置。X-Jenkins-Token 需与平台 webhook_secrets 中该实例键（实例名，默认实例键=系统类型）的值一致；多实例共用此 URL，凭 Token 区分' })),
+        h('h4', null, icon('tasks', 15), uiText('Job 约定与回调')),
+        field({ label: uiText('Job 命名约定'), required: true, control: jobPrefix,
+          hint: uiText('流水线模块按此约定发现 Job 与视图') }),
+        field({ label: uiText('Webhook 回调地址'), control: hookUrl,
+          hint: uiText('需在 Jenkins Job（Generic Webhook Trigger 等插件）或全局通知中配置。X-Jenkins-Token 需与平台 webhook_secrets 中该实例键（实例名，默认实例键=系统类型）的值一致；多实例共用此 URL，凭 Token 区分') })),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: e => wizardSubmit(e.currentTarget,
         () => {
           const iv = inst.validate();
           if (iv) return iv;
-          if (!/^https?:\/\//.test(site.value.trim())) return '请填写正确的 Jenkins URL（含 http/https）';
+          if (!/^https?:\/\//.test(site.value.trim())) return uiText('请填写正确的 Jenkins URL（含 http/https）');
           const uv = user.value.trim(), tv = token.value.trim();
-          if (!uv && !tv) { if (!editing) return '请填写用户名'; }
-          else if (!uv) return '请填写用户名';
-          else if (!tv) return '请填写 API Token';
-          if (!jobPrefix.value.trim()) return '请填写 Job 命名约定';
+          if (!uv && !tv) { if (!editing) return uiText('请填写用户名'); }
+          else if (!uv) return uiText('请填写用户名');
+          else if (!tv) return uiText('请填写 API Token');
+          if (!jobPrefix.value.trim()) return uiText('请填写 Job 命名约定');
           return null;
         },
         async () => {
@@ -2304,12 +2301,12 @@ function openJenkinsConnect(integration, provKey, targetKey, instance, isNew) {
           }, creds);
           if (!result.ok) throw new Error(result.detail);
           option.status = 'connected';
-          option.note = '已连接 · ' + result.detail;
-          logActivity('Jenkins 接入成功，' + result.detail, 'cyan');
+          option.note = uiText("已连接 · {0}", result.detail);
+          logActivity(uiText("Jenkins 接入成功，{0}", result.detail), 'cyan');
           m.close();
-          toast('Jenkins 连接成功');
+          toast(uiText('Jenkins 连接成功'));
           render();
-        }) }, icon('hd-connector', 16), '测试并接入'),
+        }) }, icon('hd-connector', 16), uiText('测试并接入')),
     ],
   });
   setTimeout(() => site.focus(), 60);
@@ -2322,35 +2319,35 @@ function openFeishuConnect(integration, provKey, targetKey, instance, isNew) {
   const dto = isNew ? null : findDto(option.key, instance);
   const editing = !!dto;
   const appId = input({ placeholder: 'cli_a1xxxxxxxxxxxx', id: 'fs-appid' });
-  const secret = input({ placeholder: editing ? '留空保留已存凭证（App ID 一并保留）' : '输入 App Secret', id: 'fs-secret', type: 'password' });
+  const secret = input({ placeholder: editing ? uiText('留空保留已存凭证（App ID 一并保留）') : uiText('输入 App Secret'), id: 'fs-secret', type: 'password' });
   const mapper = statusMapper(FS_NODES, normalizeStatusMap((dto && dto.config && dto.config.statusMap)) || FS_DEFAULT_MAP);
 
   const m = modal({
-    title: (editing ? '配置 ' : '接入 ') + '飞书项目' + (inst.value() ? '（实例 ' + inst.value() + '）' : ''), width: 600,
+    title: uiText("{0}飞书项目{1}", (editing ? uiText('配置 ') : uiText('接入 ')), (inst.value() ? uiText("（实例 {0}）", inst.value()) : '')), width: 600,
     body: [
       h('div', { class: 'form-card' },
-        h('h4', null, icon('gear', 15), '应用凭证'),
+        h('h4', null, icon('gear', 15), uiText('应用凭证')),
         inst.field,
         field({ label: 'App ID', required: true, control: appId,
-          hint: '飞书开放平台 · 企业自建应用；需开通「飞书项目」权限包，通常需企业管理员审批' }),
+          hint: uiText('飞书开放平台 · 企业自建应用；需开通「飞书项目」权限包，通常需企业管理员审批') }),
         field({ label: 'App Secret', required: true, control: secret })),
       h('div', { class: 'form-card' },
-        h('h4', null, icon('tasks', 15), '状态映射',
-          h('span', { class: 'dim', style: 'font-weight:400;font-size:11.5px' }, '飞书工作流节点为自定义，需映射到产线统一状态')),
+        h('h4', null, icon('tasks', 15), uiText('状态映射'),
+          h('span', { class: 'dim', style: 'font-weight:400;font-size:11.5px' }, uiText('飞书工作流节点为自定义，需映射到产线统一状态'))),
         mapper.el,
         h('div', { class: 'hint', style: 'font-size:11.5px;color:var(--ink3)' },
-          '真实接入时节点列表通过飞书项目 Open API 拉取；同步按此映射转换，产线侧状态回写按映射逆向流转。')),
+          uiText('真实接入时节点列表通过飞书项目 Open API 拉取；同步按此映射转换，产线侧状态回写按映射逆向流转。'))),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       h('button', { class: 'btn primary', id: 'fs-connect-btn', onclick: e => wizardSubmit(e.currentTarget,
         () => {
           const iv = inst.validate();
           if (iv) return iv;
           const av = appId.value.trim(), sv = secret.value.trim();
-          if (!av && !sv) { if (!editing) return '请填写 App ID'; }
-          else if (!av) return '请填写 App ID';
-          else if (!sv) return '请填写 App Secret';
+          if (!av && !sv) { if (!editing) return uiText('请填写 App ID'); }
+          else if (!av) return uiText('请填写 App ID');
+          else if (!sv) return uiText('请填写 App Secret');
           return null;
         },
         async () => {
@@ -2358,17 +2355,17 @@ function openFeishuConnect(integration, provKey, targetKey, instance, isNew) {
             ? { appId: appId.value.trim(), appSecret: secret.value.trim() } : null;
           const result = await submitWizard('feishu', inst.value(), {
             name: inst.value(),
-            category: 'req', displayName: '飞书项目',
+            category: 'req', displayName: uiText('飞书项目'),
             config: { statusMap: Object.fromEntries(mapper.values()) },
           }, secrets);
           if (!result.ok) throw new Error(result.detail);
           option.status = 'connected';
-          option.note = '已连接 · ' + result.detail;
-          logActivity('飞书项目已完成接入：应用 ' + appId.value.trim().slice(0, 10) + '…，状态映射配置生效', 'cyan');
+          option.note = uiText("已连接 · {0}", result.detail);
+          logActivity(uiText("飞书项目已完成接入：应用 {0}…，状态映射配置生效", appId.value.trim().slice(0, 10)), 'cyan');
           m.close();
-          toast('飞书项目连接成功');
+          toast(uiText('飞书项目连接成功'));
           render();
-        }) }, icon('hd-connector', 16), '测试并接入'),
+        }) }, icon('hd-connector', 16), uiText('测试并接入')),
     ],
   });
   setTimeout(() => appId.focus(), 60);
@@ -2388,36 +2385,36 @@ function aliyunCredentialPanel(cred) {
   const credType = cred && cred.credentialType === 'ramRole' ? 'ramRole' : 'ak';
   const roleArn = cred && cred.roleArn ? cred.roleArn : null;
   return panel({
-    title: [icon('hd-key', 16), '共享凭证'], sub: '供 AgentCore、ECS 等阿里云服务使用',
+    title: [icon('hd-key', 16), uiText('共享凭证')], sub: uiText('供 AgentCore、ECS 等阿里云服务使用'),
     actions: [
       h('button', { class: 'btn sm primary', onclick: () => openAliyunCredential(cred) },
-        configured ? '配置' : '配置凭证'),
-      configured ? h('button', { class: 'btn sm ghost', onclick: () => clearAliyunCredentialLocal() }, '清除') : null,
-      h('button', { class: 'btn sm ghost', onclick: () => openInstallAuthorizationModal() }, '查看授权策略'),
+        configured ? uiText('配置') : uiText('配置凭证')),
+      configured ? h('button', { class: 'btn sm ghost', onclick: () => clearAliyunCredentialLocal() }, uiText('清除')) : null,
+      h('button', { class: 'btn sm ghost', onclick: () => openInstallAuthorizationModal() }, uiText('查看授权策略')),
     ],
     body: [
       h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
-        configured ? badge('已配置', 'green') : badge('未配置', 'gray'),
+        configured ? badge(uiText('已配置'), 'green') : badge(uiText('未配置'), 'gray'),
         hint ? h('span', { class: 'mono', style: 'font-size:12.5px;color:var(--ink2)' }, hint) : null,
         configured ? h('span', { class: 'dim', style: 'font-size:12px' },
-          '凭证类型：' + (credType === 'ramRole' ? 'RAM 角色' : '长期 AK/SK')) : null,
+          uiText("凭证类型：{0}", (credType === 'ramRole' ? uiText('RAM 角色') : uiText('长期 AK/SK')))) : null,
         configured && credType === 'ramRole' && roleArn
           ? h('span', { class: 'mono', style: 'font-size:12.5px;color:var(--ink2)' }, 'RoleArn：' + roleArn) : null,
-        time ? h('span', { class: 'dim', style: 'font-size:12px' }, '更新于 ' + String(time).replace('T', ' ').slice(0, 16)) : null),
+        time ? h('span', { class: 'dim', style: 'font-size:12px' }, uiText("更新于 {0}", String(time).replace('T', ' ').slice(0, 16))) : null),
       h('div', { class: 'hint', style: 'font-size:11.5px;color:var(--ink3);margin-top:8px' },
-        '建议使用 RAM 角色获取临时凭证。云效组织的访问令牌在「数据源接入」中管理。'),
+        uiText('建议使用 RAM 角色获取临时凭证。云效组织的访问令牌在「数据源接入」中管理。')),
     ],
   });
 }
 
 function clearAliyunCredentialLocal() {
   confirmDlg({
-    title: '清除阿里云凭证', danger: true, okText: '确认清除',
-    text: '将删除平台级阿里云凭证（长期 AK/SK 或 RAM 角色配置，不影响各数据源已单独保存的凭证），后续依赖该共享凭证的阿里云 API 调用将失效。',
+    title: uiText('清除阿里云凭证'), danger: true, okText: uiText('确认清除'),
+    text: uiText('将删除平台级阿里云凭证（长期 AK/SK 或 RAM 角色配置，不影响各数据源已单独保存的凭证），后续依赖该共享凭证的阿里云 API 调用将失效。'),
     onOk: () => {
       API.clearAliyunCredential()
-        .then(() => { toast('阿里云凭证已清除'); render(); })
-        .catch(e => toast('清除失败：' + e.message, 'red'));
+        .then(() => { toast(uiText('阿里云凭证已清除')); render(); })
+        .catch(e => toast(uiText("清除失败：{0}", e.message), 'red'));
     },
   });
 }
@@ -2430,12 +2427,12 @@ function clearAliyunCredentialLocal() {
 /** 能力状态 → 徽标 */
 function installCapBadge(state) {
   const map = {
-    granted: badge('已授权', 'green'),
-    missing: badge('缺权限', 'red'),
-    error: badge('未知', 'gray'),
-    unconfigured: badge('未配置', 'gray'),
+    granted: badge(uiText('已授权'), 'green'),
+    missing: badge(uiText('缺权限'), 'red'),
+    error: badge(uiText('未知'), 'gray'),
+    unconfigured: badge(uiText('未配置'), 'gray'),
   };
-  return map[state] || badge(state || '未知', 'gray');
+  return map[state] || badge(state || uiText('未知'), 'gray');
 }
 
 /* 安装授权弹窗可选产品（REQ-2026-1565，设计 §3.1）：key→Sid 映射 + 底部说明短名。
@@ -2447,7 +2444,7 @@ const INSTALL_OPTIONAL_PRODUCTS = [
   { key: 'rds',        sid: 'RdsReadOnly',                short: 'RDS' },
   { key: 'acr',        sid: 'AcrReadOnly',                short: 'ACR' },
   { key: 'ack',        sid: 'AckReadOnly',                short: 'ACK' },
-  { key: 'cloudphone', sid: 'CloudPhoneReadOnlyOptional', short: '云手机' },
+  { key: 'cloudphone', sid: 'CloudPhoneReadOnlyOptional', short: uiText('云手机') },
 ];
 
 /* 按勾选集合裁剪自定义策略文档（REQ-2026-1565，设计 §4.1）：纯函数，不改动入参 DTO。
@@ -2477,22 +2474,21 @@ function renderInstallAuthorization(status) {
     policyPre.textContent = JSON.stringify(doc, null, 2);
     // 底部覆盖说明（设计 §4.2）：前缀 + 已勾选短名（按白名单顺序）+ 固定尾部；全部取消时无前导 ' / '
     const shorts = INSTALL_OPTIONAL_PRODUCTS.filter(p => selected.has(p.key)).map(p => p.short);
-    const tail = '云效 / SLS 只读 + STS AssumeRole。';
-    coverageHint.textContent = '策略名 ' + status.customPolicyName + '：覆盖 '
-      + (shorts.length ? shorts.join(' / ') + ' / ' + tail : tail);
+    const tail = uiText('云效 / SLS 只读 + STS AssumeRole。');
+    coverageHint.textContent = uiText("策略名 {0}：覆盖 {1}", status.customPolicyName, (shorts.length ? shorts.join(' / ') + ' / ' + tail : tail));
   };
 
   // —— 权限体检 ——
-  const credBadge = status.credentialConfigured ? badge('已配置', 'green') : badge('未配置', 'gray');
+  const credBadge = status.credentialConfigured ? badge(uiText('已配置'), 'green') : badge(uiText('未配置'), 'gray');
   nodes.push(h('div', { class: 'form-card' },
-    h('h4', null, icon('hd-cloud-check', 15), ' 权限体检',
-      h('span', { class: 'dim', style: 'font-weight:400;font-size:11.5px;margin-left:8px' }, '用当前平台共享凭证实测各能力的授权情况')),
+    h('h4', null, icon('hd-cloud-check', 15), uiText(' 权限体检'),
+      h('span', { class: 'dim', style: 'font-weight:400;font-size:11.5px;margin-left:8px' }, uiText('用当前平台共享凭证实测各能力的授权情况'))),
     h('div', { style: 'display:flex;align-items:center;gap:10px;margin-bottom:10px' },
-      h('span', { class: 'dim', style: 'font-size:12.5px' }, '平台共享凭证'), credBadge),
+      h('span', { class: 'dim', style: 'font-size:12.5px' }, uiText('平台共享凭证')), credBadge),
     status.credentialConfigured
       ? h('div', { style: 'max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:8px' },
           h('table', { class: 'tbl' },
-            h('thead', null, h('tr', null, h('th', null, '能力'), h('th', null, '状态'), h('th', null, '说明'))),
+            h('thead', null, h('tr', null, h('th', null, uiText('能力')), h('th', null, uiText('状态')), h('th', null, uiText('说明')))),
             h('tbody', null, (status.capabilities || []).map(c =>
               h('tr', null,
                 // 可选行（key 命中白名单）：能力名前加勾选框，默认勾选；label 包裹使点击能力名同样切换。
@@ -2501,7 +2497,7 @@ function renderInstallAuthorization(status) {
                   ? h('label', { style: 'display:inline-flex;align-items:center;gap:6px;cursor:pointer' },
                       h('input', {
                         type: 'checkbox', checked: true,
-                        'aria-label': '纳入自定义策略：' + c.label,
+                        'aria-label': uiText("纳入自定义策略：{0}", c.label),
                         onchange: e => {
                           if (e.target.checked) selected.add(c.key); else selected.delete(c.key);
                           syncPolicy();
@@ -2513,32 +2509,32 @@ function renderInstallAuthorization(status) {
                 h('td', { style: 'font-size:11.5px;color:var(--ink3)' },
                   c.state === 'missing' && c.detail ? c.detail : c.hint))))))
       : h('div', { class: 'hint', style: 'font-size:12px' },
-          '尚未配置平台共享阿里云凭证：请先点「配置凭证」完成后再回来看体检结果。下方仍可复制授权策略。'),
+          uiText('尚未配置平台共享阿里云凭证：请先点「配置凭证」完成后再回来看体检结果。下方仍可复制授权策略。')),
     // 勾选语义 legend（仅已配置态，设计 §3.4）：勾选只影响下方策略生成，体检状态列仍按实测展示（D5）
     status.credentialConfigured
       ? h('div', { class: 'hint', style: 'font-size:11.5px;margin-top:8px' },
-          '取消勾选产品可将对应授权从下方自定义策略中移除；带 * 的能力为必选，始终保留。')
+          uiText('取消勾选产品可将对应授权从下方自定义策略中移除；带 * 的能力为必选，始终保留。'))
       : null));
 
   // —— 如何授权 ——
   nodes.push(h('div', { class: 'form-card' },
-    h('h4', null, icon('hd-lock', 15), ' 如何授权',
-      h('span', { class: 'dim', style: 'font-weight:400;font-size:11.5px;margin-left:8px' }, '挂载到你的运行时主体（RAM 用户 / RAM 角色）')),
+    h('h4', null, icon('hd-lock', 15), uiText(' 如何授权'),
+      h('span', { class: 'dim', style: 'font-weight:400;font-size:11.5px;margin-left:8px' }, uiText('挂载到你的运行时主体（RAM 用户 / RAM 角色）'))),
     h('div', { class: 'hint', style: 'font-size:12px;margin-bottom:10px' },
-      '在 RAM 控制台（访问控制 → 身份管理 → 用户/角色 → 添加权限）按下方两条逐一挂载，即可一次满足本产品全部阿里云调用；AgentCore 为官方系统策略，控制台按名字搜索即可。'),
+      uiText('在 RAM 控制台（访问控制 → 身份管理 → 用户/角色 → 添加权限）按下方两条逐一挂载，即可一次满足本产品全部阿里云调用；AgentCore 为官方系统策略，控制台按名字搜索即可。')),
 
     h('label', { class: 'f' },
-      h('span', { class: 'fl' }, '① 系统策略（AgentCore）'),
+      h('span', { class: 'fl' }, uiText('① 系统策略（AgentCore）')),
       copyChip(status.agentcoreSystemPolicyFull),
-      h('span', { class: 'hint' }, '官方系统策略，内容为 agentcore:*：一次授予 AgentCore 全部 API，未来新增自动覆盖，无需维护。')),
+      h('span', { class: 'hint' }, uiText('官方系统策略，内容为 agentcore:*：一次授予 AgentCore 全部 API，未来新增自动覆盖，无需维护。'))),
 
     h('label', { class: 'f' },
-      h('span', { class: 'fl' }, '② 自定义策略（其余服务 · JSON）'),
+      h('span', { class: 'fl' }, uiText('② 自定义策略（其余服务 · JSON）')),
       h('div', { style: 'display:flex;gap:6px;align-items:flex-start' },
         policyPre,
         // 复制点击时读当前展示文本，保证「复制 == 当前勾选态展示」逐字一致（设计 §4.3）；toast 文案逐字不动
-        h('button', { class: 'btn sm ghost', style: 'flex-shrink:0', onclick: () => copyText(policyPre.textContent).then(ok => toast(ok ? '已复制自定义策略 JSON' : '复制失败，请手动复制', ok ? 'green' : 'red')) },
-          icon('hd-copy', 13), '复制')),
+        h('button', { class: 'btn sm ghost', style: 'flex-shrink:0', onclick: () => copyText(policyPre.textContent).then(ok => toast(ok ? uiText('已复制自定义策略 JSON') : uiText('复制失败，请手动复制'), ok ? 'green' : 'red')) },
+          icon('hd-copy', 13), uiText('复制'))),
       coverageHint)));
 
   syncPolicy(); // 初始化渲染后同步一次（默认全选态；未配置态等价全量，设计 §5）
@@ -2548,18 +2544,18 @@ function renderInstallAuthorization(status) {
 /** 「查看授权策略」按钮入口：打开弹窗（加载态），拉取体检与策略后渲染 */
 function openInstallAuthorizationModal() {
   const body = h('div', { style: 'display:flex;align-items:center;gap:10px;color:var(--ink2);padding:6px 0' },
-    spinner(), h('span', null, '正在体检权限、准备授权策略…'));
+    spinner(), h('span', null, uiText('正在体检权限、准备授权策略…')));
   const m = modal({
-    title: '查看授权策略', width: 680,
+    title: uiText('查看授权策略'), width: 680,
     body,
-    footer: [h('button', { class: 'btn', onclick: () => m.close() }, '关闭')],
+    footer: [h('button', { class: 'btn', onclick: () => m.close() }, uiText('关闭'))],
   });
   const box = m.overlay.querySelector('.modal-b');
   API.getInstallAuthorization()
     .then(r => { box.replaceChildren(...renderInstallAuthorization(r.status)); })
     .catch(e => {
       box.replaceChildren(h('div', { class: 'hint', style: 'font-size:12.5px' },
-        '加载失败：' + e.message + '。请确认后端已启动后重试。'));
+        uiText("加载失败：{0}。请确认后端已启动后重试。", e.message)));
     });
 }
 
@@ -2567,32 +2563,32 @@ function openAliyunCredential(cred) {
   const editing = !!(cred && cred.configured);
   // 编辑态按 DTO credentialType 预选（旧 BFF 无该字段 → 按 ak 兼容）
   const storedType = cred && cred.credentialType === 'ramRole' ? 'ramRole' : 'ak';
-  const ak = input({ placeholder: editing ? '留空保留已存凭证（更换需与 Secret 成对填写）' : 'LTAI5t…（建议使用 RAM 子账号）' });
-  const sk = input({ placeholder: editing ? '留空保留已存 Secret' : '输入 AccessKey Secret', type: 'password' });
+  const ak = input({ placeholder: editing ? uiText('留空保留已存凭证（更换需与 Secret 成对填写）') : uiText('LTAI5t…（建议使用 RAM 子账号）') });
+  const sk = input({ placeholder: editing ? uiText('留空保留已存 Secret') : uiText('输入 AccessKey Secret'), type: 'password' });
   // RoleArn 为标识非密钥，DTO 明文回显 → 编辑态预填；会话名/有效期不回显，留空=保留已存/缺省
-  const roleArn = input({ placeholder: 'acs:ram::1234567890123456:role/角色名',
+  const roleArn = input({ placeholder: uiText('acs:ram::1234567890123456:role/角色名'),
     value: editing && storedType === 'ramRole' && cred.roleArn ? cred.roleArn : '' });
-  const sessionName = input({ placeholder: '缺省 lightout-dashboard' });
-  const duration = input({ placeholder: '缺省 3600（900–43200）', type: 'number' });
+  const sessionName = input({ placeholder: uiText('缺省 lightout-dashboard') });
+  const duration = input({ placeholder: uiText('缺省 3600（900–43200）'), type: 'number' });
   duration.min = '900'; duration.max = '43200'; duration.step = '1';
 
   const typeSel = select({
-    options: [{ value: 'ak', label: '长期 AK/SK' }, { value: 'ramRole', label: 'RAM 角色' }],
+    options: [{ value: 'ak', label: uiText('长期 AK/SK') }, { value: 'ramRole', label: uiText('RAM 角色') }],
     value: editing ? storedType : 'ak',
     onChange: () => applyType(),
   });
 
   const akField = field({ label: 'AccessKey ID', required: true, control: ak,
-    hint: '阿里云控制台 → AccessKey 管理；AK ID 以 LTAI 开头（标识，非密钥）' });
+    hint: uiText('阿里云控制台 → AccessKey 管理；AK ID 以 LTAI 开头（标识，非密钥）') });
   const skField = field({ label: 'AccessKey Secret', required: true, control: sk,
-    hint: '密钥加密保存，之后不会显示。' });
+    hint: uiText('密钥加密保存，之后不会显示。') });
   const ramBlock = h('div', null,
     field({ label: 'RoleArn', required: true, control: roleArn,
-      hint: 'RAM 控制台 → 角色详情页可复制 ARN；格式 acs:ram::<账号ID>:role/<角色名>' }),
-    field({ label: '会话名（可选）', control: sessionName,
-      hint: '操作审计中区分实际操作者；2–64 个字符，仅限字母/数字与 . @ - _' }),
-    field({ label: '有效期秒（可选）', control: duration,
-      hint: '临时凭证有效期 900–43200 秒，且不能超过角色的最大会话时间 MaxSessionDuration' }));
+      hint: uiText('RAM 控制台 → 角色详情页可复制 ARN；格式 acs:ram::<账号ID>:role/<角色名>') }),
+    field({ label: uiText('会话名（可选）'), control: sessionName,
+      hint: uiText('操作审计中区分实际操作者；2–64 个字符，仅限字母/数字与 . @ - _') }),
+    field({ label: uiText('有效期秒（可选）'), control: duration,
+      hint: uiText('临时凭证有效期 900–43200 秒，且不能超过角色的最大会话时间 MaxSessionDuration') }));
 
   /* 更新 field() 的 label/hint 文案（结构：span.fl 首个文本节点 + span.hint） */
   const setFieldText = (el, label, hint) => {
@@ -2605,47 +2601,47 @@ function openAliyunCredential(cred) {
   function applyType() {
     const ram = typeSel.value === 'ramRole';
     ramBlock.style.display = ram ? '' : 'none';
-    setFieldText(akField, ram ? '基础 AccessKey ID' : 'AccessKey ID',
-      ram ? '需具备 sts:AssumeRole 权限的 RAM 用户长期 AK；AK ID 以 LTAI 开头（标识，非密钥）'
-        : '阿里云控制台 → AccessKey 管理；AK ID 以 LTAI 开头（标识，非密钥）');
-    setFieldText(skField, ram ? '基础 AccessKey Secret' : 'AccessKey Secret', null);
-    if (!editing) ak.placeholder = ram ? 'LTAI5t…（需 sts:AssumeRole 权限）' : 'LTAI5t…（建议使用 RAM 子账号）';
+    setFieldText(akField, ram ? uiText('基础 AccessKey ID') : 'AccessKey ID',
+      ram ? uiText('需具备 sts:AssumeRole 权限的 RAM 用户长期 AK；AK ID 以 LTAI 开头（标识，非密钥）')
+        : uiText('阿里云控制台 → AccessKey 管理；AK ID 以 LTAI 开头（标识，非密钥）'));
+    setFieldText(skField, ram ? uiText('基础 AccessKey Secret') : 'AccessKey Secret', null);
+    if (!editing) ak.placeholder = ram ? uiText('LTAI5t…（需 sts:AssumeRole 权限）') : uiText('LTAI5t…（建议使用 RAM 子账号）');
   }
 
   const m = modal({
-    title: (editing ? '更新 ' : '配置 ') + '阿里云凭证', width: 560,
+    title: uiText("{0}阿里云凭证", (editing ? uiText('更新 ') : uiText('配置 '))), width: 560,
     body: [
       h('div', { class: 'form-card' },
-        h('h4', null, icon('tasks', 15), '访问凭证',
-          h('span', { class: 'dim', style: 'font-weight:400;font-size:11.5px' }, '一套凭证全站复用')),
-        field({ label: '凭证类型', control: typeSel,
-          hint: 'RAM 角色：以基础 AK/SK 扮演角色，AssumeRole 换取自动过期的 STS 临时凭证（推荐，最小权限）' }),
+        h('h4', null, icon('tasks', 15), uiText('访问凭证'),
+          h('span', { class: 'dim', style: 'font-weight:400;font-size:11.5px' }, uiText('一套凭证全站复用'))),
+        field({ label: uiText('凭证类型'), control: typeSel,
+          hint: uiText('RAM 角色：以基础 AK/SK 扮演角色，AssumeRole 换取自动过期的 STS 临时凭证（推荐，最小权限）') }),
         akField, skField, ramBlock),
       h('div', { class: 'hint', style: 'font-size:11.5px;color:var(--ink3)' },
-        '保存前会验证 ECS 地域查询权限。使用 RAM 角色时，还会检查能否获取临时凭证。'),
+        uiText('保存前会验证 ECS 地域查询权限。使用 RAM 角色时，还会检查能否获取临时凭证。')),
     ],
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: e => wizardSubmit(e.currentTarget,
         () => {
           const akv = ak.value.trim(), skv = sk.value.trim();
-          if (!akv && !skv) { if (!editing) return '请填写 AccessKey ID'; }
-          else if (!akv || !skv) return '更换凭证需同时填写 AccessKey ID 与 AccessKey Secret（成对）';
+          if (!akv && !skv) { if (!editing) return uiText('请填写 AccessKey ID'); }
+          else if (!akv || !skv) return uiText('更换凭证需同时填写 AccessKey ID 与 AccessKey Secret（成对）');
           if (typeSel.value === 'ramRole') {
             const arv = roleArn.value.trim();
             // 留空保留已存：编辑态已存 RoleArn 可由后端合并继承（设计 §4.3），否则必填拦截
             if (!arv && !(editing && storedType === 'ramRole' && cred.roleArn))
-              return 'RAM 角色模式需填写 RoleArn（格式 acs:ram::<账号ID>:role/<角色名>，可在 RAM 控制台角色详情页查看）';
+              return uiText('RAM 角色模式需填写 RoleArn（格式 acs:ram::<账号ID>:role/<角色名>，可在 RAM 控制台角色详情页查看）');
             if (arv && !ALIYUN_ROLE_ARN_PATTERN.test(arv))
-              return 'RoleArn 格式不符：应为 acs:ram::<账号ID>:role/<角色名>（如 acs:ram::1234567890123456:role/hd-dashboard，可在 RAM 控制台角色详情页查看）';
+              return uiText('RoleArn 格式不符：应为 acs:ram::<账号ID>:role/<角色名>（如 acs:ram::1234567890123456:role/hd-dashboard，可在 RAM 控制台角色详情页查看）');
             const snv = sessionName.value.trim();
             if (snv && !ALIYUN_SESSION_NAME_PATTERN.test(snv))
-              return '会话名需为 2–64 个字符，仅限字母/数字与 . @ - _';
+              return uiText('会话名需为 2–64 个字符，仅限字母/数字与 . @ - _');
             const dv = duration.value.trim();
             if (dv !== '') {
               const dn = Number(dv);
               if (!Number.isInteger(dn) || dn < 900 || dn > 43200)
-                return '有效期需为 900–43200 秒之间的整数（且不能超过角色的最大会话时间 MaxSessionDuration，可在 RAM 控制台角色详情页调整）';
+                return uiText('有效期需为 900–43200 秒之间的整数（且不能超过角色的最大会话时间 MaxSessionDuration，可在 RAM 控制台角色详情页调整）');
             }
           }
           return null;
@@ -2668,14 +2664,14 @@ function openAliyunCredential(cred) {
             const probe = await API.testAliyunCredential(payload);
             if (!probe.ok) throw new Error(probe.detail);
             await API.saveAliyunCredential(payload);
-            toast('阿里云凭证已保存');
+            toast(uiText('阿里云凭证已保存'));
           } else {
-            toast('未改动（保留已存凭证）');
+            toast(uiText('未改动（保留已存凭证）'));
           }
-          logActivity('阿里云平台级凭证（' + (type === 'ramRole' ? 'RAM 角色' : '长期 AK/SK') + '）已' + (editing ? '更新' : '配置'), 'cyan');
+          logActivity(uiText("阿里云平台级凭证（{0}）已{1}", (type === 'ramRole' ? uiText('RAM 角色') : uiText('长期 AK/SK')), (editing ? uiText('更新') : uiText('配置'))), 'cyan');
           m.close();
           render();
-        }) }, icon('hd-save', 16), '测试并保存'),
+        }) }, icon('hd-save', 16), uiText('测试并保存')),
     ],
   });
   applyType();
@@ -2685,14 +2681,14 @@ function openAliyunCredential(cred) {
 /* ---------- 云效实例（一个组织 = 一个实例：Region 版域名+用户名+PAT / 中心版用户名+PAT+组织标识）：Projex / Codeup / Flow 统一复用 ---------- */
 function clearYunxiaoCredentialLocal(inst) {
   const name = inst ? inst.name : 'default';
-  const label = name === 'default' ? '默认组织' : name;
+  const label = name === 'default' ? uiText('默认组织') : name;
   confirmDlg({
-    title: '清除云效实例', danger: true, okText: '确认清除',
-    text: '将删除云效实例「' + label + '」的凭证（' + (inst && inst.mode === 'central' ? '用户名 + PAT + 组织标识' : '实例域名 + 用户名 + PAT') + '），该组织的云效需求 / 代码库 / 流水线同步将立即失效。',
+    title: uiText('清除云效实例'), danger: true, okText: uiText('确认清除'),
+    text: uiText("将删除云效实例「{0}」的凭证（{1}），该组织的云效需求 / 代码库 / 流水线同步将立即失效。", label, (inst && inst.mode === 'central' ? uiText('用户名 + PAT + 组织标识') : uiText('实例域名 + 用户名 + PAT'))),
     onOk: () => {
       API.clearYunxiaoCredential(name === 'default' ? undefined : name)
-        .then(() => { toast('云效实例已清除'); render(); })
-        .catch(e => toast('清除失败：' + e.message, 'red'));
+        .then(() => { toast(uiText('云效实例已清除')); render(); })
+        .catch(e => toast(uiText("清除失败：{0}", e.message), 'red'));
     },
   });
 }
@@ -2703,25 +2699,24 @@ function confirmCredentialChange(pv) {
     const im = pv.impacts;
     // 中心版参与对比时新旧两侧追加组织段（orgId 非密可展示）；纯 Region 对比文案逐字不变
     const centralSide = (pv.old && pv.old.mode === 'central') || pv.new.mode === 'central';
-    const sideText = s => s.username + ' @ ' + s.host + (centralSide && s.orgId ? '（组织 ' + s.orgId + '）' : '');
+    const sideText = s => s.username + ' @ ' + s.host + (centralSide && s.orgId ? uiText("（组织 {0}）", s.orgId) : '');
     const m = modal({
-      title: '检测到凭证账号/组织变更', width: 540,
+      title: uiText('检测到凭证账号/组织变更'), width: 540,
       body: [
         h('div', { class: 'hint', style: 'color:var(--amber);margin-bottom:8px' },
-          '新凭证与已存凭证不属于同一账号/组织：' + (pv.old ? sideText(pv.old) : '（无旧凭证）')
-          + ' → ' + sideText(pv.new) + '。'),
+          uiText("新凭证与已存凭证不属于同一账号/组织：{0} → {1}。", (pv.old ? sideText(pv.old) : uiText('（无旧凭证）')), sideText(pv.new))),
         h('div', { style: 'font-size:12.5px;line-height:1.9' },
-          h('div', { style: 'color:var(--ink)' }, '保存后以下关联仍指向旧账号，将失效：'),
-          h('div', null, '· ' + im.projectsWithSelected + ' 个项目仍挑选旧组织的代码库/流水线'),
-          h('div', null, '· ' + im.snapshots + ' 个云效同步快照（codeup/flow/需求）'),
-          h('div', null, '· ' + im.teams + ' 个已导入 Agent 团队（工作空间属旧账号，需重新导入）')),
+          h('div', { style: 'color:var(--ink)' }, uiText('保存后以下关联仍指向旧账号，将失效：')),
+          h('div', null, uiText("· {0} 个项目仍挑选旧组织的代码库/流水线", im.projectsWithSelected)),
+          h('div', null, uiText("· {0} 个云效同步快照（codeup/flow/需求）", im.snapshots)),
+          h('div', null, uiText("· {0} 个已导入 Agent 团队（工作空间属旧账号，需重新导入）", im.teams))),
         h('div', { class: 'hint', style: 'margin-top:8px' },
-          '「清理」重置快照并清空旧挑选清单（之后需重新导入/重绑）；「仅保存」保留旧引用（视图可能为空直至手动处理）。'),
+          uiText('「清理」重置快照并清空旧挑选清单（之后需重新导入/重绑）；「仅保存」保留旧引用（视图可能为空直至手动处理）。')),
       ],
       footer: [
-        h('button', { class: 'btn', onclick: () => { m.close(); resolve('cancel'); } }, '取消'),
-        h('button', { class: 'btn', onclick: () => { m.close(); resolve('keep'); } }, '仅保存'),
-        h('button', { class: 'btn primary', onclick: () => { m.close(); resolve('clean'); } }, '清理失效引用并保存'),
+        h('button', { class: 'btn', onclick: () => { m.close(); resolve('cancel'); } }, uiText('取消')),
+        h('button', { class: 'btn', onclick: () => { m.close(); resolve('keep'); } }, uiText('仅保存')),
+        h('button', { class: 'btn primary', onclick: () => { m.close(); resolve('clean'); } }, uiText('清理失效引用并保存')),
       ],
     });
   });
@@ -2731,7 +2726,7 @@ function openYunxiaoCredential(inst, isNew) {
   inst = inst || null;
   const editing = !!(inst && inst.configured);
   const name = inst ? inst.name : 'default';
-  const nameLabel = name === 'default' ? '默认组织' : name;
+  const nameLabel = name === 'default' ? uiText('默认组织') : name;
   const reserved = ['default', 'yunxiao', 'codeup', 'flow'];
   // 存量实例 DTO 无 mode → 视同 'region'（与后端缺省解读一致，不迁移）
   const storedMode = inst && inst.mode === 'central' ? 'central' : 'region';
@@ -2746,7 +2741,7 @@ function openYunxiaoCredential(inst, isNew) {
     const provider = prefix && String(currentProject()?.id) === currentQuery().get('project') ? projectInstance(kind) : '';
     const suggested = provider?.startsWith(prefix) ? provider.slice(prefix.length) : '';
     nameIn = input({ value: suggested && !names.has(suggested) ? suggested : '',
-      placeholder: allowDefault ? '留空使用默认组织' : '例如 team-shanghai' });
+      placeholder: allowDefault ? uiText('留空使用默认组织') : uiText('例如 team-shanghai') });
   }
   const credBox = h('div', { class: 'source-credentials' });
   // 切换版本销毁旧的认证输入，避免把同一令牌交给另一个地址。
@@ -2755,50 +2750,50 @@ function openYunxiaoCredential(inst, isNew) {
     const keep = editing && mode === storedMode;
     const initialValue = initial && keep ? inst : null;
     apiBase = orgIdIn = null;
-    user = input({ placeholder: keep ? '留空保留原用户名' : '令牌所属账号的登录名' });
-    pat = input({ type: 'password', placeholder: keep ? '留空保留原令牌' : '输入个人访问令牌' });
+    user = input({ placeholder: keep ? uiText('留空保留原用户名') : uiText('令牌所属账号的登录名') });
+    pat = input({ type: 'password', placeholder: keep ? uiText('留空保留原令牌') : uiText('输入个人访问令牌') });
     pat.setAttribute('autocomplete', 'new-password');
     if (central) {
-      orgIdIn = input({ value: initialValue?.orgId || '', placeholder: '在组织管理的基本信息中查看' });
+      orgIdIn = input({ value: initialValue?.orgId || '', placeholder: uiText('在组织管理的基本信息中查看') });
     } else {
       apiBase = input({ value: initialValue?.apiBaseUrl || '', placeholder: 'https://example-cn-beijing.devops.aliyuncs.com' });
     }
     const requirements = h('details', { class: 'source-permissions' },
-      h('summary', null, '令牌需要哪些权限？'),
-      h('p', null, '在云效个人设置中创建令牌，授予用户读取权限，并按需开放项目和工作项、代码库和分支、提交、流水线和运行记录的读取权限。'),
-      h('p', null, '创建仓库、触发构建或转发需求还需要对应的写入权限。'));
+      h('summary', null, uiText('令牌需要哪些权限？')),
+      h('p', null, uiText('在云效个人设置中创建令牌，授予用户读取权限，并按需开放项目和工作项、代码库和分支、提交、流水线和运行记录的读取权限。')),
+      h('p', null, uiText('创建仓库、触发构建或转发需求还需要对应的写入权限。')));
     credBox.replaceChildren(
-      central ? field({ label: '组织 ID', required: true, control: orgIdIn })
-        : field({ label: '实例地址', required: true, control: apiBase, hint: '使用实例网络配置中的公网访问域名。' }),
-      field({ label: '用户名', required: !keep, control: user }),
-      field({ label: '个人访问令牌（PAT）', required: !keep, control: pat,
-        hint: keep ? '更换凭证时请同时填写用户名和令牌。' : null }),
+      central ? field({ label: uiText('组织 ID'), required: true, control: orgIdIn })
+        : field({ label: uiText('实例地址'), required: true, control: apiBase, hint: uiText('使用实例网络配置中的公网访问域名。') }),
+      field({ label: uiText('用户名'), required: !keep, control: user }),
+      field({ label: uiText('个人访问令牌（PAT）'), required: !keep, control: pat,
+        hint: keep ? uiText('更换凭证时请同时填写用户名和令牌。') : null }),
       requirements);
   }
   const modeSel = select({
-    options: [{ value: 'region', label: 'Region 版（标准版或专属版）' }, { value: 'central', label: '中心版' }],
+    options: [{ value: 'region', label: uiText('Region 版（标准版或专属版）') }, { value: 'central', label: uiText('中心版') }],
     value: storedMode, onChange: mode => renderCred(mode, false),
   });
   renderCred(storedMode, true);
   const bodyParts = [
-    isNew ? field({ label: '实例名', required: !allowDefault, control: nameIn,
-      hint: '使用小写字母、数字或连字符，以字母开头，最多 32 位。' }) : null,
-    field({ label: '云效版本', required: true, control: modeSel }),
+    isNew ? field({ label: uiText('实例名'), required: !allowDefault, control: nameIn,
+      hint: uiText('使用小写字母、数字或连字符，以字母开头，最多 32 位。') }) : null,
+    field({ label: uiText('云效版本'), required: true, control: modeSel }),
     credBox,
   ];
   const m = modal({
-    title: isNew ? '接入云效实例' : (editing ? '编辑' : '配置') + '云效实例 · ' + nameLabel, width: 500,
+    title: isNew ? uiText('接入云效实例') : uiText("{0}云效实例 · {1}", (editing ? uiText('编辑') : uiText('配置')), nameLabel), width: 500,
     body: bodyParts,
     footer: [
-      h('button', { class: 'btn', onclick: () => m.close() }, '取消'),
+      h('button', { class: 'btn', onclick: () => m.close() }, uiText('取消')),
       h('button', { class: 'btn primary', onclick: e => wizardSubmit(e.currentTarget,
         () => {
           if (isNew) {
             const nv = nameIn.value.trim();
-            if (!nv && !allowDefault) return '请填写实例名';
-            if (names.has(nv)) return '该实例名已存在，请改用其他名称或编辑已有实例';
-            if (nv && !/^[a-z][a-z0-9-]{0,31}$/.test(nv)) return '实例名需小写字母开头，仅含小写字母/数字/连字符';
-            if (reserved.includes(nv)) return '「' + nv + '」是保留实例名，请换用其它名称';
+            if (!nv && !allowDefault) return uiText('请填写实例名');
+            if (names.has(nv)) return uiText('该实例名已存在，请改用其他名称或编辑已有实例');
+            if (nv && !/^[a-z][a-z0-9-]{0,31}$/.test(nv)) return uiText('实例名需小写字母开头，仅含小写字母/数字/连字符');
+            if (reserved.includes(nv)) return uiText("「{0}」是保留实例名，请换用其它名称", nv);
           }
           const mode = modeSel.value;
           const switched = editing && mode !== storedMode;   // 编辑中切换版本 = 更换凭证意图
@@ -2806,20 +2801,20 @@ function openYunxiaoCredential(inst, isNew) {
           const ov = orgIdIn ? orgIdIn.value.trim() : '';
           if (mode === 'central') {
             if (!uv && !pv) {                       // orgId 回显值不计入「已填写」判定
-              if (!editing) return '请填写用户名、PAT 与组织标识';
-              if (switched) return '切换版本类型需填写新凭证（用户名、PAT 与组织标识）';
+              if (!editing) return uiText('请填写用户名、PAT 与组织标识');
+              if (switched) return uiText('切换版本类型需填写新凭证（用户名、PAT 与组织标识）');
               // 编辑态仅改组织标识（用户名/PAT 留空）= 更换组织意图，拦截提示成组填写（设计 v1.1，TL 评审补充项）
-              if (ov && ov !== String(inst.orgId || '').trim()) return '更换组织标识需成组填写用户名、PAT 与组织标识（三项）';
+              if (ov && ov !== String(inst.orgId || '').trim()) return uiText('更换组织标识需成组填写用户名、PAT 与组织标识（三项）');
               return null;                          // 编辑同版本全留空 = no-op（保留已存凭证）
             }
-            if (!uv || !pv || !ov) return '更换凭证需成组填写用户名、PAT 与组织标识（三项）';
+            if (!uv || !pv || !ov) return uiText('更换凭证需成组填写用户名、PAT 与组织标识（三项）');
           } else {
             if (!uv && !pv && (!bv || bv === inst?.apiBaseUrl)) {
-              if (!editing) return '请填写实例访问域名、用户名与 PAT';
-              if (switched) return '切换版本类型需填写新凭证（实例访问域名、用户名与 PAT）';
+              if (!editing) return uiText('请填写实例访问域名、用户名与 PAT');
+              if (switched) return uiText('切换版本类型需填写新凭证（实例访问域名、用户名与 PAT）');
               return null;                          // 编辑同版本全留空 = no-op（现状语义）
             }
-            if (!bv || !uv || !pv) return '更换凭证需成组填写实例访问域名、用户名与 PAT（三项）';
+            if (!bv || !uv || !pv) return uiText('更换凭证需成组填写实例访问域名、用户名与 PAT（三项）');
           }
           return null;
         },
@@ -2846,17 +2841,15 @@ function openYunxiaoCredential(inst, isNew) {
             }
             const saved = await API.saveYunxiaoCredential({ name: finalName, ...cred, cleanup });
             toast(cleanup && saved.cleaned
-              ? '云效实例已保存，清理 ' + saved.cleaned.snapshotsCleared + ' 个快照 / ' + saved.cleaned.sourcesCleared + ' 个项目挑选清单'
-              : '云效实例已保存');
+              ? uiText("云效实例已保存，清理 {0} 个快照 / {1} 个项目挑选清单", saved.cleaned.snapshotsCleared, saved.cleaned.sourcesCleared)
+              : uiText('云效实例已保存'));
           } else {
-            toast('未改动（保留已存凭证）');
+            toast(uiText('未改动（保留已存凭证）'));
           }
-          logActivity('云效实例「' + (finalName === 'default' ? '默认组织' : finalName) + '」'
-            + (mode === 'central' ? '（用户名 + PAT + 组织标识）' : '（实例域名 + 用户名 + PAT）')
-            + '已' + (editing ? '更新' : '配置'), 'cyan');
+          logActivity(uiText("云效实例「{0}」{1}已{2}", (finalName === 'default' ? uiText('默认组织') : finalName), (mode === 'central' ? uiText('（用户名 + PAT + 组织标识）') : uiText('（实例域名 + 用户名 + PAT）')), (editing ? uiText('更新') : uiText('配置'))), 'cyan');
           m.close();
           render();
-        }) }, icon('hd-save', 16), '测试并保存'),
+        }) }, icon('hd-save', 16), uiText('测试并保存')),
     ],
   });
   setTimeout(() => { const first = nameIn || apiBase || orgIdIn || user; first?.focus(); }, 60);

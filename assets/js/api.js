@@ -42,7 +42,7 @@ const API = (function () {
       }
     }
     const abortErr = () => {
-      const err = new Error('请求已取消');
+      const err = new Error(uiText('请求已取消'));
       err.name = 'AbortError';
       err.aborted = true;
       return err;
@@ -61,22 +61,22 @@ const API = (function () {
     } catch (e) {
       if (o.signal && o.signal.aborted) throw abortErr();
       if (timedOut) {
-        const err = new Error('请求超时（' + o.timeoutMs + 'ms）');
+        const err = new Error(uiText("请求超时（{0}ms）", o.timeoutMs));
         err.timeout = true;
         throw err;
       }
-      throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+      throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
     }
     const data = await res.json().catch(() => ({}));
     // 响应体读取期间被取消/超时：同样按取消/超时语义抛出，不返回空壳成功
     if (o.signal && o.signal.aborted) throw abortErr();
     if (timedOut) {
-      const err = new Error('请求超时（' + o.timeoutMs + 'ms）');
+      const err = new Error(uiText("请求超时（{0}ms）", o.timeoutMs));
       err.timeout = true;
       throw err;
     }
     if (!res.ok) {
-      const err = new Error(data.detail || ('请求失败（' + res.status + '）'));
+      const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("请求失败（{0}）", res.status)));
       err.status = res.status;
       // 透传完整响应体（REQ-2026-1016）：DRAFTER_MISSING 等结构化错误经 err.body.error.code 识别；
       // 既有 err.status / err.message 语义不变，向后兼容
@@ -126,12 +126,12 @@ const API = (function () {
         },
       });
     } catch (e) {
-      throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+      throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
     }
     if (res.status === 304) return { notModified: true, data: null, etag: etag || null };
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const err = new Error(data.detail || ('请求失败（' + res.status + '）'));
+      const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("请求失败（{0}）", res.status)));
       err.status = res.status;
       err.body = data;
       if (res.status === 401 && typeof onUnauthorized === 'function'
@@ -159,11 +159,11 @@ const API = (function () {
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch (e) {
-      throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+      throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
     }
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      const err = new Error(data.detail || ('请求失败（' + res.status + '）'));
+      const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("请求失败（{0}）", res.status)));
       err.status = res.status;
       err.body = data;
       throw err;
@@ -310,9 +310,9 @@ const API = (function () {
      缺陷 state open/fixing/rework/verified → FE awaiting_fix/awaiting_reverify/rework/verified；
      reports 含首报（seq=1）→ FE reports 仅后续记录（首报单独 firstReport 槽位）。 */
   const RFE_CALIBER_SOURCES = [
-    { key: 'E02', requirement: 'REQ-2026-1771', note: '同一事实去重只计一次、未知单列对账、缺失不记 0' },
-    { key: 'E04', requirement: 'REQ-2026-1773', note: '首次通过=首次完成率（首轮首次执行 outcome=success 的完成需求占比；分母去重，无分母显「—」）' },
-    { key: 'E06', requirement: 'REQ-2026-1775', note: '需求类型=requirement.source 列（基线无独立类型列）' },
+    { key: 'E02', requirement: 'REQ-2026-1771', note: uiText('同一事实去重只计一次、未知单列对账、缺失不记 0') },
+    { key: 'E04', requirement: 'REQ-2026-1773', note: uiText('首次通过=首次完成率（首轮首次执行 outcome=success 的完成需求占比；分母去重，无分母显「—」）') },
+    { key: 'E06', requirement: 'REQ-2026-1775', note: uiText('需求类型=requirement.source 列（基线无独立类型列）') },
   ];
   const RFE_STATE_TO_FE = { verified: 'verified', rework: 'rework', fixing: 'awaiting_reverify', open: 'awaiting_fix' };
   const RFE_STATUS_TO_STATE = { verified: 'verified', awaiting_fix: 'open', awaiting_reverify: 'fixing', rework: 'rework' };
@@ -355,7 +355,7 @@ const API = (function () {
       byType,
       unknown: {
         recordCount: (Number(uk.opinionCount) || 0) + (Number(uk.defectCount) || 0),
-        note: '无法关联记录单列对账，不计入任何通过率分母',
+        note: uiText('无法关联记录单列对账，不计入任何通过率分母'),
       },
       totals: {
         reviewInvestment: tt.opinionCount != null ? tt.opinionCount : null,
@@ -463,7 +463,7 @@ const API = (function () {
     version: async () => {
       const res = await fetch(BASE + '/version');
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.ok !== true) throw new Error(data.detail || ('请求失败（' + res.status + '）'));
+      if (!res.ok || data.ok !== true) throw new Error(HDLocale.errorDetail(data.detail) || (uiText("请求失败（{0}）", res.status)));
       return data;
     },
     listIntegrations: () => req('GET', '/integrations'),
@@ -929,11 +929,11 @@ const API = (function () {
       try {
         res = await fetch(path.startsWith('/api/') ? BASE + path : path, { headers: { ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) } });
       } catch (e) {
-        throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+        throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        const err = new Error(data.detail || ('截图读取失败（' + res.status + '）'));
+        const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("截图读取失败（{0}）", res.status)));
         err.status = res.status;
         throw err;
       }
@@ -954,11 +954,11 @@ const API = (function () {
       try {
         res = await fetch(path.startsWith('/api/') ? BASE + path : path, { headers: { ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) } });
       } catch (e) {
-        throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+        throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        const err = new Error(data.detail || ('图片读取失败（' + res.status + '）'));
+        const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("图片读取失败（{0}）", res.status)));
         err.status = res.status;
         throw err;
       }
@@ -1010,11 +1010,11 @@ const API = (function () {
       try {
         res = await fetch(path, { headers: { ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) } });
       } catch (e) {
-        throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+        throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        const err = new Error(data.detail || ('文件读取失败（' + res.status + '）'));
+        const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("文件读取失败（{0}）", res.status)));
         err.status = res.status;
         err.body = data;
         throw err;
@@ -1037,11 +1037,11 @@ const API = (function () {
       try {
         res = await fetch(path, { headers: { ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) } });
       } catch (e) {
-        throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+        throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        const err = new Error(data.detail || ('文件读取失败（' + res.status + '）'));
+        const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("文件读取失败（{0}）", res.status)));
         err.status = res.status;
         err.body = data;
         throw err;
@@ -1062,11 +1062,11 @@ const API = (function () {
           body: JSON.stringify(body || {}),
         });
       } catch (e) {
-        throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+        throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        const err = new Error(data.detail || ('打包失败（' + res.status + '）'));
+        const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("打包失败（{0}）", res.status)));
         err.status = res.status;
         err.body = data;
         throw err;
@@ -1094,11 +1094,11 @@ const API = (function () {
       try {
         res = await fetch(path, { headers: { ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) } });
       } catch (e) {
-        throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+        throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        const err = new Error(data.detail || ('文件读取失败（' + res.status + '）'));
+        const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("文件读取失败（{0}）", res.status)));
         err.status = res.status;
         err.body = data;
         throw err;
@@ -1119,11 +1119,11 @@ const API = (function () {
           body: JSON.stringify(body || {}),
         });
       } catch (e) {
-        throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+        throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        const err = new Error(data.detail || ('打包失败（' + res.status + '）'));
+        const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("打包失败（{0}）", res.status)));
         err.status = res.status;
         err.body = data;
         throw err;
@@ -1157,11 +1157,11 @@ const API = (function () {
       try {
         res = await fetch(path, { headers: { ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) } });
       } catch (e) {
-        throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+        throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        const err = new Error(data.detail || ('规范包下载失败（' + res.status + '）'));
+        const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("规范包下载失败（{0}）", res.status)));
         err.status = res.status;
         err.body = data;
         throw err;
@@ -1176,11 +1176,11 @@ const API = (function () {
       try {
         res = await fetch(path, { headers: { ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) } });
       } catch (e) {
-        throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+        throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        const err = new Error(data.detail || ('规范文件读取失败（' + res.status + '）'));
+        const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("规范文件读取失败（{0}）", res.status)));
         err.status = res.status;
         err.body = data;
         throw err;
@@ -1215,11 +1215,11 @@ const API = (function () {
       try {
         res = await fetch(url, { headers: { ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) } });
       } catch (e) {
-        throw new Error('无法连接本地 BFF（请先启动 backend：npm run dev）');
+        throw new Error(uiText('无法连接本地 BFF（请先启动 backend：npm run dev）'));
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        const err = new Error(data.detail || ('摘要产物下载失败（' + res.status + '）'));
+        const err = new Error(HDLocale.errorDetail(data.detail) || (uiText("摘要产物下载失败（{0}）", res.status)));
         err.status = res.status;
         err.body = data;
         throw err;
@@ -1350,8 +1350,7 @@ const API = (function () {
         契约见 docs/design/2026-12-25-req-2026-1726-agent-prompt-edit.md §4 */
     agentTeamAgentPromptUpdate: (projectId, teamId, agentId, payload) =>
       req('PUT', '/projects/' + projectId + '/agent-teams/' + encodeURIComponent(teamId) + '/agents/' + encodeURIComponent(agentId) + '/prompt', payload),
-    /* 导入向导（地域 → 工作空间 → 团队 → 成员）；release/baseline-trim：基线只支持导入，
-       创建向导/对话助手/模板库的向导资源封装（model-connections/skills/market-skills/mcps/users/create/assist）已删 */
+    /* 导入和模板创建共用产线绑定的 AgentCore 工作空间。 */
     agentTeamWizardWorkspaces: (projectId, region) => req('POST', '/projects/' + projectId + '/agent-teams/wizard/workspaces', { region }),
     agentTeamWizardTeams: (projectId, region, workspaceId) => req('POST', '/projects/' + projectId + '/agent-teams/wizard/teams', { region, workspaceId }),
     agentTeamWizardTeam: (projectId, region, workspaceId, teamId) => req('POST', '/projects/' + projectId + '/agent-teams/wizard/team', { region, workspaceId, teamId }),
@@ -1367,8 +1366,12 @@ const API = (function () {
         成功返回 { ok, team }；LEADER 成员经 teamRole 强信号识别为「领队」 */
     restoreProjectAgentAutoRole: (projectId, teamId, agentId) =>
       req('DELETE', '/projects/' + projectId + '/agent-teams/' + encodeURIComponent(teamId) + '/agents/' + encodeURIComponent(agentId) + '/role'),
-    /* release/baseline-trim（2026-12-28）：Agent 团队模板库/包级导入导出/创建预检/安装令牌登记
-       前端封装随「团队模板」「创建 Agent 团队」裁剪删除（后端接口保留，AC 侧能力不在黑灯后台重复实现） */
+    listAgentTeamTemplates: () => req('GET', '/agent-team-templates'),
+    getAgentTeamTemplate: id => req('GET', '/agent-team-templates/' + encodeURIComponent(id)),
+    agentTeamModelConnections: (projectId, region, workspaceId) => req('POST', '/projects/' + projectId + '/agent-teams/wizard/model-connections', { region, workspaceId }),
+    preflightAgentTeam: (projectId, body) => req('POST', '/projects/' + projectId + '/agent-teams/preflight', body),
+    createAgentTeam: (projectId, body) => req('POST', '/projects/' + projectId + '/agent-teams/create', body),
+    getTeamProvision: (projectId, id) => req('GET', '/projects/' + projectId + '/agent-teams/create/' + encodeURIComponent(id)),
     /* ---------- MCP 宿主（《mcp-host-in-dashboard》§8）：系统配置「数据源接入」内 MCP 服务分区 ---------- */
     /** MCP 服务列表（登录可读）：{ ok, hosts:[{ name, kind, title, state, enabled, error, path, hasToken, tokenHint, ready, probe }] } */
     listMcpHosts: () => req('GET', '/mcp-hosts'),
