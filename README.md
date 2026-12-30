@@ -145,27 +145,37 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 
 ## ACK 或 ACS
 
-从本页复制一份完整 YAML 到集群控制台即可，无需克隆仓库、构建镜像或安装本地工具。**当前应用镜像位于私有阿里云 ACR，部署前请确认集群有拉取权限。** 访问公开的 GitHub 仓库不会授予 ACR 权限。
+应用镜像由 [GitHub Actions](https://github.com/agentcore-group/agentcore-lightout-dashboard/actions/workflows/publish-ghcr.yml) 构建并发布到 [GitHub Container Registry](https://github.com/orgs/agentcore-group/packages/container/package/agentcore-lightout-dashboard)（GHCR）。首次安装请先准备命名空间和拉取凭据，再选一份 YAML 粘贴到集群控制台。无需克隆仓库或自行构建镜像。已有实例请按[升级步骤](deploy/kubernetes/README.md#升级已有集群)更新 Deployment。
 
-[准备命名空间](#准备命名空间) · [外接 RDS 或自建 PostgreSQL](#外接-rds-或自建-postgresql) · [集群内 PostgreSQL](#集群内-postgresql) · [检查服务并登录](#检查服务并登录)
+[准备命名空间](#准备命名空间) · [配置镜像拉取权限](#配置镜像拉取权限) · [外接 RDS 或自建 PostgreSQL](#外接-rds-或自建-postgresql) · [集群内 PostgreSQL](#集群内-postgresql) · [检查服务并登录](#检查服务并登录)
 
 ### 准备命名空间
 
-两份清单都使用 `lightout` 命名空间，第一段 YAML 会创建它。按部署方式选择操作。
+两份清单使用 `lightout` 命名空间。使用私有镜像时，先创建或选中该命名空间，以便在其中配置拉取凭据。可在 [ACK](https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/manage-namespaces-and-resource-quotas-1) 或 [ACS](https://help.aliyun.com/zh/cs/user-guide/manage-namespaces-and-quotas) 控制台完成，也可以核对目标集群后执行以下命令。已有该命名空间时跳过创建。
 
-| 部署方式 | 如何处理命名空间 |
+```bash
+kubectl create namespace lightout
+```
+
+### 配置镜像拉取权限
+
+确认集群支持 Linux amd64，并能通过 HTTPS 访问 `ghcr.io` 和镜像层下载地址。选择集群内 PostgreSQL 时还需能拉取 `public.ecr.aws/docker/library/postgres`。详见 [ACS 镜像网络要求](https://help.aliyun.com/zh/cs/user-guide/container-mirror)。
+
+**当前 GHCR 镜像需要读取权限。** GitHub 源码公开不代表镜像公开。请在 `lightout` 命名空间创建一个镜像拉取凭据，初始化任务和应用会共用它。
+
+| 控制台字段 | 填写内容 |
 | --- | --- |
-| 使用 `kubectl`，有命名空间管理权限 | 无需提前创建。提交完整清单即可，已有的 `lightout` 会复用。 |
-| 控制台要求先选择命名空间 | 在目标集群创建或选中 `lightout`，然后从第一条 `---` **之后**的 `apiVersion: v1` 开始复制，保留后续所有分隔符。 |
-| 只有命名空间内的权限 | 请集群管理员先创建 `lightout` 并授权。提交时同样跳过第一段 `kind: Namespace`，避免修改集群级资源。 |
+| 名称 | `lightout-ghcr` |
+| 类型 | 镜像仓库凭据（`kubernetes.io/dockerconfigjson`） |
+| 仓库地址 | `ghcr.io` |
+| 用户名 | 有该镜像读取权限的 GitHub 用户名 |
+| 密码 | 该用户拥有 `read:packages` 权限的 [GitHub 个人访问令牌（classic）](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) |
 
-需要提前创建时，打开 [ACK 命名空间管理](https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/manage-namespaces-and-resource-quotas-1) 或 [ACS 命名空间与配额](https://help.aliyun.com/zh/cs/user-guide/manage-namespaces-and-quotas)，也可以在确认目标集群后运行 `kubectl create namespace lightout`。已存在时跳过此命令。
-
-集群需支持 Linux amd64，且能拉取镜像 `registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1`（Dashboard v0.1.1）。请确认 [ACK](https://help.aliyun.com/zh/ack/product-overview/aliyun-acr-credential-helper) 或 [ACS](https://help.aliyun.com/zh/cs/user-guide/exempting-the-miracular-acr-image) 免密组件覆盖 `lightout` 中的 `default` 和 `lightout-init` 两个服务账号。若已将应用镜像同步到其他授权仓库，请统一修改所选清单中 `init`、`wait-db`、`app` 三处应用镜像地址。若配置免密组件或导入数据库 CA 时需选择命名空间，请先创建它。
+也可以用[终端创建拉取凭据](deploy/kubernetes/README.md#创建-ghcr-拉取凭据)。不要把令牌填到应用 YAML 或数据库配置中。两个清单均使用版本标签和 SHA-256 摘要固定同一份镜像。
 
 ### 选择数据库并部署
 
-**两份数据库清单只选一份。** 按上表确定复制范围，在控制台 YAML 编辑器里粘贴并修改参数后提交。不要在同一命名空间交替应用两份清单。
+**两份数据库清单只选一份。** 已有命名空间并且控制台已选中 `lightout` 时，从第一条 `---` 之后开始复制，保留后续分隔符。仅有命名空间内权限的用户同样跳过第一段 Namespace。在控制台粘贴清单并修改参数后提交。不要在同一命名空间交替应用两份清单。
 
 也可以在终端用 `kubectl config current-context` 核对目标集群，再运行以下命令。粘贴配置好的 YAML，按回车后在空行按 Ctrl+D 提交。
 
@@ -252,6 +262,8 @@ spec:
   backoffLimit: 6
   template:
     spec:
+      imagePullSecrets:
+        - name: lightout-ghcr
       serviceAccountName: lightout-init
       restartPolicy: Never
       securityContext:
@@ -261,7 +273,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: init
-          image: registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1
+          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
           command:
             - node
             - -e
@@ -349,6 +361,8 @@ spec:
       labels:
         app: lightout
     spec:
+      imagePullSecrets:
+        - name: lightout-ghcr
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:
@@ -361,7 +375,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1
+          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
           ports:
             - containerPort: 8080
           env:
@@ -465,7 +479,7 @@ spec:
             optional: true
       initContainers:
         - name: wait-db
-          image: registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1
+          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
           command:
             - node
             - -e
@@ -573,6 +587,8 @@ spec:
   backoffLimit: 6
   template:
     spec:
+      imagePullSecrets:
+        - name: lightout-ghcr
       serviceAccountName: lightout-init
       restartPolicy: Never
       securityContext:
@@ -582,7 +598,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: init
-          image: registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1
+          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
           command:
             - node
             - -e
@@ -775,6 +791,8 @@ spec:
       labels:
         app: lightout
     spec:
+      imagePullSecrets:
+        - name: lightout-ghcr
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:
@@ -787,7 +805,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1
+          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
           ports:
             - containerPort: 8080
           env:
@@ -867,7 +885,7 @@ spec:
           emptyDir: {}
       initContainers:
         - name: wait-db
-          image: registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1
+          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
           command:
             - node
             - -e

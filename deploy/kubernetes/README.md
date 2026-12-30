@@ -6,14 +6,32 @@
 
 ## 准备命名空间
 
-两份清单的第一个资源都是 `Namespace/lightout`。有命名空间管理权限时，直接用 `kubectl` 提交完整清单即可。若控制台要求先选择命名空间，或需要先配置免密授权、导入数据库 CA，请先创建或选中 `lightout`。只有命名空间内权限时，请管理员预先创建并授权。已选定命名空间时，从第一条 `---` 之后开始粘贴，保留其余分隔符。详见[首页操作说明](../../README.md#准备命名空间)。
+先用 `kubectl config current-context` 确认目标集群。创建或选择 `lightout` 命名空间。只有命名空间内权限时，请管理员预先创建并授权。需要创建 Secret、ServiceAccount、Role、RoleBinding、Job、Service 和 Deployment 的权限。集群内 PostgreSQL 还需要 StatefulSet 和 PVC。提交清单时，已选定命名空间且没有集群级权限的用户应跳过第一段 Namespace。
 
-## 检查镜像和权限
+## 创建 GHCR 拉取凭据
 
-1. 确认 `kubectl config current-context` 指向目标集群。需要在 `lightout` 内创建 Secret、ServiceAccount、Role、RoleBinding、Job、Service 和 Deployment 的权限。集群内数据库还需要 StatefulSet 和 PVC。首次部署请选择没有同名资源的环境。
-2. 应用镜像为 `registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1`。私有仓库需预先授权。使用 [ACK 免密组件](https://help.aliyun.com/zh/ack/product-overview/aliyun-acr-credential-helper) 或 [ACS 免密组件](https://help.aliyun.com/zh/cs/user-guide/exempting-the-miracular-acr-image) 时，让组件覆盖命名空间 `lightout` 中的 `default` 和 `lightout-init` 两个 ServiceAccount。组件若仅覆盖 default，初始化 Job 会拉取失败。跨账号需另行配置仓库和组件支持的授权方式。
-3. 集群网络需能访问镜像仓库。使用内网域名时，同时替换 Job、Deployment 的主容器和初始化容器中的镜像域名，并核对免密配置。集群内数据库还需能拉取 `public.ecr.aws/docker/library/postgres`。可将同一份 PostgreSQL 16 Alpine 镜像同步到可达的私有仓库，再替换清单中的地址和摘要。[ACS 镜像网络说明](https://help.aliyun.com/zh/cs/user-guide/container-mirror)
-4. 首次启动时，Job 在已有空 Secret `lightout-config` 中生成随机的管理员密码、主密钥和安装标识。内置数据库还会生成独立的数据库密码。Job 仅能读取和补写这一项 Secret。Dashboard 和 PostgreSQL 不挂载 Kubernetes API 令牌。请加密保管该 Secret 和数据库备份。
+Dashboard 使用 [GitHub Container Registry](https://github.com/orgs/agentcore-group/packages/container/package/agentcore-lightout-dashboard) 中的 Linux amd64 镜像。集群需能访问 `ghcr.io` 和镜像层下载地址。集群内 PostgreSQL 还需访问 `public.ecr.aws`。详见 [ACS 镜像网络要求](https://help.aliyun.com/zh/cs/user-guide/container-mirror)。
+
+私有包需要 GitHub 账号拥有该包的读取权限，并使用仅授予 `read:packages` 权限的 [个人访问令牌（classic）](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)。组织要求 SSO 时请先为该令牌授权。可以按[首页步骤](../../README.md#配置镜像拉取权限)在控制台创建凭据，或在 Bash 中执行以下命令。令牌隐藏输入，不会进入命令历史或项目文件。
+
+```bash
+(
+  set +x
+  set -euo pipefail
+  read -rp 'GitHub 用户名：' gh_user </dev/tty
+  read -rsp 'GitHub Token：' gh_token </dev/tty
+  printf '\n'
+  test -n "$gh_user" && test -n "$gh_token" || exit 1
+  auth=$(printf '%s:%s' "$gh_user" "$gh_token" | base64 | tr -d '\n')
+  config=$(printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$auth" | base64 | tr -d '\n')
+  printf '{"apiVersion":"v1","kind":"Secret","metadata":{"name":"lightout-ghcr","namespace":"lightout"},"type":"kubernetes.io/dockerconfigjson","data":{".dockerconfigjson":"%s"}}' "$config" |
+    kubectl apply --server-side -f -
+)
+```
+
+两份清单在初始化 Job 和 Deployment 的 Pod 模板中都引用同一份 [imagePullSecrets](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/)。凭据只用于拉取镜像。令牌轮换时重复上述命令。若镜像已允许匿名拉取，可跳过创建凭据并删除所选清单中两处 `imagePullSecrets` 及其列表项。
+
+首次启动时，Job 在已有空 Secret `lightout-config` 中生成随机的管理员密码、主密钥和安装标识。内置数据库还会生成独立的数据库密码。Job 仅能读取和补写这一项 Secret。Dashboard 和 PostgreSQL 不挂载 Kubernetes API 令牌。请加密保管该 Secret 和数据库备份。
 
 ## 方案一 · 已有 RDS 或自建 PostgreSQL
 
@@ -42,5 +60,35 @@ kubectl -n lightout port-forward svc/lightout 18080:8080
 
 最后一条命令保持运行。在本机打开 [Dashboard](http://127.0.0.1:18080/)，使用 `admin` 和上一步输出的密码登录。请勿在共享终端显示密码。
 
-- **启动失败** 使用 `kubectl -n lightout get pods,pvc` 和 `kubectl -n lightout get events --sort-by=.metadata.creationTimestamp`。拉取失败检查网络和免密范围，PVC 等待绑定检查存储类和可用区，数据库连接失败检查地址、白名单、密码及证书。修正数据库 Secret 后执行 `kubectl -n lightout rollout restart deployment/lightout`。
-- **升级** 仅更新 Deployment 中的 app 和 wait-db 镜像版本，单副本升级会短暂中断。例如 `kubectl -n lightout set image deployment/lightout app="$IMAGE" wait-db="$IMAGE"`，其中 IMAGE 是已发布的完整新镜像地址。用 rollout status 检查结果。不要修改已完成的 Job 模板、删除 Secret 或 PVC，或将两套清单交替应用到同一实例。代码索引使用临时工作目录，Pod 重建后可重新同步。
+- **启动失败** 使用 `kubectl -n lightout get pods,pvc` 和 `kubectl -n lightout get events --sort-by=.metadata.creationTimestamp`。拉取失败时检查出站网络、包访问权限，以及 `lightout` 中的 `lightout-ghcr` 凭据，PVC 等待绑定检查存储类和可用区，数据库连接失败检查地址、白名单、密码及证书。修正数据库 Secret 后执行 `kubectl -n lightout rollout restart deployment/lightout`。
+
+## 升级已有集群
+
+先确认已经创建拉取凭据并备份数据库和 `lightout-config`。从新清单的 `app` 复制完整镜像地址，保留标签和摘要。仅更新 Deployment，保留已完成的 Job、Secret 和 PVC。以下命令适用于本项目的标准清单，会在保留已有拉取凭据的同时，给应用和等待数据库的容器设置新镜像。
+
+```bash
+(
+read -rp '新版本镜像地址（含摘要）：' IMAGE </dev/tty
+if [[ "$IMAGE" =~ ^ghcr\.io/agentcore-group/agentcore-lightout-dashboard:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[a-f0-9]{64}$ ]]; then
+  kubectl -n lightout patch deployment lightout --type=strategic -p "$(cat <<EOF
+spec:
+  template:
+    spec:
+      imagePullSecrets:
+        - name: lightout-ghcr
+      initContainers:
+        - name: wait-db
+          image: $IMAGE
+      containers:
+        - name: app
+          image: $IMAGE
+EOF
+)" && kubectl -n lightout rollout status deployment/lightout --timeout=10m
+else
+  echo '请核对镜像地址、版本和摘要' >&2
+  exit 1
+fi
+)
+```
+
+单副本更新期间会短暂中断。代码索引使用临时工作目录，Pod 重建后可重新同步。

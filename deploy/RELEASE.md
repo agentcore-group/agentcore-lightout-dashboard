@@ -2,8 +2,6 @@
 
 单台 ECS 使用预编译应用包和运行时镜像。ACK 和 ACS 使用同一个 Linux amd64 应用镜像，配套提供两份 Kubernetes 清单。
 
-当前 ACK 和 ACS 使用的镜像标签为 `v1`，对应 Dashboard `v0.1.1`，linux/amd64 清单摘要为 `sha256:8f9cfe035db818d2f47eaaf7baeb31e91047a9456f2b19add2089e96d39601f3`。请为后续版本使用新标签。
-
 ## ECS 预编译应用
 
 在干净的工作目录使用 Node.js 22 和 Python 3，先更新 `backend/package.json`、锁文件和 `release/install.py` 的版本号。安装程序按版本目录复用已安装的应用。应用内容变化时需使用新版本号。
@@ -19,22 +17,21 @@ python3 -B -m unittest discover -s release
 
 ## ACK 和 ACS 应用镜像
 
-1. 在已授权的构建机上使用审核通过的提交。核对目标仓库属性、镜像内容、依赖许可及发布权限。当前仅允许向指定的 **PRIVATE** 仓库发布。若无法确认属性、凭据无效或版本标签已存在，停止推送。
-2. 运行测试和构建。CI_COMMIT_SHA 由流水线提供。根据网络情况指定可信的 NODE_IMAGE、APT_MIRROR、NPM_REGISTRY。不要把凭据作为构建参数。
+[Publish Dashboard to GHCR](../.github/workflows/publish-ghcr.yml) 只在本仓库的 `main` 分支运行。修改 `release/ghcr-tag` 或发布工作流会触发构建。也可以在 [Actions](https://github.com/agentcore-group/agentcore-lightout-dashboard/actions/workflows/publish-ghcr.yml) 中选择 `Run workflow`，分支选 `main`。发布镜像不会部署到用户的集群，也不会改变包的可见性。
+
+1. 将 `release/ghcr-tag` 更新为新版本，例如 `v0.1.2`。版本号须与 `backend/package.json` 一致，标签不可重复使用。该文件与单台 ECS 的 `release/ecs-tag` 分开管理。
+2. 工作流读取触发提交，核对版本、静态资源和 README 中的 YAML，再从 Dockerfile 构建 Linux amd64 镜像。临时 PostgreSQL 16 就绪后，运行 `deploy/smoke.cjs` 检查首页、静态资源、数据库、登录、产线列表和退出。
+3. 测试通过后，工作流通过内置 `GITHUB_TOKEN` 推送 `ghcr.io/agentcore-group/agentcore-lightout-dashboard:vX.Y.Z`，回拉标签与摘要，核对镜像 ID 和架构。查看工作流摘要，找到已验证的 `sha256:…`。不要使用构建过程中的本地镜像 ID 或层摘要。
+4. 将已验证的摘要传给以下命令，检查两份清单及 README 的修改并一起提交。未通过回拉验证时保留上一版清单。
 
 ```bash
+python3 deploy/sync_readme.py --ghcr-digest "sha256:${DIGEST_HEX:?请填写工作流输出的 64 位十六进制摘要}"
 python3 deploy/sync_readme.py --check
-python3 -B -m unittest discover -s deploy -p 'test_*.py'
-node scripts/hash-assets.mjs --check
-IMAGE=registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:${NEW_TAG:?请指定尚未发布的新标签}
-docker build --platform linux/amd64 --build-arg COMMIT_SHA="${CI_COMMIT_SHA:?}" -t "$IMAGE" .
 ```
 
-3. 在隔离环境检查服务启动、登录、数据库、静态资源和代码图谱依赖。使用已授权的 Docker 登录或流水线受保护凭据执行 `docker push "$IMAGE"`。记录镜像摘要，并从独立客户端检查拉取。确认匿名请求被拒绝。
-4. 将同一完整版本地址填入 `deploy/kubernetes/` 的两份 YAML。新装时 Job、wait-db 和 app 使用同一镜像。修改清单后运行 `python3 deploy/sync_readme.py` 更新首页的完整 YAML 示例。不要覆盖已发布的旧标签。旧集群仅更新 Deployment 的 app、wait-db。
-5. 将清单和 README 一起提交到 GitHub。在 ACK、ACS 验证免密组件、云盘、数据库 TLS 及入口控制。确认仓库可以拉取后再发布可用的客户入口。
+如果 GHCR 拒绝发布，先检查 Actions 日志的 `Packages: write`，再检查组织的包创建策略。已有同名包时，确认包设置中 `Manage Actions access` 为当前仓库授予写权限。首次发布默认创建私有包，公开仓库的访问权限与包可见性分开管理。详见 [GitHub 容器仓库说明](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)。
 
-旧版安装器脚本保留供兼容性测试。现行 Kubernetes 交付物为 [YAML 清单](kubernetes/README.md)。
+集群部署和升级见[集群指南](kubernetes/README.md)。首次安装时 `init`、`app`、`wait-db` 使用同一摘要。已有集群只需更新 Deployment，保留初始化 Job、配置和 PVC。
 
 ## 更新 ECS 一键安装入口
 

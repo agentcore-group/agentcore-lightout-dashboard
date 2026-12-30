@@ -32,6 +32,21 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(render(readme), readme)
         self.assertEqual(readme.count("<!-- manifest: deploy/kubernetes/"), 2)
 
+    def test_ghcr_digest_refresh(self):
+        from sync_readme import load_manifests, IMAGE
+        current = load_manifests()
+        digest = "sha256:" + "a" * 64
+        tag = (ROOT / "release/ghcr-tag").read_text().strip()
+        changed = load_manifests(digest)
+        for name, body in changed.items():
+            self.assertEqual(body.count(f"image: {IMAGE}:{tag}@{digest}"), 3)
+            self.assertEqual(body.count("imagePullSecrets:\n        - name: lightout-ghcr"), 2)
+            self.assertEqual([line for line in body.splitlines() if "image: " + IMAGE not in line],
+                             [line for line in current[name].splitlines() if "image: " + IMAGE not in line])
+        for invalid in ("latest", "sha256:short", digest + "\nextra"):
+            with self.assertRaises(ValueError):
+                load_manifests(invalid)
+
     def test_legacy_bootstrap(self):
         ref = bootstrap["REVISION"]
         self.assertRegex(ref, r"^[0-9a-f]{40}$")
