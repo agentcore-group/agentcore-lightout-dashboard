@@ -1,4 +1,4 @@
-# AgentTeams Dashboard · Lightout
+# AgentCore Lightout Dashboard
 
 [简体中文](README.md) · **English**　|　[English user guide](docs/guide/en.md) · [中文使用手册](docs/guide/zh-CN.md)
 
