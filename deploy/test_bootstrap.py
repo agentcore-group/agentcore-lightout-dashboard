@@ -20,11 +20,10 @@ class BootstrapTest(unittest.TestCase):
     def test_readme_commands(self):
         cmd = "curl -fsSL " + bootstrap["BASE"] + "/main/install."
         lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
-        repo = "agentcore-group/agentcore-lightout-dashboard"
-        self.assertIn("curl -fsSL -H 'Accept: application/vnd.github.raw+json' "
-                      "https://api.github.com/repos/" + repo + "/contents/install.sh | bash", lines)
-        self.assertIn("curl -fsSL https://codeload.github.com/" + repo + "/tar.gz/main | "
-                      "tar -xzO agentcore-lightout-dashboard-main/install.sh | bash", lines)
+        ecs = lines[lines.index("## 单台 ECS"):lines.index("## ECS 预构建镜像")]
+        self.assertEqual([line for line in ecs if line.startswith("curl ")], [
+            "curl -fsSL https://github.com/agentcore-group/agentcore-lightout-dashboard/releases/latest/download/install.sh | bash"
+        ])
         self.assertIn(cmd + "py | sudo python3 -I - image", lines)
 
     def test_dispatch_and_terminal(self):
