@@ -1,0 +1,48 @@
+# IDE / 工具缓存
+.qoder/
+
+# 本地预览截图
+.preview-*.png
+
+# 临时安装/交互脚本（Jira 安装 expect 等）
+.tmp-*
+
+# 本地探针与数据播种工具（环境探查用，不入库）
+backend/probe-*.ts
+backend/seed-*.py
+
+# macOS
+.DS_Store
+
+# 本地运行配置（含 SECRET_MASTER_KEY，禁止入库）
+backend/.env
+
+
+# 代码图谱工作区（codegraph 依赖分析：项目代码库浅克隆 + 索引，本地运行数据）
+backend/data/
+# 保持旧版本的本地凭据和安装台账不入库
+/quickstart/
+__pycache__/
+
+# REQ-2026-1540 QA 探针凭据（不入库）
+tests/api/req-2026-1540/.probe-user-pw
+tests/api/req-2026-1540/.ver-token
+
+# REQ-2026-1748 P3 MR 门禁运行产物（报告/对比 JSON/重测中间产物，不入仓；历史记录入 docs/reports/arch-health/history）
+tools/mr-gate/out/
+
+# 客户部署的本地私有配置和备份
+/.lightout/
+/lightout-*.tgz
+/images.tar
+/images.sha256
+# 客户私有连接文件、备份和本地发布产物
+*.env
+*.dump
+/outputs/
+/SHA256SUMS
+# 云效 安装器产物
+/lightout*.pyz
+/lightout*.pyz.sha256
+
+/release/
