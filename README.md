@@ -36,13 +36,15 @@
 
 ### 一键安装
 
-通过 SSH 登录 ECS，用 root 或有 sudo 权限的账号执行下面一行命令。脚本会自动检查并补齐运行依赖，无需私有镜像仓库账号。
+通过 SSH 登录 ECS，用 root 或有 sudo 权限的账号执行下面一行命令。无需私有镜像仓库账号。
 
 ```bash
-curl -fsSL https://github.com/agentcore-group/agentcore-lightout-dashboard/releases/latest/download/install.sh | bash
+curl -4fL --http1.1 -m 600 https://github.com/agentcore-group/agentcore-lightout-dashboard/releases/download/v0.1.1/install.sh | bash
 ```
 
-[最新发行版](https://github.com/agentcore-group/agentcore-lightout-dashboard/releases/latest)的安装脚本已包含预编译应用和部署文件。脚本会校验文件，按需安装 Docker 和 Compose，拉取运行镜像、安装依赖并初始化数据库。无需克隆仓库、上传安装包或构建镜像。
+终端先显示下载进度。`Received` 一栏的数值持续增加时，请等待下载完成。脚本约 2.5 MB，完整下载后才会出现 `1/4`。下载限时 10 分钟，后续安装不受此限制。
+
+安装脚本已包含预编译应用和部署文件。脚本会校验文件，按需安装 Docker 和 Compose，拉取运行镜像、安装依赖并初始化数据库。无需克隆仓库、上传安装包或构建镜像。
 
 看到「验证通过」即表示首页、数据库和管理员登录检查已完成。安装目录为 `/opt/lightout`。配置和备份保存在版本目录之外的 `/opt/lightout/.lightout`。同一版本重复执行会复用已安装的应用、原有配置及数据卷。
 
@@ -77,7 +79,7 @@ sudo bash /opt/lightout/deploy.sh ecs up --bind 127.0.0.1
 
 ### 升级单机服务
 
-从 v0.1.0 升级到 v0.1.1 时，请先备份数据库和配置，再在原 ECS 上重新执行本页的一键安装命令。应用容器会短暂重启，沿用现有数据库、密钥、端口和监听地址。首次登录后可在「个人设置」中修改默认邮箱 `admin@lightout.tech`。已自行设置的邮箱会保留。
+从 v0.1.0 升级到 v0.1.1 时，请先备份数据库和配置，再在原 ECS 上执行本页对应新版本的一键安装命令。旧命令只安装其中指定的版本。应用容器会短暂重启，沿用现有数据库、密钥、端口和监听地址。首次登录后可在「个人设置」中修改默认邮箱 `admin@lightout.tech`。已自行设置的邮箱会保留。
 
 ### 管理单机服务
 
@@ -93,7 +95,8 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 <summary>安装遇到问题</summary>
 
 - 公网无法访问时，在 ECS 运行 `sudo bash /opt/lightout/deploy.sh ecs status`。确认应用健康、宿主机映射为 `0.0.0.0` 和实际端口，再核对公网 IP、入方向端口、访问者公网出口 IP 及系统防火墙。可用[安全组规则检测](https://help.aliyun.com/zh/ecs/user-guide/safety-set-of-rules-to-detect)核对来源与端口。安装时的健康检查仅验证服务器内部服务。
-- 如果下载时出现连接重置或超时，请检查 ECS 能否通过 HTTPS 访问 `github.com` 和 `release-assets.githubusercontent.com`。安装脚本从 GitHub Releases 下载，无需访问 GitHub Raw 或 API。首次安装还需要能访问系统软件源、npm 软件源和至少一个容器镜像源。
+- 进度长时间为 0，或出现 `curl: (28)`、连接重置时，请检查 ECS 到 `github.com` 和 `release-assets.githubusercontent.com` 的出站 HTTPS（TCP 443）。版本链接会跳转到附件域名，ping 通主站不能确认附件可下载。
+- 首次安装还需要能访问系统软件源、npm 软件源和至少一个容器镜像源。
 - 已运行的 Docker 或 Moby 会直接复用。只有缺少 Compose 时才单独下载安装插件，不会重装引擎。若插件下载失败，请检查软件源网络。详见[支持的系统与安装方式](deploy/README.md#单机快速开始)。
 - 安装程序优先复用本地镜像。缺少 Node 或 PostgreSQL 时，按 Amazon ECR Public（`public.ecr.aws`）、DaoCloud（`docker.m.daocloud.io`）、1ms（`docker.1ms.run`）、Docker Hub 的顺序分别尝试，使用固定的 Linux x86_64 镜像摘要。无需配置 Docker 加速器。若所有源均失败，请检查 Docker 服务的出站网络和磁盘空间。
 - 镜像就绪后才会安装 npm 依赖。默认使用 `registry.npmmirror.com`，下载异常时重试 `registry.npmjs.org`。

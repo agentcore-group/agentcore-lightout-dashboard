@@ -38,10 +38,10 @@ docker build --platform linux/amd64 --build-arg COMMIT_SHA="${CI_COMMIT_SHA:?}" 
 
 ## 更新 ECS 一键安装入口
 
-单台 ECS 的公开入口为 [GitHub Releases 最新版安装脚本](https://github.com/agentcore-group/agentcore-lightout-dashboard/releases/latest/download/install.sh)。工作流把预编译应用和部署文件嵌入同一个脚本。用户执行 README 中的固定命令即可。预构建镜像版仍使用 [install.py](../install.py)。
+单台 ECS 的命令直连 [GitHub Releases](https://github.com/agentcore-group/agentcore-lightout-dashboard/releases) 中指定版本的安装脚本，省去 `latest` 的额外跳转。脚本内嵌预编译应用和部署文件。预构建镜像版仍使用 [install.py](../install.py)。
 
 1. 提交同一版本的应用包、部署文件和源码。将 `install.py` 的 `REVISION` 和 `install.sh` 的 `ref` 更新为该提交的 40 位提交号。
 2. 更新 `install.py` 中的两个入口摘要，以及 `install.sh` 中 `checksums` 所列文件的 SHA-256。若安装文件有增减，同时更新 `deploy/build_ecs_release.py` 的文件清单和测试。
-3. 将 `release/ecs-tag` 改为与应用版本一致且从未发布过的标签（如 `v0.1.2`）。运行 `python3 -B -m unittest discover -s deploy -p 'test_bootstrap.py'`。可运行 `python3 -B deploy/build_ecs_release.py /tmp/lightout-release` 在空目录预演打包。
+3. 将 `release/ecs-tag` 改为与应用版本一致且从未发布过的标签（如 `v0.1.2`）。运行 `python3 deploy/sync_readme.py` 同步 README 中的版本号，再运行 `python3 -B -m unittest discover -s deploy -p 'test_bootstrap.py'`。可运行 `python3 -B deploy/build_ecs_release.py /tmp/lightout-release` 在空目录预演打包。
 4. 将上述更改一起合入 `main`。[发布工作流](https://github.com/agentcore-group/agentcore-lightout-dashboard/actions/workflows/ecs-release.yml)仅在标签文件变更或手动触发时运行。它会测试并发布 `install.sh` 和 `SHA256SUMS`，将新版本标记为最新发行版。不要覆盖已有标签。
-5. 匿名下载最新附件并核对 SHA-256，在目标地域的全新 ECS 验证 README 命令和重复安装。后续发布也应保留同名安装附件，以保证固定入口可用。
+5. 按 README 的版本地址匿名下载附件并核对 SHA-256，在目标地域的全新 ECS 验证安装和重复安装。保留历史版本的同名附件，以便旧命令能继续使用。

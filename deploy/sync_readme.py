@@ -28,6 +28,15 @@ def render(source):
     result = BLOCK.sub(replace, source)
     if used != files.keys():
         raise ValueError('README 缺少部署清单：' + ', '.join(sorted(files.keys() - used)))
+    tag = (ROOT / "release/ecs-tag").read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
+        raise ValueError("无效的 ECS 发行标签")
+    result, count = re.subn(
+        r"(?m)^(curl [^\n]*https://github\.com/agentcore-group/agentcore-lightout-dashboard/releases/download/)"
+        r"v[0-9]+\.[0-9]+\.[0-9]+(/install\.sh \| bash)$",
+        lambda match: match[1] + tag + match[2], result)
+    if count != 1:
+        raise ValueError("README 应包含一条单台 ECS 发行版安装命令")
     return result
 
 
@@ -40,5 +49,5 @@ if __name__ == '__main__':
     updated = render(original)
     if original != updated:
         if args.check:
-            raise SystemExit('清单已变化，请运行 python3 deploy/sync_readme.py')
+            raise SystemExit('发行版本或部署清单已变化，请运行 python3 deploy/sync_readme.py')
         path.write_text(updated, encoding='utf-8')

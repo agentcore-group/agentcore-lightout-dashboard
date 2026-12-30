@@ -21,8 +21,10 @@ class BootstrapTest(unittest.TestCase):
         cmd = "curl -fsSL " + bootstrap["BASE"] + "/main/install."
         lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
         ecs = lines[lines.index("## 单台 ECS"):lines.index("## ECS 预构建镜像")]
+        tag = (ROOT / "release/ecs-tag").read_text().strip()
         self.assertEqual([line for line in ecs if line.startswith("curl ")], [
-            "curl -fsSL https://github.com/agentcore-group/agentcore-lightout-dashboard/releases/latest/download/install.sh | bash"
+            "curl -4fL --http1.1 -m 600 https://github.com/agentcore-group/"
+            f"agentcore-lightout-dashboard/releases/download/{tag}/install.sh | bash"
         ])
         self.assertIn(cmd + "py | sudo python3 -I - image", lines)
 
