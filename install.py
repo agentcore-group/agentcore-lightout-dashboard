@@ -5,8 +5,8 @@ import sys
 import urllib.request
 
 BASE = "https://raw.githubusercontent.com/agentcore-group/agentcore-lightout-dashboard"
-REVISION = "b80306375851f962e22baf790e0faf707b48d667"
-INSTALLER = ("release/install.py", "5ab83a12b962cc33b7b08d362d7e143f8b530fea7dbda5aecce136f01ed94339")
+REVISION = "e93720165c8f38557aebacd7efe13a917cdb1196"
+INSTALLER = ("release/install.py", "3778d440719810dce21ffe42abf97ee066c746c708259de642aeb916aa32a5e6")
 
 
 def main(args):
