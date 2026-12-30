@@ -1,4 +1,4 @@
-# AgentTeams Dashboard · 黑灯产线
+# AgentCore 黑灯产线 Dashboard
 
 **简体中文** · [English](README.en.md)　|　[中文使用手册](docs/guide/zh-CN.md) · [English user guide](docs/guide/en.md)
 
