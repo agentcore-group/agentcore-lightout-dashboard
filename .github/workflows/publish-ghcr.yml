@@ -1,0 +1,102 @@
+name: Publish Dashboard to GHCR
+
+on:
+  push:
+    branches: [main]
+    paths: [release/ghcr-tag]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: lightout-ghcr
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'agentcore-group/agentcore-lightout-dashboard' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      IMAGE: ghcr.io/agentcore-group/agentcore-lightout-dashboard
+      NODE_IMAGE: public.ecr.aws/docker/library/node@sha256:d20a7b8b4184bf74fe77499b5460a3d69e582bc733d50287e40c3fe791764851
+      PG_IMAGE: public.ecr.aws/docker/library/postgres@sha256:a21b89cba8b1d2fde2c32d6bf5b50d540ab370ac05e93dfc63ad36a8893341ae
+    steps:
+      - name: Read the triggering commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" | tar -xz --strip-components=1
+
+      - name: Validate version and application assets
+        run: |
+          version=$(cat release/ghcr-tag)
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected vX.Y.Z"; exit 1; }
+          test "$version" = "v$(node -p 'require("./backend/package.json").version')"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          node scripts/hash-assets.mjs --check
+          python3 -B deploy/sync_readme.py --check
+
+      - name: Build linux/amd64 application
+        run: |
+          docker build --platform linux/amd64 \
+            --build-arg NODE_IMAGE="$NODE_IMAGE" --build-arg COMMIT_SHA="$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --tag lightout:check .
+
+      - name: Test Dashboard with PostgreSQL 16
+        run: |
+          docker network create lightout-test
+          trap 'docker rm -fv lightout-test-app lightout-test-pg >/dev/null 2>&1 || true; docker network rm lightout-test >/dev/null || true' EXIT
+          export POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          export DB_PASSWORD="$POSTGRES_PASSWORD"
+          export SECRET_MASTER_KEY=$(openssl rand -hex 32)
+          export ADMIN_PASSWORD=$(openssl rand -hex 16)
+          export HD_INSTALLATION_ID=$(openssl rand -hex 16)
+          docker run -d --name lightout-test-pg --network lightout-test \
+            -e POSTGRES_USER=lightout -e POSTGRES_DB=lightout -e POSTGRES_PASSWORD "$PG_IMAGE"
+          timeout 90 bash -c 'until docker exec lightout-test-pg pg_isready -q -h 127.0.0.1 -U lightout; do sleep 2; done'
+          docker run -d --name lightout-test-app --network lightout-test --user 1000:1000 \
+            -e DB_HOST=lightout-test-pg -e DB_PORT=5432 -e DB_NAME=lightout -e DB_USER=lightout \
+            -e DB_PASSWORD -e SECRET_MASTER_KEY -e ADMIN_PASSWORD -e HD_INSTALLATION_ID lightout:check
+          ready='fetch("http://127.0.0.1:8080/healthz").then(r=>process.exit(r.ok?0:1))'
+          for attempt in {1..60}; do
+            if docker exec lightout-test-app node -e "$ready" 2>/dev/null; then break; fi
+            test "$(docker inspect --format '{{.State.Running}}' lightout-test-app)" = true
+            sleep 3
+          done
+          docker exec -i lightout-test-app node - < deploy/smoke.cjs
+
+      - name: Publish version and verify the remote digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export DOCKER_CONFIG=$(mktemp -d)
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ref="$IMAGE:$VERSION"
+          if docker pull "$ref" > "$RUNNER_TEMP/pull.log" 2>&1; then
+            rev=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")
+            [[ "$rev" == "$GITHUB_SHA" ]] || { echo "::error::$ref already exists at a different commit"; exit 1; }
+            echo "Reusing the image already published by this commit"
+          else
+            grep -Eiq 'manifest unknown|name unknown|not found|manifest_unknown' "$RUNNER_TEMP/pull.log" || { cat "$RUNNER_TEMP/pull.log"; exit 1; }
+            docker tag lightout:check "$ref"
+            docker push "$ref"
+          fi
+          expected=$(docker image inspect --format '{{.Id}}' "$ref")
+          docker pull "$ref"
+          digest=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$ref" | grep -F "$IMAGE@" | head -1)
+          [[ "$digest" =~ @sha256:[0-9a-f]{64}$ ]]
+          docker pull "$digest"
+          test "$(docker image inspect --format '{{.Id}}' "$digest")" = "$expected"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$digest")" = linux/amd64
+          echo "Verified $digest"
+          printf '### %s\n\n`%s`\n\nSource commit `%s`\n' "$ref" "$digest" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
