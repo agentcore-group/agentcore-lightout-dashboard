@@ -6,13 +6,13 @@
 
 | 部署方式 | 适用场景 | 数据库 |
 | --- | --- | --- |
-| [单台 ECS](#单台-ecs) | 下载预编译应用，在 ECS 上安装运行依赖 | 随应用安装 PostgreSQL 16 |
+| [单台 ECS](#单台-ecs) | 下载预编译应用，在 ECS 上安装运行依赖 | 内置 PostgreSQL 16、RDS 或自建 PostgreSQL |
 | [ECS 预构建镜像](#ecs-预构建镜像) | 直接拉取 Dashboard 镜像，跳过 npm 安装 | 随应用安装 PostgreSQL 16 |
 | [ACK 或 ACS](#ack-或-acs) | 在已有 Kubernetes 集群中运行 | RDS PostgreSQL、自建 PostgreSQL 或集群内 PostgreSQL |
 
 ## 单台 ECS
 
-在一台全新的 Linux x86_64 服务器上安装 Dashboard 和 PostgreSQL 16。支持 **Alibaba Cloud Linux 3 / 4、Ubuntu、Debian** 等发行版，至少 2 核、4 GB 内存和 40 GB 可用磁盘。
+在一台 Linux x86_64 服务器上安装 Dashboard。可使用内置或外部 PostgreSQL。支持 **Alibaba Cloud Linux 3 / 4、Ubuntu、Debian** 等发行版，至少 2 核、4 GB 内存和 40 GB 可用磁盘。
 
 ### 配置 ECS 安全组
 
@@ -36,17 +36,29 @@
 
 ### 一键安装
 
-通过 SSH 登录 ECS，用 root 或有 sudo 权限的账号执行下面一行命令。无需私有镜像仓库账号。
+通过 SSH 登录 ECS，用 root 或有 sudo 权限的账号执行下面两条命令中的一条。无需私有镜像仓库账号。
+
+**方式一 · 使用内置 PostgreSQL 16**
 
 ```bash
 curl -f https://api.github.com/repos/agentcore-group/agentcore-lightout-dashboard/contents/install.sh -H 'Accept:application/vnd.github.raw' | bash
 ```
 
-命令通过 GitHub API 获取本仓库的[安装脚本](install.sh)。
+**方式二 · 使用 RDS 或自建 PostgreSQL**
 
-看到「正在下载 Dashboard 安装文件」后，脚本会从 `codeload.github.com` 下载指定版本的源码归档，提取并校验预编译应用和部署文件，然后按需安装 Docker 和 Compose、拉取运行镜像、安装依赖并初始化数据库。无需手动解压或构建镜像。
+```bash
+curl -f https://api.github.com/repos/agentcore-group/agentcore-lightout-dashboard/contents/install.sh -H 'Accept:application/vnd.github.raw' | bash -s -- --external-pg
+```
 
-看到「验证通过」即表示首页、数据库和管理员登录检查已完成。安装目录为 `/opt/lightout`。配置和备份保存在版本目录之外的 `/opt/lightout/.lightout`。同一版本重复执行会复用已安装的应用、原有配置及数据卷。
+外接模式只启动 Dashboard，跳过 PostgreSQL 镜像和容器。请先准备好数据库，然后在交互式 SSH 终端按提示填写连接信息。密码隐藏输入，无需放进命令。
+
+1. 创建专用空库和账号。账号需要在 `public` 下建表、建索引、执行迁移和读写数据。建议使用 PostgreSQL 16。
+2. 使用阿里云 RDS 时，优先选择同一 VPC 的内网连接地址，将 ECS 私网 IP 加入 [RDS 白名单](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/configure-an-ip-address-whitelist-for-an-apsaradb-rds-for-postgresql-instance-1)。数据库主机只填域名，端口单独填写，默认 `5432`。
+3. 填写数据库名、用户名和密码。SSL 模式默认 `verify-full`，会校验证书和域名。确保 [RDS 证书](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/configure-ssl-encryption-for-an-apsaradb-rds-for-postgresql-instance)覆盖所填域名。使用私有 CA 时，输入 ECS 上 CA 公共证书的 PEM 文件路径。系统已信任该证书时直接回车。仅在可信隔离网络且数据库未启用 TLS 时考虑 `disable`，该模式会明文传输业务数据。
+
+两种方式都通过 GitHub API 获取[安装脚本](install.sh)，从 `codeload.github.com` 下载固定版本的归档并校验安装文件，按需安装 Docker、Compose 和应用依赖。外接模式会先检查连接、数据库归属和建表权限。看到「验证通过」后即可登录。
+
+安装目录为 `/opt/lightout`。重复执行安装命令会沿用已配置的外接库，不会切回内置库。修改连接信息请使用下方的 `config-db` 命令。
 
 ### 登录 Dashboard
 
@@ -77,17 +89,44 @@ sudo bash /opt/lightout/deploy.sh ecs up --bind 127.0.0.1
 
 </details>
 
+### 安装后修改 PostgreSQL 配置
+
+适用于上面的单台 ECS 安装方式。旧版若没有 `config-db`，先在原 ECS 上重跑一次默认安装命令更新部署工具。
+
+**切换到外部库，或修改地址、账号、密码、证书**
+
+```bash
+sudo bash /opt/lightout/deploy.sh ecs config-db
+```
+
+按回车沿用方括号内的值，密码每次都要重新输入。连接检查通过后，输入 `YES` 确认切换。应用会短暂重启。取消或预检失败会保留原配置。新应用未通过健康检查时，程序会尝试用原配置恢复服务，请根据终端提示核对结果。
+
+**切换连接不会迁移数据。** 选择空库会初始化新的 Dashboard。需要保留原业务数据时，请先暂停写入，将原库完整备份恢复到专用空库，再执行切换。请保留 `public.hd_installation` 表和原 ECS 的安装标识、主密钥。其他实例的数据库会被拒绝。切换前后的新增数据不会自动同步。
+
+如果此前使用过内置库，切出后原 PostgreSQL 容器会停止，原数据卷保留。确认无需同步外部库的新数据后，可切回原内置库。
+
+```bash
+sudo bash /opt/lightout/deploy.sh ecs config-db --internal-pg
+```
+
 ### 升级单机服务
 
-从 v0.1.0 升级到 v0.1.1 时，请先备份数据库和配置，再在原 ECS 上重新执行本页的一键安装命令。命令始终读取默认分支的安装脚本，部署版本由脚本指定。应用容器会短暂重启，沿用现有数据库、密钥、端口和监听地址。首次登录后可在「个人设置」中修改默认邮箱 `admin@lightout.tech`。已自行设置的邮箱会保留。
+在原 ECS 上重新执行上面的一键安装命令即可升级，外接库无需重新输入连接信息。命令始终读取默认分支的安装脚本，部署版本由脚本指定。应用容器会短暂重启，沿用现有数据库、密钥、端口和监听地址。首次登录后可在「个人设置」中修改默认邮箱 `admin@lightout.tech`。已自行设置的邮箱会保留。
 
 ### 管理单机服务
 
-以下命令依次查看容器状态、验证服务和备份数据库。升级前请另行备份 `/opt/lightout/.lightout/ecs.env`，其中包含解密已保存凭据所需的密钥。
+配置保存在版本目录外的 `/opt/lightout/.lightout/ecs.env`（权限 `600`），其中包含数据库密码、安装标识和主密钥。自定义 CA 副本位于同级 `db-ca/` 目录。请加密保管配置和数据库备份，不要将凭据提交到代码库。
+
+查看数据库模式和容器状态、验证服务。
 
 ```bash
 sudo bash /opt/lightout/deploy.sh ecs status
 sudo bash /opt/lightout/deploy.sh ecs verify
+```
+
+以下备份命令仅适用于内置库。外部库请使用 RDS 备份或对实际数据库执行 `pg_dump`。
+
+```bash
 sudo bash /opt/lightout/deploy.sh ecs backup
 ```
 

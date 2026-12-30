@@ -3,8 +3,8 @@
 set -eo pipefail
 
 install_lightout() {
-  if (( $# )); then
-    echo '单台 ECS 安装无需参数，请使用 README 中的命令。' >&2
+  if (( $# > 1 )) || [[ $# == 1 && $1 != --external-pg ]]; then
+    echo '单台 ECS 安装仅支持可选参数 --external-pg。' >&2
     exit 1
   fi
   if [[ $(uname -sm) != "Linux x86_64" ]]; then
@@ -17,7 +17,7 @@ install_lightout() {
     elevate=(sudo --)
   fi
 
-  "${elevate[@]}" bash -seuo pipefail <<'ROOT'
+  "${elevate[@]}" bash -seuo pipefail -- "$@" <<'ROOT'
 runtime_ready() {
   python3 -I -c 'import sys, ssl, lzma; sys.exit(sys.version_info < (3, 6))' 2>/dev/null
 }
@@ -38,23 +38,27 @@ if ! runtime_ready; then
   runtime_ready || { echo '运行环境不可用，请检查系统软件源及 python3 版本（至少 3.6）。' >&2; exit 1; }
 fi
 
-exec python3 -I - <<'PY'
+exec python3 -I - "$@" <<'PY'
 import hashlib
 import http.client
 import os
+import sys
 import tarfile
 import urllib.request
 
-ref = "a8a85285cb41e847d0c7e25fdd059912e867b32b"
+ref = "b80306375851f962e22baf790e0faf707b48d667"
 repo = "agentcore-group/agentcore-lightout-dashboard"
 checksums = {
-    "release/install.py": "e378e803a6766ec95e7ea2600eb072e236b7a7235799297898de80afa86a7d65",
+    "release/install.py": "5ab83a12b962cc33b7b08d362d7e143f8b530fea7dbda5aecce136f01ed94339",
     "release/app.tar.xz": "07b6db0eb6d58bc933e61ed048df17115041e00962fc77fb5cc0aeeee989f703",
     "release/compose.yaml": "e788afd2ba98986cb9133a26f115f29aa52329a148db3a796e6d95bde484a356",
+    "release/compose-external.yaml": "c49facb840f441a6cd7954878cb5b0debca8d3861365fa551653f1f0fbe8fdb0",
+    "deploy/ecs_pg.py": "cfe7b4b676ca6689075894445034de9e481e2e3a74d31c18c7eeaf71e542bcb9",
+    "deploy/check-pg.cjs": "419cb4fcacdad07bc21ee9cf10bfe89832be6a098ce73c6d6e7a29546970190d",
     "release/start.sh": "c1cda0668fbd9ecfee769e5e731f419ebd5f1fb7e319c26b8d13753967c73c6e",
     "release/entry.py": "9c462f49a7e5935885b021bacc143d9acb88e530662cbbb4371243bb6b8366c6",
     "deploy/cluster.py": "210bcb0a97dbf8801d7f643952744bb1d82fa00daf0e9470a38f26d580e356ab",
-    "deploy/main.py": "5f312b45e7250804d2ee84b7a1809991c1588d88096c8dbb9e8f4f990500e1df",
+    "deploy/main.py": "bd50839d1736556f52b12e6105e395ecfc70ffe95a0de58ac8d31c3433b18e3c",
     "deploy/smoke.cjs": "1f31780523bc371d8cbcb21541f282e9612d02565650465547ed16659e5d901d",
     "deploy/install-docker.sh": "24e0797d5b75d2a22d5f84c3e2848f7d7bad88680737a060d7b29a4f134a7be2",
 }
@@ -118,7 +122,7 @@ def start():
     namespace = {"__name__": "lightout_install", "ref": ref}
     exec(compile(files[entry], entry, "exec"), namespace)
     os.environ["LIGHTOUT_REVISION"] = ref
-    namespace["main"](files.__getitem__)
+    namespace["main"](files.__getitem__, external_pg=sys.argv[1:] == ["--external-pg"])
 
 
 start()

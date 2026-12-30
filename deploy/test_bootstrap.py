@@ -23,7 +23,9 @@ class BootstrapTest(unittest.TestCase):
         ecs = lines[lines.index("## 单台 ECS"):lines.index("## ECS 预构建镜像")]
         self.assertEqual([line for line in ecs if line.startswith("curl ")], [
             "curl -f https://api.github.com/repos/agentcore-group/agentcore-lightout-dashboard/contents/install.sh "
-            "-H 'Accept:application/vnd.github.raw' | bash"
+            "-H 'Accept:application/vnd.github.raw' | bash",
+            "curl -f https://api.github.com/repos/agentcore-group/agentcore-lightout-dashboard/contents/install.sh "
+            "-H 'Accept:application/vnd.github.raw' | bash -s -- --external-pg"
         ])
         self.assertIn(cmd + "py | sudo python3 -I - image", lines)
 
@@ -69,7 +71,7 @@ class BootstrapTest(unittest.TestCase):
 
 
 class ShellInstallTest(unittest.TestCase):
-    def simulate(self, uid=0, packages=None, ready=True, expected=0, kernel="Linux x86_64", script=None):
+    def simulate(self, uid=0, packages=None, ready=True, expected=0, kernel="Linux x86_64", script=None, args=()):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             (work / "bash").symlink_to("/bin/bash")
@@ -91,10 +93,10 @@ class ShellInstallTest(unittest.TestCase):
 if [[ $2 == - ]]; then /bin/cat >launcher; fi
 """)
             result = subprocess.run(
-                ["/bin/bash"], input=script.encode() if script else (ROOT / "install.sh").read_bytes(), env={"PATH": tmp},
+                ["/bin/bash", "-s", "--", *args], input=script.encode() if script else (ROOT / "install.sh").read_bytes(), env={"PATH": tmp},
                 cwd=tmp, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             self.assertEqual(result.returncode, expected, result.stdout)
-            calls = (work / "calls").read_text()
+            calls = (work / "calls").read_text() if (work / "calls").exists() else ""
             if expected:
                 self.assertFalse((work / "launcher").exists())
             else:
@@ -102,7 +104,8 @@ if [[ $2 == - ]]; then /bin/cat >launcher; fi
             return calls
 
     script = (ROOT / "install.sh").read_text().split("<<'PY'\n")[1].split("\nPY\n")[0]
-    paths = ("release/install.py", "release/app.tar.xz", "release/start.sh",
+    paths = ("deploy/ecs_pg.py", "deploy/check-pg.cjs", "release/compose-external.yaml",
+             "release/install.py", "release/app.tar.xz", "release/start.sh",
              "release/compose.yaml", "release/entry.py", "deploy/main.py",
              "deploy/cluster.py", "deploy/smoke.cjs", "deploy/install-docker.sh")
     repo = "agentcore-group/agentcore-lightout-dashboard"
@@ -121,8 +124,9 @@ if [[ $2 == - ]]; then /bin/cat >launcher; fi
         data.seek(0)
         return data
 
-    def launch(self, download):
-        def check_files(fetch):
+    def launch(self, download, external=False):
+        def check_files(fetch, external_pg):
+            self.assertEqual(external_pg, external)
             self.assertEqual(os.environ["LIGHTOUT_REVISION"], self.rev)
             for path in self.paths:
                 self.assertEqual(fetch(path), (ROOT / path).read_bytes())
@@ -135,9 +139,18 @@ if [[ $2 == - ]]; then /bin/cat >launcher; fi
             self.assertNotEqual(namespace["__name__"], "__main__")
             namespace["main"] = main
 
-        with patch.dict(os.environ), patch("urllib.request.urlopen", side_effect=download):
+        args = ["-"] + (["--external-pg"] if external else [])
+        with patch.object(sys, "argv", args), patch.dict(os.environ), patch("urllib.request.urlopen", side_effect=download):
             exec(self.script, {"exec": load})
         main.assert_called_once()
+
+    def test_external_argument_survives_sudo_and_stdin(self):
+        for uid in (0, 1000):
+            calls = self.simulate(uid=uid, args=("--external-pg",))
+            self.assertIn("python3 -I - --external-pg", calls)
+        self.simulate(args=("--unknown",), expected=1)
+        self.simulate(args=("--external-pg", "ignored"), expected=1)
+        self.launch(Mock(return_value=self.archive()), external=True)
 
     def test_codeload_only(self):
         download = Mock(return_value=self.archive())

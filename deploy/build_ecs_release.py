@@ -9,6 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
     "release/install.py", "release/app.tar.xz", "release/compose.yaml",
+    "release/compose-external.yaml", "deploy/ecs_pg.py", "deploy/check-pg.cjs",
     "release/start.sh", "release/entry.py", "deploy/cluster.py",
     "deploy/main.py", "deploy/smoke.cjs", "deploy/install-docker.sh",
 )

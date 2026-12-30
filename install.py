@@ -7,9 +7,9 @@ import urllib.request
 import warnings
 
 BASE = "https://raw.githubusercontent.com/agentcore-group/agentcore-lightout-dashboard"
-REVISION = "a8a85285cb41e847d0c7e25fdd059912e867b32b"
+REVISION = "b80306375851f962e22baf790e0faf707b48d667"
 INSTALLERS = {
-    "default": ("release/install.py", "e378e803a6766ec95e7ea2600eb072e236b7a7235799297898de80afa86a7d65"),
+    "default": ("release/install.py", "5ab83a12b962cc33b7b08d362d7e143f8b530fea7dbda5aecce136f01ed94339"),
     "image": ("deploy/image.py", "f6b89ed19bf2a52af4688e222c5e82476baced2693ec213f0a2fbf7b7f8c6624"),
 }
 
