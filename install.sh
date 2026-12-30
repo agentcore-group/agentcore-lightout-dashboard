@@ -41,19 +41,81 @@ fi
 exec python3 -I - <<'PY'
 import hashlib
 import http.client
+import os
+import tarfile
 import urllib.request
 
 ref = "a8a85285cb41e847d0c7e25fdd059912e867b32b"
-expected = "e378e803a6766ec95e7ea2600eb072e236b7a7235799297898de80afa86a7d65"
-base = "https://raw.githubusercontent.com/agentcore-group/agentcore-lightout-dashboard"
-try:
-    with urllib.request.urlopen(base + "/" + ref + "/release/install.py", timeout=90) as response:
-        source = response.read()
-except (OSError, http.client.HTTPException) as exc:
-    raise SystemExit("无法下载安装程序，请检查网络后重试。{}".format(exc))
-if hashlib.sha256(source).hexdigest() != expected:
-    raise SystemExit("安装程序校验失败，已停止安装。")
-exec(compile(source, "release/install.py", "exec"), {"__name__": "__main__", "ref": ref})
+repo = "agentcore-group/agentcore-lightout-dashboard"
+checksums = {
+    "release/install.py": "e378e803a6766ec95e7ea2600eb072e236b7a7235799297898de80afa86a7d65",
+    "release/app.tar.xz": "07b6db0eb6d58bc933e61ed048df17115041e00962fc77fb5cc0aeeee989f703",
+    "release/compose.yaml": "e788afd2ba98986cb9133a26f115f29aa52329a148db3a796e6d95bde484a356",
+    "release/start.sh": "c1cda0668fbd9ecfee769e5e731f419ebd5f1fb7e319c26b8d13753967c73c6e",
+    "release/entry.py": "9c462f49a7e5935885b021bacc143d9acb88e530662cbbb4371243bb6b8366c6",
+    "deploy/cluster.py": "210bcb0a97dbf8801d7f643952744bb1d82fa00daf0e9470a38f26d580e356ab",
+    "deploy/main.py": "5f312b45e7250804d2ee84b7a1809991c1588d88096c8dbb9e8f4f990500e1df",
+    "deploy/smoke.cjs": "1f31780523bc371d8cbcb21541f282e9612d02565650465547ed16659e5d901d",
+    "deploy/install-docker.sh": "24e0797d5b75d2a22d5f84c3e2848f7d7bad88680737a060d7b29a4f134a7be2",
+}
+network_errors = (OSError, http.client.HTTPException)
+
+
+def archive_files():
+    url = "https://codeload.github.com/" + repo + "/tar.gz/" + ref
+    prefix = repo.split("/")[1] + "-" + ref + "/"
+    files = {}
+    with urllib.request.urlopen(url, timeout=90) as response:
+        with tarfile.open(fileobj=response, mode="r|gz") as archive:
+            for item in archive:
+                if not item.name.startswith(prefix):
+                    continue
+                name = item.name[len(prefix):]
+                if name not in checksums:
+                    continue
+                if not item.isfile() or name in files or item.size > 16 * 1024 * 1024:
+                    raise SystemExit("发行归档包含无效文件：" + name)
+                files[name] = archive.extractfile(item).read()
+    if files.keys() != checksums.keys():
+        raise tarfile.ReadError("发行归档缺少安装文件")
+    return files
+
+
+def api_files():
+    base = "https://api.github.com/repos/" + repo + "/contents/"
+    files = {}
+    for name in checksums:
+        request = urllib.request.Request(base + name + "?ref=" + ref,
+                                         headers={"Accept": "application/vnd.github.raw+json"})
+        with urllib.request.urlopen(request, timeout=90) as response:
+            files[name] = response.read(16 * 1024 * 1024 + 1)
+    return files
+
+
+def start():
+    print("正在下载 Dashboard 安装文件…", flush=True)
+    try:
+        files = archive_files()
+    except network_errors + (tarfile.TarError, EOFError) as exc:
+        print("GitHub 归档下载失败，改用 GitHub API。", exc, flush=True)
+        try:
+            files = api_files()
+        except network_errors as error:
+            raise SystemExit("无法下载，请检查 codeload.github.com 和 api.github.com 的 HTTPS 连通性及 API 配额。{}".format(error))
+
+    for name, expected in checksums.items():
+        if hashlib.sha256(files[name]).hexdigest() != expected:
+            raise SystemExit(name + " 校验失败，已停止安装。")
+
+    # 直接向发行版传入已校验的文件，避免调用旧版 Raw 下载器。
+    entry = "release/install.py"
+    namespace = {"__name__": "lightout_install", "ref": ref}
+    exec(compile(files[entry], entry, "exec"), namespace)
+    os.environ["LIGHTOUT_REVISION"] = ref
+    namespace["main"](files.__getitem__)
+
+
+start()
 PY
 ROOT
 }

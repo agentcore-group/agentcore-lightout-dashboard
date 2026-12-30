@@ -1,6 +1,8 @@
 """离线验证 README 的两个 ECS 入口，避免调用真实安装程序。"""
 import getpass
 import io
+import os
+import tarfile
 from pathlib import Path
 import runpy
 import subprocess
@@ -18,7 +20,11 @@ class BootstrapTest(unittest.TestCase):
     def test_readme_commands(self):
         cmd = "curl -fsSL " + bootstrap["BASE"] + "/main/install."
         lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
-        self.assertIn(cmd + "sh | bash", lines)
+        repo = "agentcore-group/agentcore-lightout-dashboard"
+        self.assertIn("curl -fsSL -H 'Accept: application/vnd.github.raw+json' "
+                      "https://api.github.com/repos/" + repo + "/contents/install.sh | bash", lines)
+        self.assertIn("curl -fsSL https://codeload.github.com/" + repo + "/tar.gz/main | "
+                      "tar -xzO agentcore-lightout-dashboard-main/install.sh | bash", lines)
         self.assertIn(cmd + "py | sudo python3 -I - image", lines)
 
     def test_dispatch_and_terminal(self):
@@ -92,26 +98,72 @@ if [[ $2 == - ]]; then /bin/cat >launcher; fi
             if expected:
                 self.assertFalse((work / "launcher").exists())
             else:
-                self.check_launcher((work / "launcher").read_text())
+                self.assertEqual((work / "launcher").read_text(), self.script + "\n")
             return calls
 
-    def check_launcher(self, script):
-        url = bootstrap["BASE"] + "/" + bootstrap["REVISION"] + "/release/install.py"
-        source = (ROOT / "release/install.py").read_bytes()
-        for data in (source, b"incomplete"):
-            run = Mock()
-            with patch("urllib.request.urlopen", return_value=io.BytesIO(data)) as fetch:
-                if data == source:
-                    exec(script, {"exec": run})
-                    code, namespace = run.call_args[0]
-                    self.assertEqual(code.co_filename, "release/install.py")
-                    self.assertEqual(namespace["ref"], bootstrap["REVISION"])
-                    self.assertEqual(namespace["__name__"], "__main__")
-                else:
-                    with self.assertRaisesRegex(SystemExit, "校验失败"):
-                        exec(script, {"exec": run})
-                    run.assert_not_called()
-                fetch.assert_called_once_with(url, timeout=90)
+    script = (ROOT / "install.sh").read_text().split("<<'PY'\n")[1].split("\nPY\n")[0]
+    paths = ("release/install.py", "release/app.tar.xz", "release/start.sh",
+             "release/compose.yaml", "release/entry.py", "deploy/main.py",
+             "deploy/cluster.py", "deploy/smoke.cjs", "deploy/install-docker.sh")
+    repo = "agentcore-group/agentcore-lightout-dashboard"
+    rev = bootstrap["REVISION"]
+
+    def archive(self, corrupt=False):
+        data = io.BytesIO()
+        with tarfile.open(fileobj=data, mode="w:gz", compresslevel=1) as tar:
+            for path in self.paths:
+                body = (ROOT / path).read_bytes()
+                if corrupt and path == "deploy/smoke.cjs":
+                    body += b"!"
+                member = tarfile.TarInfo("agentcore-lightout-dashboard-" + self.rev + "/" + path)
+                member.size = len(body)
+                tar.addfile(member, io.BytesIO(body))
+        data.seek(0)
+        return data
+
+    def launch(self, download):
+        def check_files(fetch):
+            self.assertEqual(os.environ["LIGHTOUT_REVISION"], self.rev)
+            for path in self.paths:
+                self.assertEqual(fetch(path), (ROOT / path).read_bytes())
+
+        main = Mock(side_effect=check_files)
+
+        def load(code, namespace):
+            self.assertEqual(code.co_filename, "release/install.py")
+            self.assertEqual(namespace["ref"], self.rev)
+            self.assertNotEqual(namespace["__name__"], "__main__")
+            namespace["main"] = main
+
+        with patch.dict(os.environ), patch("urllib.request.urlopen", side_effect=download):
+            exec(self.script, {"exec": load})
+        main.assert_called_once()
+
+    def test_codeload_only(self):
+        download = Mock(return_value=self.archive())
+        self.launch(download)
+        download.assert_called_once_with("https://codeload.github.com/" + self.repo + "/tar.gz/" + self.rev,
+                                         timeout=90)
+
+    def test_fallback_to_contents_api(self):
+        def download(request, timeout):
+            if isinstance(request, str):
+                raise ConnectionResetError()
+            self.assertEqual(request.get_header("Accept"), "application/vnd.github.raw+json")
+            base = "https://api.github.com/repos/" + self.repo + "/contents/"
+            self.assertTrue(request.full_url.startswith(base))
+            self.assertEqual(request.full_url.split("?")[1], "ref=" + self.rev)
+            path = request.full_url[len(base):].split("?")[0]
+            self.assertIn(path, self.paths)
+            return (ROOT / path).open("rb")
+
+        self.launch(download)
+
+    def test_refuse_corrupt_files_or_failed_download(self):
+        with self.assertRaisesRegex(SystemExit, "校验失败"):
+            self.launch(Mock(return_value=self.archive(corrupt=True)))
+        with self.assertRaisesRegex(SystemExit, "无法下载"):
+            self.launch(Mock(side_effect=ConnectionResetError()))
 
     def test_root_reuses_runtime(self):
         calls = self.simulate(packages="dnf")

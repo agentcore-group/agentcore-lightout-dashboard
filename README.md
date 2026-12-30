@@ -39,7 +39,7 @@
 通过 SSH 登录 ECS，用 root 或有 sudo 权限的账号执行下面一行命令。脚本会自动检查并补齐运行依赖，无需私有镜像仓库账号。
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/agentcore-group/agentcore-lightout-dashboard/main/install.sh | bash
+curl -fsSL -H 'Accept: application/vnd.github.raw+json' https://api.github.com/repos/agentcore-group/agentcore-lightout-dashboard/contents/install.sh | bash
 ```
 
 安装程序会下载并校验预编译应用，识别系统和已有 Docker 环境，按需补齐引擎或 Compose 插件，拉取运行镜像、安装依赖并初始化数据库。无需上传文件、克隆仓库、安装 Node.js 或构建镜像。首次安装需要能访问 GitHub、系统软件源、npm 软件源和至少一个容器镜像源（详见「安装遇到问题」）。
@@ -93,7 +93,13 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 <summary>安装遇到问题</summary>
 
 - 公网无法访问时，在 ECS 运行 `sudo bash /opt/lightout/deploy.sh ecs status`。确认应用健康、宿主机映射为 `0.0.0.0` 和实际端口，再核对公网 IP、入方向端口、访问者公网出口 IP 及系统防火墙。可用[安全组规则检测](https://help.aliyun.com/zh/ecs/user-guide/safety-set-of-rules-to-detect)核对来源与端口。安装时的健康检查仅验证服务器内部服务。
-- 如果无法下载安装脚本，请检查 ECS 能否通过 HTTPS 访问 `raw.githubusercontent.com`。
+- 单台 ECS 安装通过 GitHub API 获取脚本，优先从 `codeload.github.com` 下载固定版本的归档，归档下载失败时改用 GitHub API。无需访问 `raw.githubusercontent.com`。
+- 如果第一条命令返回 HTTP 403、429 或连接重置，可在 ECS 上改用以下命令。它只需访问 GitHub 归档服务即可获取安装文件。
+
+```bash
+curl -fsSL https://codeload.github.com/agentcore-group/agentcore-lightout-dashboard/tar.gz/main | tar -xzO agentcore-lightout-dashboard-main/install.sh | bash
+```
+
 - 已运行的 Docker 或 Moby 会直接复用。只有缺少 Compose 时才单独下载安装插件，不会重装引擎。若插件下载失败，请检查软件源网络。详见[支持的系统与安装方式](deploy/README.md#单机快速开始)。
 - 安装程序优先复用本地镜像。缺少 Node 或 PostgreSQL 时，按 Amazon ECR Public（`public.ecr.aws`）、DaoCloud（`docker.m.daocloud.io`）、1ms（`docker.1ms.run`）、Docker Hub 的顺序分别尝试，使用固定的 Linux x86_64 镜像摘要。无需配置 Docker 加速器。若所有源均失败，请检查 Docker 服务的出站网络和磁盘空间。
 - 镜像就绪后才会安装 npm 依赖。默认使用 `registry.npmmirror.com`，下载异常时重试 `registry.npmjs.org`。
