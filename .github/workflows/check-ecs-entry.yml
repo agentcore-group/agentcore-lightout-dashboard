@@ -19,8 +19,7 @@ jobs:
     steps:
       - name: Download the public entry point without credentials
         run: |
-          test "$GITHUB_REPOSITORY_ID" = "1518158082"
-          curl -4fm60 -H 'Accept:application/vnd.github.raw' https://api.github.com/repositories/1518158082/contents/install.sh > public.sh
+          curl -4fm60 -H 'Accept:application/vnd.github.raw' https://api.github.com/repos/agentcore-group/agentcore-lightout-dashboard/contents/install.sh > public.sh
           bash -n public.sh
       - name: Compare with the file from the triggering commit
         env:

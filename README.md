@@ -39,10 +39,10 @@
 通过 SSH 登录 ECS，用 root 或有 sudo 权限的账号执行下面一行命令。无需私有镜像仓库账号。
 
 ```bash
-curl -4fm60 -H 'Accept:application/vnd.github.raw' https://api.github.com/repositories/1518158082/contents/install.sh | bash
+curl -4fm60 -H 'Accept:application/vnd.github.raw' https://api.github.com/repos/agentcore-group/agentcore-lightout-dashboard/contents/install.sh | bash
 ```
 
-命令通过 GitHub API 获取本仓库的 [安装脚本](install.sh)。`1518158082` 是仓库 ID，无需替换。脚本下载限时 60 秒，后续安装不受此限制。
+命令通过 GitHub API 获取本仓库的[安装脚本](install.sh)。60 秒的超时限制仅适用于脚本下载。
 
 看到「正在下载 Dashboard 安装文件」后，脚本会从 `codeload.github.com` 下载指定版本的源码归档，提取并校验预编译应用和部署文件，然后按需安装 Docker 和 Compose、拉取运行镜像、安装依赖并初始化数据库。无需手动解压或构建镜像。
 

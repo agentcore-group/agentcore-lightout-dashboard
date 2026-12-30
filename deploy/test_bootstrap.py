@@ -23,7 +23,7 @@ class BootstrapTest(unittest.TestCase):
         ecs = lines[lines.index("## 单台 ECS"):lines.index("## ECS 预构建镜像")]
         self.assertEqual([line for line in ecs if line.startswith("curl ")], [
             "curl -4fm60 -H 'Accept:application/vnd.github.raw' "
-            "https://api.github.com/repositories/1518158082/contents/install.sh | bash"
+            "https://api.github.com/repos/agentcore-group/agentcore-lightout-dashboard/contents/install.sh | bash"
         ])
         self.assertIn(cmd + "py | sudo python3 -I - image", lines)
 

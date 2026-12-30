@@ -38,7 +38,7 @@ docker build --platform linux/amd64 --build-arg COMMIT_SHA="${CI_COMMIT_SHA:?}" 
 
 ## 更新 ECS 一键安装入口
 
-单台 ECS 的安装命令通过 GitHub API 读取默认分支上的 [install.sh](../install.sh)。数字 `1518158082` 是本仓库 ID，`Accept` 请求头让 API 直接返回脚本文本。脚本按内部固定的提交号从 GitHub 源码归档中提取安装文件，逐个核对 SHA-256。归档服务不可用时尝试 GitHub API。
+单台 ECS 的安装命令通过 GitHub API 读取默认分支上的 [install.sh](../install.sh)。安装地址使用组织名和仓库名，`Accept` 请求头让 API 直接返回脚本文本。脚本按内部固定的提交号从 GitHub 源码归档中提取安装文件，逐个核对 SHA-256。归档服务不可用时尝试 GitHub API。
 
 合入 `main` 后，新安装会立即使用更新后的脚本。请先验证脚本引用的提交可公开下载。[入口检查](../.github/workflows/check-ecs-entry.yml)会匿名下载脚本，并与提交中的文件逐字节比较。版本更新无需修改 README 命令。
 
