@@ -32,6 +32,14 @@ docker build --platform linux/amd64 --build-arg COMMIT_SHA="${CI_COMMIT_SHA:?}" 
 
 3. 在隔离环境检查服务启动、登录、数据库、静态资源和代码图谱依赖。使用已授权的 Docker 登录或流水线受保护凭据执行 `docker push "$IMAGE"`。记录镜像摘要，并从独立客户端检查拉取。确认匿名请求被拒绝。
 4. 将同一完整版本地址填入 `deploy/image.py` 和两份部署 YAML。新装时 Job、wait-db 和 app 使用同一镜像。修改清单后运行 `python3 deploy/sync_readme.py` 更新首页的完整 YAML 示例。不要覆盖已发布的旧标签。旧集群仅更新 Deployment 的 app、wait-db。
-5. 提交部署文件后，在 README 相应的一键命令中将 `ref` 更新为该版本的完整 GitHub 提交号。使用全新 ECS 验证安装和重复运行，在 ACK、ACS 验证免密组件、云盘、数据库 TLS 及入口控制。确认仓库可以拉取后再发布可用的客户入口。
+5. 提交部署文件后，按下节更新统一安装入口。使用全新 ECS 验证安装和重复运行，在 ACK、ACS 验证免密组件、云盘、数据库 TLS 及入口控制。确认仓库可以拉取后再发布可用的客户入口。
 
 旧版安装器脚本保留供兼容性测试。现行 Kubernetes 交付物为 [YAML 清单](kubernetes/README.md)。
+
+## 更新 ECS 一键安装入口
+
+两种 ECS 安装方式共用根目录的 [install.py](../install.py)。先提交并确认两个安装脚本及其依赖均可从 GitHub 下载，再单独更新入口。README 中的命令保持不变。
+
+1. 将 `REVISION` 设为上述提交的完整 40 位提交号。
+2. 在该提交对应的目录运行 `shasum -a 256 release/install.py deploy/image.py`，将两个摘要分别填入 `INSTALLERS` 的 `default` 和 `image`。
+3. 运行 `python3 -B -m unittest discover -s deploy -p 'test_bootstrap.py'`，确认版本、校验和安装参数正确，再提交入口文件。

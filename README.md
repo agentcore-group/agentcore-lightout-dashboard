@@ -36,10 +36,10 @@
 
 ### 一键安装
 
-通过 SSH 登录 ECS，在交互式终端执行以下命令。系统需要 Python 3.6 及以上版本、Bash 和 sudo 权限。此方式可直接从 GitHub 下载应用，无需私有镜像仓库账号。
+通过 SSH 登录 ECS，在交互式终端执行以下命令。系统需安装 curl、Bash 和 Python 3.6 或更高版本，并具备 sudo 权限。此方式可直接从 GitHub 下载应用，无需私有镜像仓库账号。
 
 ```bash
-sudo python3 -Ic 'import urllib.request as u;ref="a8a85285cb41e847d0c7e25fdd059912e867b32b";exec(u.urlopen("https://raw.githubusercontent.com/agentcore-group/agentcore-lightout-dashboard/"+ref+"/release/install.py",timeout=90).read())'
+curl -fsSL https://raw.githubusercontent.com/agentcore-group/agentcore-lightout-dashboard/main/install.py | sudo python3 -I
 ```
 
 安装程序会下载并校验预编译应用，识别系统和已有 Docker 环境，按需补齐引擎或 Compose 插件，拉取运行镜像、安装依赖并初始化数据库。无需上传文件、克隆仓库、安装 Node.js 或构建镜像。首次安装需要能访问 GitHub、系统软件源、npm 软件源和至少一个容器镜像源（详见「安装遇到问题」）。
@@ -105,10 +105,10 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 
 适用于有 Dashboard 镜像读取权限的 Linux x86_64 ECS。与上面的安装方式二选一。请先[配置安全组](#配置-ecs-安全组)。脚本会检查并按需安装 Docker 和 Compose，直接拉取应用镜像 `registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1`（Dashboard v0.1.1）和 PostgreSQL 16，无需在 ECS 上构建镜像或运行 npm。
 
-在 ECS 终端运行下面一行。部署脚本从 GitHub 下载。安装程序以 root 运行，可复用这台 ECS 上 root 的 Docker 登录。若私有镜像需要鉴权，按提示输入 ACR 用户名和访问密码。临时登录仅供本次拉取，不写入应用配置。
+在 ECS 终端执行同一条安装命令，末尾加上 `- image` 选择镜像版。安装程序以 root 运行，可复用这台 ECS 上 root 的 Docker 登录。若私有镜像需要鉴权，按提示输入 ACR 用户名和访问密码。临时登录仅供本次拉取，不写入应用配置。
 
 ```bash
-sudo python3 -Ic 'import urllib.request as u;ref="a8a85285cb41e847d0c7e25fdd059912e867b32b";exec(u.urlopen("https://raw.githubusercontent.com/agentcore-group/agentcore-lightout-dashboard/"+ref+"/deploy/image.py",timeout=90).read())'
+curl -fsSL https://raw.githubusercontent.com/agentcore-group/agentcore-lightout-dashboard/main/install.py | sudo python3 -I - image
 ```
 
 访问安装输出中的 `http://<ECS公网IP>:<实际端口>/`。用户为 `admin`，用第一条命令获取初始密码。

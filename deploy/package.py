@@ -40,7 +40,7 @@ def pack():
             checksum = Path(tmp)/"images.sha256"
             checksum.write_text(digest(images)+"\n")
         else:
-            files.extend(["Dockerfile",".dockerignore",".gitignore","backend/.gitignore","backend/package.json",
+            files.extend(["install.py","deploy/test_bootstrap.py","Dockerfile",".dockerignore",".gitignore","backend/.gitignore","backend/package.json",
                           "backend/package-lock.json","backend/tsconfig.json","backend/postgres/init.sql",
                           "index.html","scripts/hash-assets.mjs","deploy/test_deploy.py",
                           "deploy/sync_readme.py","deploy/test_image.py","deploy/test_ports.py","deploy/test_installer.py","deploy/test_engine.py","deploy/make_installer.py",
