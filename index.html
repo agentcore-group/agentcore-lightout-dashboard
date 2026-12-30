@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>黑灯产线 · Agent 研发运营平台</title>
+<!-- UI-01（REQ-2026-1521）：Design Tokens 先于 style.css 登记（设计 §2.1） -->
+<!-- REQ-2026-1747（FE-1/FE-4，design §5）：首屏三件 tokens/style/hd-icons 保持阻塞 + preload 提前发起；
+     dlv-phase3.css（reqDetail）与 views-delivery-token.css（dashboard）移出首屏，由 HDLoader 随 bundle 注入。
+     ?v= 内容哈希由 scripts/hash-assets.mjs 生成（提交前运行，产物入库）；index.html no-cache 保证部署后首次导航即取新引用。 -->
+<link rel="preload" as="style" href="assets/css/tokens.css?v=c5643fb90f">
+<link rel="preload" as="style" href="assets/css/style.css?v=a0ed0370a2">
+<link rel="preload" as="style" href="assets/icons/hd-icons.css?v=53b9abb99b">
+<link rel="stylesheet" href="assets/css/tokens.css?v=c5643fb90f">
+<link rel="stylesheet" href="assets/css/style.css?v=a0ed0370a2">
+<!-- ICON-01（REQ-2026-1532）：黑灯图标尺寸/状态令牌，须在原样式后引入（资源包契约） -->
+<link rel="stylesheet" href="assets/icons/hd-icons.css?v=53b9abb99b">
+<!-- REQ-2026-1747：内嵌资产清单（哈希 + bundle 分组 + css 映射；scripts/hash-assets.mjs 生成，HDLoader 消费） -->
+<script type="application/json" id="hd-asset-manifest">{"files":{"assets/js/api.js":"abfc36ed6f","assets/js/app.js":"747071c675","assets/js/auth.js":"0c13b59bf6","assets/js/components.js":"d0d4ab754f","assets/js/data.js":"943a5b3a78","assets/js/dlv-markdown.js":"afc3de8d49","assets/js/dlv-reading.js":"77be4431fa","assets/js/hd-loader.js":"f20decd7c8","assets/js/icons-blacklight.js":"628e4fe46e","assets/js/poll-lifecycle.js":"9b8576d0c1","assets/js/snapshot-hub.js":"dc6422842c","assets/js/ui.js":"c7a45205ae","assets/js/views-agent-analysis.js":"23ff1ce0c1","assets/js/views-agent-review.js":"d6e4f8aaf0","assets/js/views-agent-teams.js":"6d95b5b74d","assets/js/views-agent-transcript.js":"db326cc5fe","assets/js/views-agent.js":"65a77cc3e4","assets/js/views-audit-logs.js":"f6dbbce331","assets/js/views-batch-compare.js":"08e6c32e6b","assets/js/views-charts.js":"d7c4476bb0","assets/js/views-cicd.js":"68e4301e35","assets/js/views-cloud.js":"cd2829c34e","assets/js/views-code-graph.js":"c3c574b15e","assets/js/views-comparison.js":"99ec74805e","assets/js/views-delivery-overview.js":"26b1322c05","assets/js/views-dep-graph.js":"5b5c7fadf5","assets/js/views-design-assets.js":"a605edf596","assets/js/views-design-digest.js":"0dcb453703","assets/js/views-design-system.js":"93f69e30e6","assets/js/views-mcp-host.js":"da0ed76787","assets/js/views-overview.js":"3f1d92ab0e","assets/js/views-prod-obs-attribution.js":"c716791cff","assets/js/views-prod-obs-stats.js":"c292d693c8","assets/js/views-prod-obs-suggestions.js":"48bf9c9222","assets/js/views-production-observation.js":"9eb256294a","assets/js/views-profile.js":"04a1fd24cb","assets/js/views-projects.js":"c8e2c0c266","assets/js/views-queue.js":"220b9bd234","assets/js/views-repos.js":"7d1687d6cd","assets/js/views-req-continue-modify.js":"181c03845e","assets/js/views-req-create.js":"406b2a9e54","assets/js/views-req-detail.js":"d41995cf18","assets/js/views-req-dispatch.js":"e8275d4b2a","assets/js/views-req-edit.js":"e4703ca97d","assets/js/views-req-editor.js":"684596149a","assets/js/views-req-kanban.js":"ae1a381884","assets/js/views-req-observation.js":"68697ad3c0","assets/js/views-req-personal.js":"6d73b55b69","assets/js/views-req-rounds.js":"c5a36f10cb","assets/js/views-req-subtask-replay.js":"23e04cfd85","assets/js/views-req-team-task.js":"5688b4855c","assets/js/views-requirement-forward.js":"3c1a1950d1","assets/js/views-requirements-deliverables.js":"203c7fff32","assets/js/views-requirements.js":"631da6e842","assets/js/views-review-evidence.js":"9db5680501","assets/js/views-review-fix-evidence.js":"66bcb6dffd","assets/js/views-review-report.js":"d39efcad75","assets/js/views-settings.js":"45d3de3985","assets/js/views-stage-pipeline.js":"3145895a52","assets/js/views-team-efficiency.js":"d3b02e3725","assets/js/views-tl-comm.js":"5f2495717e","assets/js/views-tl-duty.js":"907fd28b34","assets/js/views-token-insight.js":"5881b1dc72","assets/js/views-users.js":"7237050117","assets/js/views-visual-acceptance.js":"41f5f1a60c","assets/css/dlv-phase3.css":"ec9444bdc5","assets/css/dlv-phase4.css":"c59afe145e","assets/css/style.css":"a0ed0370a2","assets/css/tokens.css":"c5643fb90f","assets/css/views-delivery-token.css":"07fef56c6d","assets/icons/hd-icons.css":"53b9abb99b"},"bundles":{"dashboard":["views-charts.js","views-overview.js","views-repos.js","views-cicd.js","views-agent.js","views-delivery-overview.js","views-token-insight.js","views-agent-transcript.js"],"reqList":["views-requirements.js","views-req-personal.js","views-req-kanban.js"],"reqDetail":["views-req-detail.js","views-req-rounds.js","views-req-observation.js","views-stage-pipeline.js","views-req-team-task.js","views-req-subtask-replay.js","dlv-markdown.js","dlv-reading.js","views-requirements-deliverables.js","views-design-digest.js","views-design-system.js","views-visual-acceptance.js","views-comparison.js","views-agent-transcript.js"],"reqActions":["views-req-editor.js","views-req-create.js","views-req-continue-modify.js","views-req-edit.js","views-req-dispatch.js","views-design-assets.js","views-tl-comm.js","views-requirement-forward.js"],"queue":["views-queue.js","views-code-graph.js","views-dep-graph.js"],"projectHost":["views-projects.js","views-cloud.js","views-repos.js","views-cicd.js","views-mcp-host.js"],"agentTeams":["views-agent-teams.js"],"repos":["views-repos.js","views-code-graph.js"],"cicd":["views-cicd.js","views-stage-pipeline.js"],"review":["views-review-report.js","views-review-evidence.js","views-req-observation.js","views-agent-analysis.js","views-agent-review.js"],"users":["views-users.js"],"audit":["views-audit-logs.js"],"settings":["views-mcp-host.js","views-settings.js"],"profile":["views-profile.js"],"agent":["views-agent.js","views-agent-transcript.js"],"batchCompare":["views-batch-compare.js","views-comparison.js"],"prodObs":["views-token-insight.js","views-team-efficiency.js","views-production-observation.js","views-req-observation.js","views-req-subtask-replay.js","views-stage-pipeline.js","views-review-report.js","views-review-evidence.js","views-agent-analysis.js","views-agent-review.js","views-batch-compare.js","views-comparison.js","views-tl-duty.js","views-prod-obs-stats.js","views-review-fix-evidence.js","views-prod-obs-attribution.js","views-prod-obs-suggestions.js"]},"css":{"reqDetail":["assets/css/dlv-phase3.css","assets/css/dlv-phase4.css"],"dashboard":["assets/css/views-delivery-token.css"]}}</script>
+<script>
+/* 首帧引导（UI-01 设计 §2.3/§1.5）：先于首帧恢复主题与折叠偏好，避免闪烁。
+   不依赖任何业务 JS；首次访问跟随系统；偏好存 localStorage，与会话生命周期解耦。 */
+(function () {
+  try {
+    var pref = localStorage.getItem('hd-theme');
+    if (pref !== 'light' && pref !== 'dark') pref = 'system';
+    var resolved = pref;
+    if (pref === 'system') {
+      resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.themePref = pref;
+    if (localStorage.getItem('hd-nav-folded') === '1') document.documentElement.dataset.navFolded = '1';
+  } catch (e) { document.documentElement.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+})();
+</script>
+</head>
+<body>
+<div id="app">
+  <!-- 侧栏/顶栏内容由 app.js 经 components.js 构建器渲染（与 visual-lab 共享真实实现） -->
+  <aside id="sidebar" aria-label="主导航"></aside>
+  <div id="shade"></div>
+  <div id="workspace">
+    <header id="topbar"></header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+
+<div id="auth-root"></div>
+<div id="modal-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+
+<!-- REQ-2026-1747（FE-1，design §3.1）：核心链同步登记（10 个），其余 46 个 views-* 由 HDLoader 路由级延迟注入。
+     加载序：api→data→snapshot-hub→poll-lifecycle→ui→icons-blacklight→components→hd-loader→auth→app。
+     views-users/views-profile 改为按需 bundle（加载期零副作用，仅各自路由运行时消费）。
+     新登记序即新契约（AGENTS.md Layout 节序描述同步更新）。 -->
+<script src="assets/js/api.js?v=abfc36ed6f"></script>
+<script src="assets/js/data.js?v=943a5b3a78"></script>
+<!-- REQ-2026-1723 阶段一：统一只读快照缓存与同参并发合并（登出/401 全清；零 DOM 依赖，晚于 data.js） -->
+<script src="assets/js/snapshot-hub.js?v=dc6422842c"></script>
+<!-- REQ-2026-1723 阶段一：统一轮询生命周期（防重叠/退避/hidden 暂停+恢复刷新/卸载停/登出停） -->
+<script src="assets/js/poll-lifecycle.js?v=9b8576d0c1"></script>
+<script src="assets/js/ui.js?v=c7a45205ae"></script>
+<!-- ICON-01（REQ-2026-1532）：hd-* 图标键表，须晚于 ui.js（ICON_SVG 已定义）、早于 components.js/views-*/app.js -->
+<script src="assets/js/icons-blacklight.js?v=628e4fe46e"></script>
+<script src="assets/js/components.js?v=d0d4ab754f"></script>
+<!-- REQ-2026-1747：路由级延迟加载器 HDLoader + 视图销毁注册表 HDTeardown + 入口桩（零 DOM 加载期依赖） -->
+<script src="assets/js/hd-loader.js?v=f20decd7c8"></script>
+<script src="assets/js/auth.js?v=0c13b59bf6"></script>
+<script src="assets/js/app.js?v=747071c675"></script>
+</body>
+</html>

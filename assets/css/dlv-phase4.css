@@ -1,0 +1,167 @@
+/* ============================================================
+   REQ-2026-1744 → REQ-2026-1757 · 交付成果四期「阅读区」样式（新增载体）
+   设计：docs/design/2026-12-27-req-2026-1757-deliverables-phase4-reading.md §4/§12
+   纪律（沿用三期 TL 裁定 UI-01 additive）：
+   - 全部选择器限定 #req-deliverables / [data-dlv-*] / body[data-dlv-focus] 作用域；
+   - 仅消费既有 --dlv-* 令牌组（tokens.css 明暗两态，html[data-theme] 驱动），
+     零新增裸 hex、零新增令牌；明暗对比度见设计 §12.3（正文≥4.5:1 / 次要≥3:1）。
+   - 阅读区单层容器（dlv4-read），无卡中卡：目录/pane/顶栏无独立卡片边框/阴影，
+     分层仅 1px var(--dlv-line) 细分隔线（目录右缘 / pane 中缝 / 顶栏下缘）。
+   - 断点 1100/740/410（与三期 740/410 对齐）；断点行为全部 CSS 媒体查询，
+     无 resize 监听、无 JS 重排（AC8 恢复宽屏文档对与滚动位置不丢）。
+   ============================================================ */
+
+/* ---------- 阅读态专用内容宽度（列表态 dlv3-wrap min(996px,92%) 逐字不动） ---------- */
+#req-deliverables .dlv4-wrap{width:min(1440px,96%);margin:auto}
+
+/* ---------- 阅读顶栏（细分隔线分层，无卡片） ---------- */
+#req-deliverables .dlv4-topbar{display:flex;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid var(--dlv-line);flex-wrap:wrap}
+#req-deliverables .dlv4-topbtn{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--dlv-fg);border:1px solid var(--dlv-line);border-radius:13px;background:var(--dlv-card);padding:7px 13px;box-shadow:var(--dlv-shadow)}
+#req-deliverables .dlv4-topbtn[aria-pressed="true"]{background:var(--dlv-soft);color:var(--dlv-blue);border-color:var(--dlv-blue)}
+#req-deliverables .dlv4-topbtn svg{width:15px;height:15px}
+#req-deliverables .dlv4-exitfocus-btn{display:none}
+#req-deliverables .dlv4-drawer-btn{display:none}
+
+/* ---------- 双栏骨架（单层容器；左目录 sticky + 右正文） ---------- */
+#req-deliverables .dlv4-read{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;align-items:start;position:relative}
+#req-deliverables .dlv4-catalog{position:sticky;top:0;align-self:start;max-height:calc(100vh - 190px);overflow-y:auto;border-right:1px solid var(--dlv-line);padding:12px 12px 12px 0;min-width:0}
+#req-deliverables .dlv4-panes{min-width:0;position:relative;padding-left:16px}
+
+/* ---------- 目录搜索与条目 ---------- */
+#req-deliverables .dlv4-search{width:100%;box-sizing:border-box;border:1px solid var(--dlv-line);background:var(--dlv-card);color:var(--dlv-fg);border-radius:10px;padding:7px 11px;font:inherit;font-size:12.5px}
+#req-deliverables .dlv4-search::placeholder{color:var(--dlv-muted)}
+#req-deliverables .dlv4-search:focus-visible{outline:3px solid var(--dlv-focus);outline-offset:2px}
+#req-deliverables .dlv4-search-hint{font-size:11px;color:var(--dlv-muted);margin:5px 2px 8px;line-height:1.5}
+#req-deliverables .dlv4-cat-list{display:flex;flex-direction:column;gap:2px}
+#req-deliverables .dlv4-cat-round{font-size:12px;font-weight:600;color:var(--dlv-fg);margin:12px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--dlv-line)}
+#req-deliverables .dlv4-cat-group{font-size:11px;color:var(--dlv-muted);margin:9px 0 3px;font-weight:600}
+#req-deliverables .dlv4-cat-empty{font-size:12px;color:var(--dlv-muted);padding:6px 2px;line-height:1.6}
+#req-deliverables .dlv4-cat-item{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:5px 6px;border-radius:8px;font-size:12.5px;color:var(--dlv-fg);min-width:0;line-height:1.5}
+#req-deliverables .dlv4-cat-item:hover{background:var(--dlv-soft)}
+#req-deliverables .dlv4-cat-item[aria-current="true"]{background:var(--dlv-soft);box-shadow:inset 0 0 0 1px var(--dlv-blue)}
+#req-deliverables .dlv4-cat-ico{display:inline-flex;line-height:0;color:var(--dlv-muted);flex:none}
+#req-deliverables .dlv4-cat-ico svg{width:14px;height:14px}
+#req-deliverables .dlv4-cat-cat{flex:none;font-size:10.5px;color:var(--dlv-muted);border:1px solid var(--dlv-line);border-radius:6px;padding:0 5px;white-space:nowrap}
+#req-deliverables .dlv4-cat-item .bdg{flex:none;font-size:10px;padding:0 6px}
+#req-deliverables .dlv4-cat-heading{color:var(--dlv-muted)}
+#req-deliverables .dlv4-cat-hname{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dlv-fg)}
+#req-deliverables .dlv4-cat-htext{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- 长文件名中段省略（head ellipsis + tail 扩展名区 + title 全称） ---------- */
+#req-deliverables .dlv4-name{display:flex;min-width:0;flex:1;align-items:baseline}
+#req-deliverables .dlv4-name-head{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#req-deliverables .dlv4-name-tail{flex:none;white-space:nowrap}
+
+/* ---------- pane（独立滚动容器；单层无套卡） ---------- */
+#req-deliverables .dlv4-pane{min-width:0;border-radius:10px}
+#req-deliverables .dlv4-pane-active{outline:2px solid var(--dlv-focus);outline-offset:2px}
+#req-deliverables .dlv4-pane-head{display:flex;align-items:center;gap:7px;padding:9px 4px;border-bottom:1px solid var(--dlv-line);flex-wrap:wrap}
+#req-deliverables .dlv4-pane-tag{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--dlv-soft);color:var(--dlv-blue);font-size:12px;font-weight:600}
+#req-deliverables .dlv4-pane-name{font-size:13.5px;font-weight:550;flex:1 1 130px;min-width:96px}
+#req-deliverables .dlv4-pane-empty-name{font-size:13px;color:var(--dlv-muted)}
+#req-deliverables .dlv4-push{margin-left:auto}
+#req-deliverables .dlv4-pane-head .bdg{flex:none;font-size:10.5px}
+#req-deliverables .dlv4-toc-select{max-width:130px;font-size:12px;padding:4px 8px;border:1px solid var(--dlv-line);border-radius:8px;background:var(--dlv-card);color:var(--dlv-fg)}
+#req-deliverables .dlv4-toc-trunc{font-size:10.5px;color:var(--dlv-muted)}
+#req-deliverables .dlv4-iconbtn{display:inline-flex;padding:5px;color:var(--dlv-blue);border-radius:8px;flex:none}
+#req-deliverables .dlv4-iconbtn svg{width:15px;height:15px}
+#req-deliverables .dlv4-pane-content{overflow-y:auto;height:calc(100vh - 230px);min-height:320px;overflow-wrap:anywhere;padding:6px 4px;color:var(--dlv-fg)}
+#req-deliverables .dlv4-pane-content:focus-visible{outline:3px solid var(--dlv-focus);outline-offset:-2px}
+
+/* ---------- 并排核对（>1100 双 pane 中缝细分隔线） ---------- */
+#req-deliverables .dlv4-panes[data-compare="1"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;align-items:start}
+#req-deliverables .dlv4-panes[data-compare="1"] .dlv4-pane[data-pane="B"]{border-left:1px solid var(--dlv-line);padding-left:14px}
+#req-deliverables .dlv4-abtabs{display:none;gap:8px;padding:8px 0}
+#req-deliverables .dlv4-abtab{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;padding:7px 10px;border:1px solid var(--dlv-line);border-radius:10px;background:var(--dlv-card);color:var(--dlv-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#req-deliverables .dlv4-abtab.active{background:var(--dlv-soft);color:var(--dlv-blue);border-color:var(--dlv-blue)}
+
+/* ---------- 正文渲染（markdown / 纯文本 / 图片） ---------- */
+#req-deliverables .dlv4-md{line-height:1.9;font-size:14px}
+#req-deliverables .dlv4-md table{border-collapse:collapse}
+#req-deliverables .dlv4-plain{white-space:pre-wrap;word-break:break-word;font:12.5px/1.8 var(--font-mono);margin:0;color:var(--dlv-fg)}
+#req-deliverables .dlv4-img{max-width:100%;height:auto;border-radius:10px;display:block}
+#req-deliverables .dlv4-banner{display:flex;align-items:flex-start;gap:6px;color:var(--dlv-amber);font-size:12.5px;line-height:1.7;border:1px solid var(--dlv-amber);border-radius:8px;padding:6px 10px;margin-bottom:10px;background:var(--dlv-warm)}
+#req-deliverables .dlv4-banner svg{width:14px;height:14px;flex:none;margin-top:2px}
+
+/* ---------- 围栏代码复制按钮（渲染器输出零改写，additive 注入头栏） ---------- */
+#req-deliverables .dlv4-pane-content .dlv-md-code-copy{font-size:11px;color:var(--dlv-blue);padding:2px 9px;border-radius:6px;flex:none}
+#req-deliverables .dlv4-pane-content .dlv-md-code-copy:hover{background:var(--dlv-soft)}
+
+/* ---------- 边界态（空 / 超大真截断 / 失效 / 选择对照） ---------- */
+#req-deliverables .dlv4-state{padding:22px 6px;color:var(--dlv-muted);font-size:13px;line-height:1.8;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#req-deliverables .dlv4-state-title{display:flex;align-items:center;gap:7px;color:var(--dlv-fg);font-size:14px;font-weight:550;flex-wrap:wrap}
+#req-deliverables .dlv4-state-title svg{width:16px;height:16px}
+#req-deliverables .dlv4-state-sub{color:var(--dlv-muted);font-size:12.5px;overflow-wrap:anywhere}
+#req-deliverables .dlv4-err .dlv4-state-title{color:var(--dlv-amber)}
+#req-deliverables .dlv4-retry{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dlv-blue);border:1px solid var(--dlv-line);border-radius:9px;padding:6px 12px;background:var(--dlv-card)}
+#req-deliverables .dlv4-retry:disabled{opacity:.5;cursor:default}
+#req-deliverables .dlv4-retry svg{width:14px;height:14px}
+#req-deliverables .dlv4-truncnote{display:flex;gap:8px;align-items:flex-start;background:var(--dlv-warm);color:var(--dlv-amber);border-radius:10px;padding:9px 12px;font-size:12.5px;line-height:1.7;margin-bottom:12px;flex-wrap:wrap}
+#req-deliverables .dlv4-truncnote svg{width:14px;height:14px;flex:none;margin-top:2px}
+#req-deliverables .dlv4-trunc-dl{display:inline-flex;align-items:center;gap:5px;color:var(--dlv-blue);font-size:12px;margin-left:auto}
+#req-deliverables .dlv4-trunc-dl svg{width:13px;height:13px}
+#req-deliverables .dlv4-choose-list{display:flex;flex-direction:column;gap:2px;width:100%;margin-top:6px}
+
+/* ---------- 缺失最终报告态（候选 + 依据，单层容器） ---------- */
+#req-deliverables .dlv4-missing{padding:18px 4px;max-width:74ch;display:flex;flex-direction:column;gap:9px}
+#req-deliverables .dlv4-missing-title{font-size:16px;font-weight:600;color:var(--dlv-fg)}
+#req-deliverables .dlv4-missing-basis{font-size:12.5px;color:var(--dlv-muted);line-height:1.8;overflow-wrap:anywhere}
+#req-deliverables .dlv4-missing-rule{font-size:12px;color:var(--dlv-muted);line-height:1.7;border-left:2px solid var(--dlv-line);padding-left:10px}
+#req-deliverables .dlv4-missing-cands{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+
+/* ---------- 列表态两处 additive 阅读入口（既有 DOM 次序逐字节不变） ---------- */
+#req-deliverables .dlv3-read{background:var(--dlv-soft);border-radius:20px;font-weight:500;padding:5px 15px;font-size:13px;color:var(--dlv-blue);flex:none}
+#req-deliverables .dlv4-enter{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--dlv-fg);border:1px solid var(--dlv-line);border-radius:13px;background:var(--dlv-card);box-shadow:var(--dlv-shadow);padding:8px 14px;margin-left:9px;flex:none}
+#req-deliverables .dlv4-enter svg{width:15px;height:15px;color:var(--dlv-blue)}
+#req-deliverables .dlv3-file[data-dlv-last-read]{box-shadow:inset 0 0 0 1px var(--dlv-blue);border-radius:10px}
+
+/* ---------- 专注模式（body[data-dlv-focus] 属性作用域；周边弱化渐进增强 :has()） ---------- */
+body[data-dlv-focus="1"] #req-deliverables .dlv4-catalog{display:none}
+body[data-dlv-focus="1"] #req-deliverables .dlv3-toolbar{display:none}
+body[data-dlv-focus="1"] #req-deliverables .dlv4-read{grid-template-columns:minmax(0,1fr)}
+body[data-dlv-focus="1"] #req-deliverables .dlv4-compare-btn,
+body[data-dlv-focus="1"] #req-deliverables .dlv4-focus-btn,
+body[data-dlv-focus="1"] #req-deliverables .dlv4-drawer-btn{display:none}
+body[data-dlv-focus="1"] #req-deliverables .dlv4-exitfocus-btn{display:inline-flex}
+body[data-dlv-focus="1"] #req-deliverables .dlv4-panes{padding-left:0}
+/* 周边非正文列弱化（仅 opacity，不改 pointer-events、不删节点）；:has() 不可用浏览器自动跳过 */
+body[data-dlv-focus="1"] #main .grid.g-2-1 > div:not(:has(#req-deliverables)){opacity:.35}
+body[data-dlv-focus="1"] #main .grid.g-2-1 > div:has(#req-deliverables) > :not(#req-deliverables){opacity:.35}
+
+/* ---------- 断点 ≤1100px：并排降级单栏 A/B 切换（目录左列 220px） ---------- */
+@media (max-width:1100px){
+  #req-deliverables .dlv4-read{grid-template-columns:220px minmax(0,1fr)}
+  #req-deliverables .dlv4-panes[data-compare="1"]{display:block}
+  #req-deliverables .dlv4-panes[data-compare="1"] .dlv4-pane[data-pane="B"]{border-left:0;padding-left:0}
+  #req-deliverables .dlv4-abtabs{display:flex}
+  /* 非可见 pane 保持挂载（visibility+absolute 保留 scrollTop，恢复宽屏不丢位置，AC8） */
+  #req-deliverables .dlv4-panes[data-compare="1"][data-narrow-tab="A"] .dlv4-pane[data-pane="B"],
+  #req-deliverables .dlv4-panes[data-compare="1"][data-narrow-tab="B"] .dlv4-pane[data-pane="A"]{
+    position:absolute;inset:0;visibility:hidden;pointer-events:none
+  }
+}
+
+/* ---------- 断点 ≤740px：目录抽屉（覆盖层不占布局宽）+ 单栏 ---------- */
+@media (max-width:740px){
+  #req-deliverables .dlv4-read{grid-template-columns:minmax(0,1fr)}
+  #req-deliverables .dlv4-catalog{display:none}
+  #req-deliverables .dlv4-read[data-drawer="1"] .dlv4-catalog{
+    display:block;position:absolute;z-index:6;left:0;top:0;bottom:0;width:min(300px,86%);
+    background:var(--dlv-card);border-right:1px solid var(--dlv-line);box-shadow:var(--dlv-shadow);
+    max-height:none;overflow-y:auto;padding:12px;align-self:stretch
+  }
+  #req-deliverables .dlv4-drawer-btn{display:inline-flex}
+  #req-deliverables .dlv4-panes{padding-left:0}
+  #req-deliverables .dlv4-pane-content{height:calc(100vh - 250px)}
+  #req-deliverables .dlv4-topbtn{font-size:12px;padding:6px 10px}
+}
+
+/* ---------- 断点 ≤410px：紧凑内边距 ---------- */
+@media (max-width:410px){
+  #req-deliverables .dlv4-topbar{gap:6px;padding:9px 0}
+  #req-deliverables .dlv4-topbtn{padding:5px 8px;font-size:11.5px}
+  #req-deliverables .dlv4-pane-content{padding:4px 2px;min-height:260px}
+  #req-deliverables .dlv4-cat-item{font-size:12px;padding:4px 5px}
+  #req-deliverables .dlv4-pane-head{gap:5px}
+  #req-deliverables .dlv4-toc-select{max-width:120px}
+}

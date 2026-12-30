@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  REQ-2026-1515（DTC-04）· 视觉验收隔离测试页
+  UI-01（REQ-2026-1521）适配：渲染重构后的真实首页组件树（设计 §5.2）
+  —— 共享真实实现文件（tokens.css / style.css / data.js / ui.js / components.js /
+     views-overview.js），不登记主应用入口，不引入 app.js / auth.js / api.js 网络路径；
+  —— fixture.js 以 mulberry32(seed) 生成确定性夹具并注入只读 API 桩（零 fetch/XHR）；
+  —— 查询参数：theme=dark|light（覆盖本地偏好，不读 hd-theme）
+     / state=default|empty|error|slow|login-expired / inject=none|button-offset / seed=整数（默认 42）；
+  —— 就绪信号：html[data-visual-ready="true"] + window.__VISUAL_LAB_READY__（scenes.json 选择器零改动）；
+  —— 不写 localStorage（主题/折叠偏好隔离）；无外部网络请求。
+============================================================ -->
+<html lang="zh-CN" data-theme="light" data-state="default" data-inject="none" data-visual-ready="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视觉验收 · 隔离测试页</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../assets/css/tokens.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<!-- ICON-01（REQ-2026-1532）：黑灯图标令牌，须在原样式后引入 -->
+<link rel="stylesheet" href="../assets/icons/hd-icons.css">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body class="app-ready">
+<div id="app">
+  <aside id="sidebar" aria-label="主导航"></aside>
+  <div id="shade"></div>
+  <div id="workspace">
+    <header id="topbar"></header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<div id="auth-root"></div>
+<div id="modal-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+<!-- 登录失效遮罩（state=login-expired 时 1s 后由 lab.js 填充并显示） -->
+<div class="lab-login-mask" id="lab-login-mask" hidden></div>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/ui.js"></script>
+<!-- ICON-01（REQ-2026-1532）：hd-* 图标键表，须晚于 ui.js、早于 components.js/views-overview.js -->
+<script src="../assets/js/icons-blacklight.js"></script>
+<script src="../assets/js/components.js"></script>
+<script src="fixture.js"></script>
+<script src="../assets/js/views-overview.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>

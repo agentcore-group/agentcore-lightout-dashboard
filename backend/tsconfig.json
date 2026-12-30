@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "lib": ["ES2022"],
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    // 《mcp-host-in-dashboard》D2：迁入的自建 MCP 工具代码保留 JS（src/mcp/<name>/，不随本仓库规范改写），
+    // 由 tsc 一并编译为 CommonJS；不做类型检查（checkJs=false），MCP 内部的错误不影响既有 TS 代码的严格检查。
+    "allowJs": true,
+    "checkJs": false
+  },
+  "include": ["src/**/*.ts", "src/mcp/**/*.js"]
+}

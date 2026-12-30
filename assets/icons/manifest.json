@@ -1,0 +1,1421 @@
+{
+  "name": "BlackLight Dashboard Icons",
+  "version": "1.0.0",
+  "date": "2026-12-15",
+  "designSystem": "AgentCore-BlackLight v1.1.0",
+  "entry": "index.html",
+  "usage": "usage.json",
+  "tokens": "tokens/hd-icons.css",
+  "sprite": "sprite.svg",
+  "count": 110,
+  "grid": 24,
+  "strokeWidth": 1.75,
+  "stroke": "currentColor",
+  "icons": {
+    "overview": {
+      "label": "产线总览",
+      "category": "导航与业务入口",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/overview.svg",
+      "symbol": "hd-overview",
+      "locations": [
+        "I001"
+      ],
+      "sha256": "39d1d26e8e55c13a0c79f2afbc2e4ae47b7670453c62a954c2ef9e4a943ee81e"
+    },
+    "requirements": {
+      "label": "需求",
+      "category": "导航与业务入口",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/requirements.svg",
+      "symbol": "hd-requirements",
+      "locations": [
+        "I002",
+        "I030",
+        "I042",
+        "I138"
+      ],
+      "sha256": "a1d9c042099cd56d822f615978f6a7fda26b52c48e730ed0fdeb8321f6ff1489"
+    },
+    "queue": {
+      "label": "需求队列",
+      "category": "导航与业务入口",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/queue.svg",
+      "symbol": "hd-queue",
+      "locations": [
+        "I003",
+        "I054"
+      ],
+      "sha256": "76bb076b4f691c72d3ecb0c83932e1592fdceef7d3a8a12462a55a1518896eaf"
+    },
+    "team": {
+      "label": "团队",
+      "category": "导航与业务入口",
+      "origin": "AgentCore",
+      "sourceKey": "team",
+      "file": "icons/team.svg",
+      "symbol": "hd-team",
+      "locations": [
+        "I004",
+        "I072"
+      ],
+      "sha256": "1dcb49e57795d0a5012160a6090545724a92a74049f8d4b2c6b660b28da2642a"
+    },
+    "repository": {
+      "label": "代码库",
+      "category": "导航与业务入口",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/repository.svg",
+      "symbol": "hd-repository",
+      "locations": [
+        "I005"
+      ],
+      "sha256": "818771853c3dc93b5df4b59bb30d5e3bcbdb75af4bcb01f83c190e2435a84076"
+    },
+    "pipeline": {
+      "label": "流水线",
+      "category": "导航与业务入口",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/pipeline.svg",
+      "symbol": "hd-pipeline",
+      "locations": [
+        "I006",
+        "I165"
+      ],
+      "sha256": "e2e4c2fefbf411aecedb3e2d1bd24da4f1e7577c793e945c202897baddcc577c"
+    },
+    "cloud": {
+      "label": "云资源",
+      "category": "导航与业务入口",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/cloud.svg",
+      "symbol": "hd-cloud",
+      "locations": [
+        "I007"
+      ],
+      "sha256": "1f7399d244d78d1570b0bdcb0407ce879187c540f9ff6e63e3365736cbee217b"
+    },
+    "instance": {
+      "label": "运行实例",
+      "category": "导航与业务入口",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/instance.svg",
+      "symbol": "hd-instance",
+      "locations": [
+        "I008",
+        "I139"
+      ],
+      "sha256": "d7320d4abb16e43fc09858f2d9a80c80800f8975db7d183ae39afe5da23e0559"
+    },
+    "projects": {
+      "label": "项目管理",
+      "category": "导航与业务入口",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/projects.svg",
+      "symbol": "hd-projects",
+      "locations": [
+        "I009"
+      ],
+      "sha256": "174a99797fba150a286229a192f447306a649f87e4bc08f30342445acbf83eab"
+    },
+    "users": {
+      "label": "用户管理",
+      "category": "导航与业务入口",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/users.svg",
+      "symbol": "hd-users",
+      "locations": [
+        "I010"
+      ],
+      "sha256": "1f2a13524d5d88b5a5b39e88d0638bc271e84575295b877921fb922d556af208"
+    },
+    "preferences": {
+      "label": "系统配置",
+      "category": "导航与业务入口",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/preferences.svg",
+      "symbol": "hd-preferences",
+      "locations": [
+        "I011"
+      ],
+      "sha256": "7221bfc296c58db249e161617af258e1837c1e6588131ab120d0714c803286c5"
+    },
+    "code": {
+      "label": "编码",
+      "category": "工位与任务流",
+      "origin": "AgentCore",
+      "sourceKey": "code",
+      "file": "icons/code.svg",
+      "symbol": "hd-code",
+      "locations": [
+        "I031",
+        "I092"
+      ],
+      "sha256": "f8027c34ab27555e29f271dba300bd2d726e4e0a8f2106d12d410ba2cb9b4629"
+    },
+    "build": {
+      "label": "构建",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/build.svg",
+      "symbol": "hd-build",
+      "locations": [
+        "I032",
+        "I045"
+      ],
+      "sha256": "0b2c65a9f364f0dfc6446ef26d7abaf935d913d8d3e592ed3bbf2ec3c2c5739b"
+    },
+    "deploy": {
+      "label": "部署",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/deploy.svg",
+      "symbol": "hd-deploy",
+      "locations": [
+        "I033"
+      ],
+      "sha256": "4601889c2d9d6d53af9e7fe45bca6fc0f851627d19efee305c5946a5e0b6b9d0"
+    },
+    "runtime": {
+      "label": "运行",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/runtime.svg",
+      "symbol": "hd-runtime",
+      "locations": [
+        "I034",
+        "I170"
+      ],
+      "sha256": "334d066e2c340c1a35185b9cf88bde584513a43c214257a910e0b3862f74cefb"
+    },
+    "dispatch": {
+      "label": "派发",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/dispatch.svg",
+      "symbol": "hd-dispatch",
+      "locations": [
+        "I043",
+        "I059",
+        "I060",
+        "I078",
+        "I141"
+      ],
+      "sha256": "2c724086637c54c4d583504d2926a7f202e56e56d04ba5829f85637e7daff3f9"
+    },
+    "forward": {
+      "label": "外部转发",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/forward.svg",
+      "symbol": "hd-forward",
+      "locations": [
+        "I069",
+        "I085"
+      ],
+      "sha256": "808b72a4434d4608982bf73aaa6c2e929b77eb9b9da61b488b9d04fb4e017ab7"
+    },
+    "play": {
+      "label": "立即运行",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/play.svg",
+      "symbol": "hd-play",
+      "locations": [
+        "I164",
+        "I167"
+      ],
+      "sha256": "47608e4afc5887d4124b3b09bc10d999a5a7cf78014b961649cbd2f0547484bb"
+    },
+    "test": {
+      "label": "测试",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/test.svg",
+      "symbol": "hd-test",
+      "locations": [
+        "I093"
+      ],
+      "sha256": "9712ddbacaf0c2bc6167fe342d2a67d33d62c53e3b70bfc89993605b43c6d85d"
+    },
+    "review": {
+      "label": "评审",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/review.svg",
+      "symbol": "hd-review",
+      "locations": [
+        "I094",
+        "I118"
+      ],
+      "sha256": "18a11ca23397c4a69dcff553764ade6105255544ac305c9d12c3d5b5012516ce"
+    },
+    "merge": {
+      "label": "合入",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/merge.svg",
+      "symbol": "hd-merge",
+      "locations": [
+        "I095"
+      ],
+      "sha256": "2ded405842686049ae1f35f71f2e372654a12de48607747aacc207b4aaa78bdb"
+    },
+    "report": {
+      "label": "复盘报告",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/report.svg",
+      "symbol": "hd-report",
+      "locations": [
+        "I047",
+        "I063",
+        "I080",
+        "I123"
+      ],
+      "sha256": "de1f9ee6096ee8608073763d3bd29e5115e7b0a46f9a6600ac0c546094f4ab85"
+    },
+    "waterfall": {
+      "label": "时间瀑布",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/waterfall.svg",
+      "symbol": "hd-waterfall",
+      "locations": [
+        "I126"
+      ],
+      "sha256": "8d563377ffb86bb3eacaf11e9862ccf9639862686db602fa17c6c54a5f9f8783"
+    },
+    "receipt": {
+      "label": "读取回执",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/receipt.svg",
+      "symbol": "hd-receipt",
+      "locations": [
+        "I108"
+      ],
+      "sha256": "655c69db9bbcbd7eeac705f4649ee625170e9e063b67166f8a56247026732b82"
+    },
+    "leader": {
+      "label": "团队领队",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/leader.svg",
+      "symbol": "hd-leader",
+      "locations": [
+        "I133"
+      ],
+      "sha256": "de83083841ba3809b1769905c9ed0c04e946453505f5fc4fcec9713b183371c2"
+    },
+    "agent": {
+      "label": "智能体",
+      "category": "工位与任务流",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/agent.svg",
+      "symbol": "hd-agent",
+      "locations": [
+        "I073"
+      ],
+      "sha256": "a9a7192c1c94a13ce01b1f49f7769a6238c0ec217b990268d48b57cd2a42b93f"
+    },
+    "design-system": {
+      "label": "设计规范",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/design-system.svg",
+      "symbol": "hd-design-system",
+      "locations": [
+        "I100"
+      ],
+      "sha256": "1da617d6255d8ae02c63528539346b3aa7b646d2bd825e40201dde4c76b2de13"
+    },
+    "ai-write": {
+      "label": "AI帮写",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/ai-write.svg",
+      "symbol": "hd-ai-write",
+      "locations": [
+        "I066"
+      ],
+      "sha256": "8a8179ba29d6f6b1a1b98513fa738f9409acc6cc8deb8e2570e5f25bc29db7f3"
+    },
+    "image": {
+      "label": "图片",
+      "category": "设计交付与阅读",
+      "origin": "AgentCore",
+      "sourceKey": "image",
+      "file": "icons/image.svg",
+      "symbol": "hd-image",
+      "locations": [
+        "I067"
+      ],
+      "sha256": "82c9e844329cc2bc94c42bff4ad3512fa21dd0ec7eb90eecfeab5cecc42eb59a"
+    },
+    "file": {
+      "label": "文档",
+      "category": "设计交付与阅读",
+      "origin": "AgentCore",
+      "sourceKey": "file",
+      "file": "icons/file.svg",
+      "symbol": "hd-file",
+      "locations": [
+        "I156"
+      ],
+      "sha256": "da477ff1c8d8b74c7cd1544bc700c47f95c207a0886e88e40e5443df82d5f589"
+    },
+    "upload": {
+      "label": "上传",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/upload.svg",
+      "symbol": "hd-upload",
+      "locations": [
+        "I099"
+      ],
+      "sha256": "24c4bf0b11885a3d3acb2ca594a9493ef50d9fd5818bc18a3cc636a883edf273"
+    },
+    "download": {
+      "label": "下载",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/download.svg",
+      "symbol": "hd-download",
+      "locations": [
+        "I104"
+      ],
+      "sha256": "07a95b92d7c0e43dcfb64ac68f4d2904bfb31227ba43b23454a256ef52275da5"
+    },
+    "capture": {
+      "label": "截图采集",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/capture.svg",
+      "symbol": "hd-capture",
+      "locations": [
+        "I115"
+      ],
+      "sha256": "be2227ff938cc1e62d9d4a0c81cf37c92537eaa26ba15693abf27d02e56b0670"
+    },
+    "compare": {
+      "label": "设计对比",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/compare.svg",
+      "symbol": "hd-compare",
+      "locations": [
+        "I110"
+      ],
+      "sha256": "8e82c327997fabdd3ad55456259e789a09665dbd6ee080df8eccc4cc8862acaa"
+    },
+    "parse": {
+      "label": "设计解析",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/parse.svg",
+      "symbol": "hd-parse",
+      "locations": [
+        "I106",
+        "I107"
+      ],
+      "sha256": "81e526ea3336130a09ae407b6045edd4e0474bd5f97205e6301dc6b73fe3a795"
+    },
+    "eye": {
+      "label": "查看",
+      "category": "设计交付与阅读",
+      "origin": "AgentCore",
+      "sourceKey": "eye",
+      "file": "icons/eye.svg",
+      "symbol": "hd-eye",
+      "locations": [
+        "I105",
+        "I201"
+      ],
+      "sha256": "65459ef78418a917d130bc99ae6b01a82f01ab599b0830c38e395dca3aa3efc2"
+    },
+    "eye-off": {
+      "label": "隐藏",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/eye-off.svg",
+      "symbol": "hd-eye-off",
+      "locations": [
+        "I202"
+      ],
+      "sha256": "1194b5847a426ca2b39b1c1ac26caaaebffb3a7d3a8edf10965f1313502804dc"
+    },
+    "expand": {
+      "label": "全屏",
+      "category": "设计交付与阅读",
+      "origin": "AgentCore",
+      "sourceKey": "expand",
+      "file": "icons/expand.svg",
+      "symbol": "hd-expand",
+      "locations": [
+        "I122"
+      ],
+      "sha256": "c4d12fc834500b378fa5794d65a910cef1a39439f67ec794f7a9042fea1defad"
+    },
+    "fit": {
+      "label": "适配视口",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/fit.svg",
+      "symbol": "hd-fit",
+      "locations": [
+        "I111"
+      ],
+      "sha256": "0c316621238c096873e3bff68090d753c95061a65f1d488f7cd5ab515127ee98"
+    },
+    "zoom-in": {
+      "label": "放大",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/zoom-in.svg",
+      "symbol": "hd-zoom-in",
+      "locations": [
+        "I157"
+      ],
+      "sha256": "faed3c04b554fe1ea012a9be4e1512fc8b94adb42c153246b130a11ab21cac1f"
+    },
+    "zoom-out": {
+      "label": "缩小",
+      "category": "设计交付与阅读",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/zoom-out.svg",
+      "symbol": "hd-zoom-out",
+      "locations": [
+        "I158"
+      ],
+      "sha256": "b406efa5d378baa96119437997eeedf40831e5c86a308da01041c4fba8b572f4"
+    },
+    "menu": {
+      "label": "菜单",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/menu.svg",
+      "symbol": "hd-menu",
+      "locations": [
+        "I014"
+      ],
+      "sha256": "352344d38b600fd660f70037eec16e14acf26590ed508ae1a49a9899b8d8d1b5"
+    },
+    "panel": {
+      "label": "折叠侧栏",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "panel",
+      "file": "icons/panel.svg",
+      "symbol": "hd-panel",
+      "locations": [
+        "I013"
+      ],
+      "sha256": "724abb06b2d6f0b5b71c4ed121434186eac1c7ffcebb8c7d0f032bd1dc8c1614"
+    },
+    "new-task": {
+      "label": "新建",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "new-task",
+      "file": "icons/new-task.svg",
+      "symbol": "hd-new-task",
+      "locations": [
+        "I024",
+        "I102",
+        "I147",
+        "I184",
+        "I195"
+      ],
+      "sha256": "186ac16f9b1fcf1f5b1d2958876f5a3f8c0eeefe7517ddf0675135e829bd8286"
+    },
+    "search": {
+      "label": "搜索",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "search",
+      "file": "icons/search.svg",
+      "symbol": "hd-search",
+      "locations": [
+        "I021",
+        "I056",
+        "I144",
+        "I218"
+      ],
+      "sha256": "61a10b4a3669dffd0afb0b761fa90a4f0fa97a342cb1553278a9a48b2ae8be16"
+    },
+    "refresh": {
+      "label": "刷新",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "refresh",
+      "file": "icons/refresh.svg",
+      "symbol": "hd-refresh",
+      "locations": [
+        "I023",
+        "I082",
+        "I114",
+        "I207"
+      ],
+      "sha256": "87dfb0df8f3bb014e29d3e9258482895aec55a67bc161e8f6454436cbcf314b7"
+    },
+    "sync": {
+      "label": "同步",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/sync.svg",
+      "symbol": "hd-sync",
+      "locations": [
+        "I131",
+        "I145"
+      ],
+      "sha256": "e838b342bdddb5367d9ee648e69e5dbaa31c39038831bc8f81e3098833a8b8b2"
+    },
+    "account": {
+      "label": "个人设置",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/account.svg",
+      "symbol": "hd-account",
+      "locations": [
+        "I019"
+      ],
+      "sha256": "baae3af88e8419a4c24bc2293387f81b3c8668d288b2406d4416d6b5574361c2"
+    },
+    "sign-out": {
+      "label": "退出登录",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/sign-out.svg",
+      "symbol": "hd-sign-out",
+      "locations": [
+        "I020"
+      ],
+      "sha256": "39e7acb533076332f13fe6644a6a0f2576c6cd6bf47f26de231488864660c62b"
+    },
+    "back": {
+      "label": "返回",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/back.svg",
+      "symbol": "hd-back",
+      "locations": [
+        "I028",
+        "I083",
+        "I143"
+      ],
+      "sha256": "bc3220dfb4076f53ee31445557142d8931dde6827d54b6bcdf6550fabc65c88b"
+    },
+    "arrow": {
+      "label": "向前",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "arrow",
+      "file": "icons/arrow.svg",
+      "symbol": "hd-arrow",
+      "locations": [
+        "I035",
+        "I097"
+      ],
+      "sha256": "a5d64b171dc1074ae45911b9e8532c90c10d984d211fe95197ab700dbfe3f1d0"
+    },
+    "previous": {
+      "label": "上一页",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/previous.svg",
+      "symbol": "hd-previous",
+      "locations": [
+        "I064"
+      ],
+      "sha256": "7a8fa492a9fcc66a43f8dcfcb67438146d00c487a0b5836884a22eab7893cea0"
+    },
+    "chevron-right": {
+      "label": "进入",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "chevron-right",
+      "file": "icons/chevron-right.svg",
+      "symbol": "hd-chevron-right",
+      "locations": [
+        "I036",
+        "I037",
+        "I065",
+        "I162",
+        "I174"
+      ],
+      "sha256": "c78bca42476e00b47f4cad94fec8ef23d29a8f746f1ed564415aeb2d7c21916b"
+    },
+    "chevron": {
+      "label": "展开",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "chevron",
+      "file": "icons/chevron.svg",
+      "symbol": "hd-chevron",
+      "locations": [
+        "I015",
+        "I088",
+        "I129",
+        "I134"
+      ],
+      "sha256": "a8a8d23df1ada61a4c3cf1e27387b62cc8d4030e160b43028d94f5203363343e"
+    },
+    "chevron-up": {
+      "label": "收起",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "chevron-up",
+      "file": "icons/chevron-up.svg",
+      "symbol": "hd-chevron-up",
+      "locations": [
+        "I089"
+      ],
+      "sha256": "d2abecb72240aa5c4f04d63332e50bf52a60c2456804a360749be8a2caf30f64"
+    },
+    "close": {
+      "label": "关闭",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "close",
+      "file": "icons/close.svg",
+      "symbol": "hd-close",
+      "locations": [
+        "I029",
+        "I068",
+        "I125"
+      ],
+      "sha256": "7ff442a78ac3135f60d283a54610584acd585648b789a76f63aa0a1b61b4f668"
+    },
+    "done": {
+      "label": "确认",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "done",
+      "file": "icons/done.svg",
+      "symbol": "hd-done",
+      "locations": [
+        "I087",
+        "I120",
+        "I187"
+      ],
+      "sha256": "5dcc1c18b27276de331fc8608cdae72c8669b33817059cf74ca9156328c7947e"
+    },
+    "edit": {
+      "label": "编辑",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/edit.svg",
+      "symbol": "hd-edit",
+      "locations": [
+        "I061",
+        "I084",
+        "I121",
+        "I186"
+      ],
+      "sha256": "f73f7aa17cd0353f7c2fc636ebb1b16af04a25644af2b40b5c4083fbbcc68a5b"
+    },
+    "save": {
+      "label": "保存",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/save.svg",
+      "symbol": "hd-save",
+      "locations": [
+        "I071",
+        "I203"
+      ],
+      "sha256": "4202dfb9c05d8aecdb043766f32ada740aefea197fcfe238cf8a5adb9af1956e"
+    },
+    "copy": {
+      "label": "复制",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "copy",
+      "file": "icons/copy.svg",
+      "symbol": "hd-copy",
+      "locations": [
+        "I057",
+        "I127",
+        "I175",
+        "I200"
+      ],
+      "sha256": "369a307523cdbe5fcbd2e59cce536408f243e2dea9db79f6417944d417a85ab1"
+    },
+    "trash": {
+      "label": "删除",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/trash.svg",
+      "symbol": "hd-trash",
+      "locations": [
+        "I062",
+        "I086",
+        "I103",
+        "I132",
+        "I163",
+        "I192"
+      ],
+      "sha256": "57a3b7d84b7bf20d730272153c46e11df52f3618be42ea598c30449e1949407f"
+    },
+    "move-up": {
+      "label": "上移",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/move-up.svg",
+      "symbol": "hd-move-up",
+      "locations": [
+        "I075"
+      ],
+      "sha256": "a0609a7fe919bf7592a66b86e522b4dbf2aaf359fb674c87c1dc1f43111cb2ae"
+    },
+    "move-down": {
+      "label": "下移",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/move-down.svg",
+      "symbol": "hd-move-down",
+      "locations": [
+        "I076"
+      ],
+      "sha256": "9a23a94144c9bf45d7635e1b16768dcb043a7339a27af88fd49bb1de13ae7c2f"
+    },
+    "dependency": {
+      "label": "关联",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/dependency.svg",
+      "symbol": "hd-dependency",
+      "locations": [
+        "I077",
+        "I113",
+        "I154",
+        "I194"
+      ],
+      "sha256": "1e4c040bc8ca15b08aad4f0b04fb4d9766fdf12cdb8cce5952c0d0dd7ebabc7e"
+    },
+    "unlink": {
+      "label": "解绑",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/unlink.svg",
+      "symbol": "hd-unlink",
+      "locations": [
+        "I176"
+      ],
+      "sha256": "9022c26a3cff53ff5fa418ff9a56c9259c10375026fae81718fa23b8a80cef41"
+    },
+    "leave-queue": {
+      "label": "退出队列",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/leave-queue.svg",
+      "symbol": "hd-leave-queue",
+      "locations": [
+        "I079"
+      ],
+      "sha256": "8f70a53219a701f0340a74b92d92d0df75234a616883fbe83b3c6e936f094f44"
+    },
+    "import": {
+      "label": "导入",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/import.svg",
+      "symbol": "hd-import",
+      "locations": [
+        "I130",
+        "I148",
+        "I161",
+        "I173"
+      ],
+      "sha256": "67dc996e140933fa0c5e77dee992ad138a478459522e84cec8245f876c58696c"
+    },
+    "export-link": {
+      "label": "外部链接",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/export-link.svg",
+      "symbol": "hd-export-link",
+      "locations": [
+        "I160"
+      ],
+      "sha256": "11d12b68f3dea637e874e0883722a78d943d9fc5aa61a50689f4fdf1541cf693"
+    },
+    "filter": {
+      "label": "筛选",
+      "category": "通用操作与导航",
+      "origin": "AgentCore",
+      "sourceKey": "filter",
+      "file": "icons/filter.svg",
+      "symbol": "hd-filter",
+      "locations": [
+        "I146"
+      ],
+      "sha256": "9156f7ddbc54cc8cc89d86c20a2ee47ccbfc1c4b61c2dfd6eefb48b8d8d29fa2"
+    },
+    "sliders-vertical": {
+      "label": "项目配置",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/sliders-vertical.svg",
+      "symbol": "hd-sliders-vertical",
+      "locations": [
+        "I055",
+        "I185"
+      ],
+      "sha256": "797e932f443ee86c045d48304fc64b1952fcb315750f0f09b9f73b923fb8e68c"
+    },
+    "more": {
+      "label": "更多",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/more.svg",
+      "symbol": "hd-more",
+      "locations": [
+        "I220"
+      ],
+      "sha256": "6f9f50009009e1048aeba8920f4aa2244f5635a12bbca43e6982b01ec38c4a90"
+    },
+    "reset": {
+      "label": "复位",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/reset.svg",
+      "symbol": "hd-reset",
+      "locations": [
+        "I159"
+      ],
+      "sha256": "a3b93c1290e80d99cbc9cf5e7b6ec0c442ed910fced6dacf1ae558c2417fedb9"
+    },
+    "target": {
+      "label": "定位",
+      "category": "通用操作与导航",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/target.svg",
+      "symbol": "hd-target",
+      "locations": [
+        "I172"
+      ],
+      "sha256": "bb65f43962c4854f8308a43760677e650912d36aace4e15e9ff48a462870989a"
+    },
+    "branch": {
+      "label": "分支",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/branch.svg",
+      "symbol": "hd-branch",
+      "locations": [
+        "I150"
+      ],
+      "sha256": "0aa624439867b64e7fdc7c90d7a9fc23c41c48e53fad9631ad12e48f1fca1216"
+    },
+    "commit": {
+      "label": "提交",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/commit.svg",
+      "symbol": "hd-commit",
+      "locations": [
+        "I044",
+        "I152"
+      ],
+      "sha256": "179d2cef5b0eea22f20f8937c00e12f102e89c4c72964799b2d839aab2089de5"
+    },
+    "graph": {
+      "label": "代码图谱",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/graph.svg",
+      "symbol": "hd-graph",
+      "locations": [
+        "I153"
+      ],
+      "sha256": "abc5bd89a6baecbf57b99c75a3b8500a265c95065db9e7bbee99dd3eb300a407"
+    },
+    "folder": {
+      "label": "目录",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/folder.svg",
+      "symbol": "hd-folder",
+      "locations": [
+        "I098",
+        "I155"
+      ],
+      "sha256": "422546b0a7185210bc7ffec9a6fb8fa6a88a531a2c1c1c0cdd9b0f74d73c02e1"
+    },
+    "inspect": {
+      "label": "自动探查",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/inspect.svg",
+      "symbol": "hd-inspect",
+      "locations": [
+        "I051"
+      ],
+      "sha256": "f0c41f0bba5e62d9eb18e1dce681081fc1e4bbf964a1a47dea01f894109cc9b9"
+    },
+    "server": {
+      "label": "云服务器",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/server.svg",
+      "symbol": "hd-server",
+      "locations": [
+        "I177"
+      ],
+      "sha256": "f120894aaa346ca52ec55cf1104c311bb4b189cd944a253b5e62273743cf49bb"
+    },
+    "database": {
+      "label": "云数据库",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/database.svg",
+      "symbol": "hd-database",
+      "locations": [
+        "I178"
+      ],
+      "sha256": "99aadab40a072549c9513beb291c68b4bc8a20c643cabfae9dce36b299665540"
+    },
+    "registry": {
+      "label": "容器镜像",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/registry.svg",
+      "symbol": "hd-registry",
+      "locations": [
+        "I179"
+      ],
+      "sha256": "512a19fe9c650932af81c2c15727e48a13134bc5ce438eb0b795ce70c86fc9af"
+    },
+    "cluster": {
+      "label": "托管集群",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/cluster.svg",
+      "symbol": "hd-cluster",
+      "locations": [
+        "I180"
+      ],
+      "sha256": "78a70083918a6d75832954c6fbc7e55fb9e95031afe5c8edf0ec7d40ce55a700"
+    },
+    "phone": {
+      "label": "云手机",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/phone.svg",
+      "symbol": "hd-phone",
+      "locations": [
+        "I181"
+      ],
+      "sha256": "86be3198abc8858e4e97f6f5b26ab3c5bb269b2a2b9c32ea15fca212a8c26887"
+    },
+    "network": {
+      "label": "专有网络",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/network.svg",
+      "symbol": "hd-network",
+      "locations": [
+        "I182"
+      ],
+      "sha256": "629d1be358beb85af66990343c41ed30a7313b903aaa487c9bdb5562b8120445"
+    },
+    "webhook": {
+      "label": "回调",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/webhook.svg",
+      "symbol": "hd-webhook",
+      "locations": [
+        "I169",
+        "I199"
+      ],
+      "sha256": "3ffb2bf372e0a8604086121a1aba12ed4c2769e12bb73b89e7f984f8755c4bbc"
+    },
+    "connector": {
+      "label": "连接",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/connector.svg",
+      "symbol": "hd-connector",
+      "locations": [
+        "I017",
+        "I197"
+      ],
+      "sha256": "18cc02f12d2e51037867741541b8880eb86b5e9adffe928610f8245189060415"
+    },
+    "access": {
+      "label": "授权",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/access.svg",
+      "symbol": "hd-access",
+      "locations": [
+        "I188"
+      ],
+      "sha256": "a99f18256bcfa283b1417ae540b3081de698ac0d9c71aa0029f88acd0016adf4"
+    },
+    "lock": {
+      "label": "锁定",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/lock.svg",
+      "symbol": "hd-lock",
+      "locations": [
+        "I101",
+        "I151",
+        "I205"
+      ],
+      "sha256": "660ee790732a62588dedf1c985918bfc40cb4e93caa1afe227e1a900c56e6565"
+    },
+    "unlock": {
+      "label": "释放",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/unlock.svg",
+      "symbol": "hd-unlock",
+      "locations": [
+        "I206"
+      ],
+      "sha256": "cb72f9a941843d82886da9b60c35f8f2e879c6db20711b0ac08ab44bccf2b197"
+    },
+    "key": {
+      "label": "凭证",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/key.svg",
+      "symbol": "hd-key",
+      "locations": [
+        "I196"
+      ],
+      "sha256": "4ad94ec91b31b7d8df4c5e18c9d76223e5486d887adbd599ae2ba3468b61abef"
+    },
+    "cloud-check": {
+      "label": "部署核验",
+      "category": "代码与平台资源",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/cloud-check.svg",
+      "symbol": "hd-cloud-check",
+      "locations": [
+        "I171"
+      ],
+      "sha256": "d57cfe203996008cae4e70ffe0310e7de4202b4043279eb1c55e3871086e96ba"
+    },
+    "success": {
+      "label": "成功",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/success.svg",
+      "symbol": "hd-success",
+      "locations": [
+        "I046",
+        "I052",
+        "I208"
+      ],
+      "sha256": "b86eff028d62e71513bc3d2a29217f66e718ac9ee28f76bd8e4de497a7ab63e9"
+    },
+    "failure": {
+      "label": "失败",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/failure.svg",
+      "symbol": "hd-failure",
+      "locations": [
+        "I209"
+      ],
+      "sha256": "2be496bf4e2d0d307a89d17594b954614a1a4bf4fe3dba071dc2f98398135e22"
+    },
+    "warning": {
+      "label": "警告",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/warning.svg",
+      "symbol": "hd-warning",
+      "locations": [
+        "I109",
+        "I117",
+        "I210"
+      ],
+      "sha256": "72fb6bdae5ea606cd2547f00631db9b21a56e9d083423ea35cda266e1bd76afb"
+    },
+    "loading": {
+      "label": "加载中",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/loading.svg",
+      "symbol": "hd-loading",
+      "locations": [
+        "I215"
+      ],
+      "sha256": "c2ba5415d41360f30e447162fbd0af1ccf886a4bdca37dd5a43d23a062f35cf3"
+    },
+    "blocked": {
+      "label": "阻塞",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/blocked.svg",
+      "symbol": "hd-blocked",
+      "locations": [
+        "I190",
+        "I211"
+      ],
+      "sha256": "d3ebce8883746a85c997ba5fc3d94371bf4dc1bd73410c0d91ef14309c9d1335"
+    },
+    "cancelled": {
+      "label": "已取消",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/cancelled.svg",
+      "symbol": "hd-cancelled",
+      "locations": [
+        "I213"
+      ],
+      "sha256": "6b3551acd8707dbd892e42812afa6fcfe8458f9fdae8c584d3ae61a721f83a81"
+    },
+    "stop": {
+      "label": "停止",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/stop.svg",
+      "symbol": "hd-stop",
+      "locations": [
+        "I214"
+      ],
+      "sha256": "8cfd46a39a31de822e391fb09e1bfb8a0a55f944b9fb1c5dc7427878d21f2548"
+    },
+    "empty": {
+      "label": "空态",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/empty.svg",
+      "symbol": "hd-empty",
+      "locations": [
+        "I137",
+        "I216"
+      ],
+      "sha256": "c93bc3fc745c5cc25267ba2cb28201a0ee34e9e442a7614123a99824d4d504cf"
+    },
+    "info": {
+      "label": "说明",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/info.svg",
+      "symbol": "hd-info",
+      "locations": [
+        "I217"
+      ],
+      "sha256": "08ae1a102757c9cced0bb8dfebf6bec88e0d993da83bc2efc53c9346618259a5"
+    },
+    "schedule": {
+      "label": "排队计时",
+      "category": "状态与辅助信息",
+      "origin": "AgentCore",
+      "sourceKey": "schedule",
+      "file": "icons/schedule.svg",
+      "symbol": "hd-schedule",
+      "locations": [
+        "I074",
+        "I168",
+        "I212"
+      ],
+      "sha256": "c4b722b72dc122a29a399fa399adb60344d045a289ed209429454d2cb823d824"
+    },
+    "clock": {
+      "label": "时间",
+      "category": "状态与辅助信息",
+      "origin": "AgentCore",
+      "sourceKey": "clock",
+      "file": "icons/clock.svg",
+      "symbol": "hd-clock",
+      "locations": [
+        "I022",
+        "I116"
+      ],
+      "sha256": "21cbedd94f2f7e248d38b1626e3f96dec6f0d2c395a6024c4d205f19c722d174"
+    },
+    "history": {
+      "label": "历史记录",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/history.svg",
+      "symbol": "hd-history",
+      "locations": [
+        "I096",
+        "I124",
+        "I142",
+        "I166"
+      ],
+      "sha256": "d11be7484b46102a9d218b3e2574af102dfe09fdd3ee1dc0213eacd1d2b22201"
+    },
+    "tasks": {
+      "label": "任务列表",
+      "category": "状态与辅助信息",
+      "origin": "AgentCore",
+      "sourceKey": "tasks",
+      "file": "icons/tasks.svg",
+      "symbol": "hd-tasks",
+      "locations": [
+        "I090",
+        "I136"
+      ],
+      "sha256": "afc1c5367317465ef2d1bdbc5e7dc285e64fe0f57eb7e6abed9ece6d794cfcc8"
+    },
+    "chat": {
+      "label": "讨论",
+      "category": "状态与辅助信息",
+      "origin": "AgentCore",
+      "sourceKey": "chat",
+      "file": "icons/chat.svg",
+      "symbol": "hd-chat",
+      "locations": [
+        "I091"
+      ],
+      "sha256": "587a250c9f126f041e9fba714d5299cd929dc5c55f57f0bf159bcf9c69ca0bce"
+    },
+    "bulb": {
+      "label": "建议",
+      "category": "状态与辅助信息",
+      "origin": "AgentCore",
+      "sourceKey": "bulb",
+      "file": "icons/bulb.svg",
+      "symbol": "hd-bulb",
+      "locations": [
+        "I128"
+      ],
+      "sha256": "af2fa5d396b30dca7c2b2401e74bb813d258d7b477edd53ad52febac72a6ceeb"
+    },
+    "chart": {
+      "label": "趋势",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/chart.svg",
+      "symbol": "hd-chart",
+      "locations": [
+        "I040"
+      ],
+      "sha256": "7848f561210a8c04c8447bad2f4f1f3d4d31b3f14b8c8afb847f62714c61350c"
+    },
+    "moon": {
+      "label": "深色",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/moon.svg",
+      "symbol": "hd-moon",
+      "locations": [
+        "I025"
+      ],
+      "sha256": "bdeecf1c5ce337e58ed4b866fc04045a168d8e86b2de26d143259d15ec559c40"
+    },
+    "sun": {
+      "label": "浅色",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/sun.svg",
+      "symbol": "hd-sun",
+      "locations": [
+        "I026"
+      ],
+      "sha256": "bd6b1eda965f04519a561c00d6cb1dcfcd22b2d5d9735592b4d9fb0cd1763b56"
+    },
+    "auto-theme": {
+      "label": "跟随系统",
+      "category": "状态与辅助信息",
+      "origin": "新绘",
+      "sourceKey": null,
+      "file": "icons/auto-theme.svg",
+      "symbol": "hd-auto-theme",
+      "locations": [
+        "I027"
+      ],
+      "sha256": "2d9092bcc051966c38c01b4cd670742505e32de467e59db2150cd73af8e869a0"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+/* BlackLight Icons 1.0 / Load after the AgentCore theme. */
+:root, [data-theme="light"] {
+  --hd-icon-density: 16px;
+  --hd-icon-header: 18px;
+  --hd-icon-nav: 20px;
+  --hd-icon-feedback: 24px;
+  --hd-icon-target: 36px;
+  --hd-icon-rest: var(--ink-2, #5b616b);
+  --hd-icon-active: var(--g-800, #036e40);
+  --hd-icon-selected-bg: var(--selected-bg, #e9fcf2);
+  --hd-icon-danger: #b1322e;
+}
+[data-theme="dark"] {
+  --hd-icon-rest: var(--ink-2, #c0c9d7);
+  --hd-icon-active: var(--action-fg, #55e3a4);
+  --hd-icon-selected-bg: var(--selected-bg, #153b32);
+  --hd-icon-danger: #ff998f;
+}
+.hd-icon {
+  display: inline-block;
+  width: var(--hd-icon-size, var(--hd-icon-density));
+  height: var(--hd-icon-size, var(--hd-icon-density));
+  flex: none;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.hd-icon--header { --hd-icon-size: var(--hd-icon-header) }
+.hd-icon--nav, .hd-icon--station { --hd-icon-size: var(--hd-icon-nav) }
+.hd-icon--feedback { --hd-icon-size: var(--hd-icon-feedback) }
+.hd-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  gap: 6px;
+  min-inline-size: var(--hd-icon-target);
+  min-block-size: var(--hd-icon-target);
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  color: var(--hd-icon-rest);
+  background-color: transparent;
+  cursor: pointer;
+}
+.hd-icon-btn:enabled:hover, .hd-icon-btn[aria-pressed="true"], .hd-icon-btn[aria-current="page"] {
+  color: var(--hd-icon-active);
+  background-color: var(--hd-icon-selected-bg);
+}
+.hd-icon-btn.hd-icon-btn--danger { color: var(--hd-icon-danger) }
+.hd-icon-btn.hd-icon-btn--danger:enabled:hover { background-color: var(--failed-bg, transparent) }
+.hd-icon-btn:focus-visible { outline: 2px solid var(--hd-icon-active); outline-offset: 3px }
+.hd-icon-btn:disabled { opacity: .48; cursor: not-allowed }
+@media (pointer: coarse) { .hd-icon-btn { --hd-icon-target: 44px } }
+@media (prefers-reduced-motion: no-preference) {
+  .hd-icon--loading { animation: hd-icon-spin 1.4s linear infinite }
+  @keyframes hd-icon-spin { to { transform: rotate(1turn) } }
+}

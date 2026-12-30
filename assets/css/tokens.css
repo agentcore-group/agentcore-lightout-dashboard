@@ -1,0 +1,259 @@
+/* ============================================================
+   黑灯产线 · AgentCore Design System 1.1.0 设计令牌（REQ-2026-1521 / UI-01）
+   契约：docs/design/2026-12-15-ui-01-agentcore-design-system-refactor.md §2.1
+   内容为规范 7 份令牌文件的逐字合并（变量名与取值不变，来源注释保留）：
+   colors.css / blacklight-theme.css / typography.css / spacing.css /
+   elevation.css / motion.css / dashboard.css
+   登记顺序：index.html 中先于 style.css 加载。
+   主题三态由 html[data-theme] 驱动（深色/浅色/跟随系统解析后落属性）。
+   ============================================================ */
+
+/* ---- 来源：tokens/colors.css ---- */
+:root{
+  /* ---- Brand green scale ---- */
+  --g-50:#E9FCF2;  --g-100:#C8F8DC; --g-200:#92EFBE; --g-300:#5FE39F;
+  --g-400:#45E090; --g-500:#15C578; --g-600:#06A665; --g-700:#068A53;
+  --g-800:#036E40; --g-900:#01532F; --g-950:#00381F;
+
+  /* ---- Cool neutrals ---- */
+  --canvas:#F4F4F7; --surface:#FFFFFF; --subtle:#F7F8FA; --subtle-2:#F1F2F5;
+  --border:#ECEDF1; --border-strong:#DEE0E6;
+  --ink:#16181C; --ink-2:#5B616B; --ink-3:#9298A2; --ink-4:#BFC4CC;
+
+  /* ---- Status ---- */
+  --running:#8B7CF6; --completed:#15C578; --failed:#F26E62; --pending:#AEB7C2;
+  --info:#4F7CF6; --warning:#F5A623;
+  --running-bg:#EFEBFD; --completed-bg:#E4F8EE; --failed-bg:#FDEAE7; --pending-bg:#EEF0F3;
+  --running-fg:#6A55D8; --completed-fg:#068A53; --failed-fg:#D9483B; --pending-fg:#6C7480;
+
+  /* ---- Agent accent palette (avatar tints) ---- */
+  --a-purple:#8B7CF6; --a-indigo:#6F60E5; --a-blue:#5B86F0; --a-green:#06A165;
+  --a-lime:#7FB10A; --a-pink:#F472B6; --a-orange:#F59E42; --a-gold:#E3AE1F; --a-teal:#14B8A6;
+
+  /* ---- Semantic aliases ---- */
+  --primary:var(--g-500);
+  --primary-hover:#1ED086;
+  --primary-press:var(--g-600);
+  --on-primary:#04361F;        /* dark ink on brand green — never white */
+  --primary-soft:var(--g-50);
+  --primary-soft-fg:var(--g-700);
+  --bg-canvas:var(--canvas);
+  --surface-card:var(--surface);
+  --surface-sunken:var(--subtle);
+  --surface-hover:var(--subtle);
+  --surface-selected:var(--subtle-2);
+  --text-title:var(--ink);
+  --text-body:var(--ink-2);
+  --text-muted:var(--ink-3);
+  --text-faint:var(--ink-4);
+  --text-link:var(--g-600);
+  --border-hairline:var(--border);
+  --border-control:var(--border-strong);
+  --focus-border:var(--primary);
+}
+
+/* ---- 来源：tokens/blacklight-theme.css ---- */
+/* Light uses the AgentCore client tokens. Brand swatches stay constant in both modes. */
+:root{
+  color-scheme:light;
+  --control-bg:var(--surface);--panel-raised:var(--surface);
+  --action-fg:var(--g-700);--action-hover:var(--g-800);--selected-bg:var(--g-50);
+  /* REQ-2026-1529 ④：浅色次级文字加深至 ≥4.5:1（#6A717C 对白底 4.923:1；偏离 UI-01「浅色=规范原值」经 TL 评审批准，见设计文档 §8.1）；
+     新增历史柱轮廓令牌（浅 g-600 对白底 3.158:1 ≥3；--bar-history 填充与品牌绿阶原值不动） */
+  --muted-chart:#6A717C;--bar-history:var(--g-100);--bar-history-edge:var(--g-600);--graph-edge:var(--border-strong);
+  --inactive-bg:var(--g-200);--inactive-ink:var(--g-900);
+  --scrim:rgba(16,24,32,.28);--toast-bg:var(--ink);--toast-text:var(--surface);
+  --segment-active:var(--surface);--theme-rail:#E7E9EE;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --canvas:#0E1218;--surface:#191E26;--panel-raised:#202630;
+  --subtle:#222934;--subtle-2:#282F3B;--control-bg:#171C24;
+  --border:#303845;--border-strong:#495467;
+  --ink:#F1F5FA;--ink-2:#C0C9D7;--ink-3:#9DA9BB;--ink-4:#75849A;
+  --selected-bg:#153B32;--action-fg:#55E3A4;--action-hover:#8FEDBF;
+  --primary-soft:var(--selected-bg);--primary-soft-fg:var(--action-fg);--text-link:var(--action-fg);
+  /* REQ-2026-1529 ④：深色轮廓 transparent（边界现状 3.708:1 已达标，像素级零变化）；--muted-chart/--bar-history 深色值逐字不动 */
+  --muted-chart:#A1ACBE;--bar-history:#298569;--bar-history-edge:transparent;--graph-edge:#738299;
+  --segment-active:#394453;--theme-rail:#202732;
+  --inactive-bg:#214D40;--inactive-ink:#A9DDC7;
+  --running:#A291FF;--running-fg:#C6BCFF;--running-bg:#332E50;
+  --completed:#15C578;--completed-fg:#5CE4A6;--completed-bg:#143C30;
+  --failed:#FF837A;--failed-fg:#FFADA5;--failed-bg:#4B292D;
+  --pending:#92A0B5;--pending-fg:#CBD4E1;--pending-bg:#303946;
+  --a-purple:#B39BFF;--a-indigo:#9E9DFF;--a-blue:#80ADFF;--a-green:#53DCA5;
+  --a-lime:#B2DA65;--a-pink:#FF92C8;--a-orange:#FFB46A;--a-gold:#F4CC62;--a-teal:#4DDACA;
+  --sh-sm:0 1px 2px rgba(0,0,0,.19),inset 0 0 0 1px rgba(212,225,255,.045);
+  --sh-md:0 4px 14px rgba(0,0,0,.25);
+  --sh-lg:0 16px 44px rgba(0,0,0,.45),inset 0 0 0 1px var(--border);
+  --ring:0 0 0 3px rgba(71,222,158,.48);
+  --scrim:rgba(3,6,11,.66);--toast-bg:#344154;--toast-text:var(--ink);
+}
+
+/* ---- 来源：tokens/typography.css ---- */
+:root{
+  /* families */
+  --font-en:-apple-system,BlinkMacSystemFont,system-ui;
+  --font-cn:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
+  --font-mono:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+  --font-glyph:Georgia,'Times New Roman',serif;           /* italic-serif agent glyph */
+  --en:var(--font-en); --cn:var(--font-cn); --mono:var(--font-mono);
+
+  /* product scale — size / weight */
+  --fs-display:56px; --fw-display:800; /* @kind other */
+  --fs-h1:40px;      --fw-h1:800; /* @kind other */
+  --fs-h2:32px;      --fw-h2:700; /* @kind other */
+  --fs-h3:24px;      --fw-h3:700; /* @kind other */
+  --fs-title:18px;   --fw-title:600; /* @kind other */
+  --fs-body:14px;    --fw-body:400; /* @kind other */
+  --fs-caption:12.5px; --fw-caption:500; /* @kind other */
+  --fs-micro:11px;   --fw-micro:700; /* @kind other */   /* uppercase nav kickers */
+
+  /* slide scale (1920×1080) */
+  --fs-slide-title:82px; --fs-slide-h2:60px; --fs-slide-lead:30px;
+  --fs-slide-body:26px;  --fs-slide-stat:150px; --fs-slide-kpi:92px;
+
+  /* rhythm */
+  --lh-tight:1.08; /* @kind other */ --lh-heading:1.15; /* @kind other */ --lh-body:1.55; /* @kind other */ --lh-prose:1.65; /* @kind other */
+  --tr-heading:-.02em; /* @kind other */ --tr-display:-.03em; /* @kind other */ --tr-kicker:.14em; /* @kind other */ --tr-body:0; /* @kind other */
+}
+
+/* ---- 来源：tokens/spacing.css ---- */
+:root{
+  /* 4px base */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-6:24px; --s-8:32px; --s-12:48px; --s-16:64px;
+  /* radii */
+  --r-sm:6px;   /* tags */
+  --r-md:8px;   /* buttons, inputs */
+  --r-lg:12px;  /* cards */
+  --r-xl:16px;  /* panels */
+  --r-2xl:20px; /* app icon squircle, big panels */
+  --r-pill:999px;
+  /* control heights */
+  --h-control-sm:32px; --h-control:40px; --h-control-lg:44px;
+  /* app shell */
+  --rail-w:264px; --list-w:300px; --context-w:340px;
+  --gutter:24px; --card-pad:24px; --card-pad-lg:28px;
+}
+
+/* ---- 来源：tokens/elevation.css ---- */
+:root{
+  --sh-sm:0 1px 2px rgba(16,24,32,.05), 0 1px 3px rgba(16,24,32,.04);
+  --sh-md:0 4px 14px rgba(16,24,32,.07);
+  --sh-lg:0 16px 40px rgba(16,24,32,.10);
+  --ring:0 0 0 3px rgba(21,197,120,.20);        /* focus ring */
+  --ring-selected:0 0 0 1px var(--primary);      /* selected card outline */
+  --sh-panel-dark:0 20px 50px rgba(3,26,16,.45); /* mint panels on deep green slides */
+}
+
+/* ---- 来源：tokens/motion.css ---- */
+:root{
+  --dur-fast:150ms; /* @kind other */   /* nav links, tags, icon buttons */
+  --dur-base:180ms; /* @kind other */   /* buttons, inputs, toggles */
+  --dur-slow:260ms; /* @kind other */   /* panels, slide transitions */
+  --ease-standard:cubic-bezier(.2,.8,.2,1); /* @kind other */
+  --ease-out:cubic-bezier(.3,.7,.4,1); /* @kind other */
+  --t-control:all var(--dur-base) var(--ease-standard);
+}
+
+/* ---- 来源：tokens/dashboard.css ---- */
+:root {
+  --hd-panel-radius:16px;
+  --hd-layout-gap:16px;
+  --hd-panel-padding-inline:24px;
+  --hd-header-height:62px;
+  --hd-nav-width:238px;
+  --hd-nav-width-medium:222px;
+  --hd-nav-width-small:202px;
+  --hd-nav-width-collapsed:64px;
+  --hd-page-title-size:18px;
+  --hd-section-title-size:18px;
+  --hd-control-height:34px;
+  --page-gutter:clamp(18px,2.25vw,42px);
+  --hd-metric-size:32px;
+  --hd-icon-stroke:1.75;
+}
+
+/* ---- 头像字形资产（规范 assets/ 10 枚字形逐字拷贝至 assets/img/glyphs/，本地静态零外网） ---- */
+:root{
+  --asset-glyph-R:url('../img/glyphs/glyph-R.png');
+  --asset-glyph-Sig:url('../img/glyphs/glyph-Sig.png');
+  --asset-glyph-bow:url('../img/glyphs/glyph-bow.png');
+  --asset-glyph-curl:url('../img/glyphs/glyph-curl.png');
+  --asset-glyph-ezh:url('../img/glyphs/glyph-ezh.png');
+  --asset-glyph-lam:url('../img/glyphs/glyph-lam.png');
+  --asset-glyph-nab:url('../img/glyphs/glyph-nab.png');
+  --asset-glyph-os:url('../img/glyphs/glyph-os.png');
+  --asset-glyph-phi:url('../img/glyphs/glyph-phi.png');
+  --asset-glyph-rho:url('../img/glyphs/glyph-rho.png');
+}
+
+/* ============================================================
+   旧变量别名层（过渡层，后续需求逐步直连语义令牌）——UI-01 设计 §2.5
+   存量 style.css 与 20+ 视图消费的旧变量一次性映射到新令牌，
+   随 html[data-theme] 深浅切换；禁止在业务组件新增裸 hex。
+   ============================================================ */
+:root{
+  --bg0:var(--canvas);
+  --bg1:var(--surface);
+  --bg2:var(--subtle);
+  --bg3:var(--subtle-2);
+  --line:var(--border);
+  --line2:var(--border-strong);
+  --ink2:var(--ink-2);
+  --ink3:var(--ink-3);
+  --cyan:var(--primary);
+  --cyan-dim:var(--primary-soft);
+  --green:var(--completed);
+  --amber:var(--warning);
+  --red:var(--failed);
+  --purple:var(--a-purple);
+  --pink:var(--a-pink);
+  --blue:var(--a-blue);
+  --sans:var(--font-en),var(--font-cn);
+}
+
+/* ============================================================
+   REQ-2026-1744 · 交付成果模块 --dlv-* 令牌组（三期 Apple 风格重构，additive）
+   TL 裁定（2026-12-26，arch-spec §3.9 ①）：UI-01「禁止业务组件新增裸 hex」按
+   additive 偏离批准——值逐字取自唯一视觉基准 1723-delivery.html L4（明色 body）/
+   L5（暗色 body.dark）；--dlv-shadow/tile 渐变/焦点环/遮罩原型暗色不覆盖，两态同值。
+   仅 #req-deliverables/[data-dlv-*] 作用域消费（dlv-phase3.css）；现有令牌与行零改动。
+   ============================================================ */
+:root{
+  --dlv-bg:#f4f5f8;
+  --dlv-card:#ffffffed;
+  --dlv-fg:#1c1d22;
+  --dlv-muted:#696e79;
+  --dlv-line:#10183013;
+  --dlv-blue:#0566cd;
+  --dlv-green:#007c54;
+  --dlv-amber:#a45200;
+  --dlv-soft:#f2f5fb;
+  --dlv-warm:#fff5e5;
+  --dlv-glow:#e5edff;
+  --dlv-shadow:0 8px 30px #18285008,0 1px 3px #18285008;
+  --dlv-tile-doc:linear-gradient(145deg,#51adff,#1769ea);
+  --dlv-tile-code:linear-gradient(145deg,#a695ff,#6854df);
+  --dlv-tile-image:linear-gradient(145deg,#4ad5b5,#0ba073);
+  --dlv-tile-inset:inset 0 1px 1px #fff6;
+  --dlv-focus:#589eff85;
+  --dlv-backdrop:#0a14284d;
+}
+:root[data-theme="dark"]{
+  --dlv-bg:#101217;
+  --dlv-card:#1c2029f5;
+  --dlv-fg:#f5f6fa;
+  --dlv-muted:#a7b0c0;
+  --dlv-line:#ffffff16;
+  --dlv-blue:#81bbff;
+  --dlv-green:#58deb2;
+  --dlv-amber:#ffba68;
+  --dlv-soft:#282e3b;
+  --dlv-warm:#382d23;
+  --dlv-glow:#20314f;
+}
+
+/* 单选框箭头与次级文字同色。 */
+:root{--select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6' fill='none' stroke='%235B616B' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:root[data-theme="dark"]{--select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6' fill='none' stroke='%23C0C9D7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}

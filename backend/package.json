@@ -1,0 +1,44 @@
+{
+  "name": "lightout-backend",
+  "version": "0.1.1",
+  "description": "黑灯产线 BFF：BFF + 适配器模式，聚合云效 / AgentCore / Jira / GitLab / Jenkins",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node src/mcp/copy-assets.mjs",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "test:integration": "npm run build && MANAGED_TEST_DB=1 node --test test/managed-integration.test.cjs",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "dev": "tsc -p tsconfig.json && node src/mcp/copy-assets.mjs && node --env-file-if-exists=.env dist/index.js",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "test:integration:d2": "npm run build && node test/req-2026-1693-d2-integration.cjs",
+    "gate:mr": "node ../tools/mr-gate/run.mjs",
+    "gate:trend": "node ../tools/mr-gate/trend.mjs",
+    "gate:test-fixtures": "node --test ../tests/unit/req-2026-1748/gate-engine.test.cjs ../tests/unit/req-2026-1748/fe-metrics.test.cjs"
+  },
+  "dependencies": {
+    "@alicloud/cr20181201": "^2.2.5",
+    "@alicloud/credentials": "^2.4.8",
+    "@fastify/compress": "^9.0.0",
+    "@fastify/static": "^8.0.3",
+    "@kubernetes/client-node": "^2.0.3",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "fastify": "^5.2.1",
+    "mysql2": "^3.24.6",
+    "pg": "^8.23.1",
+    "ssh2": "^1.17.0",
+    "undici": "^7.30.4",
+    "yaml": "^2.9.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/ssh2": "^1.15.6",
+    "typescript": "^5.7.2"
+  },
+  "optionalDependencies": {
+    "@colbymchenry/codegraph": "1.6.7"
+  }
+}

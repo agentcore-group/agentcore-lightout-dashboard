@@ -1,0 +1,253 @@
+sources:
+  notes_repo:
+    type: codeup
+    name: "{{ vars.app.name }}"
+    endpoint: "{{ vars.app.endpoint }}"
+    branch: "{{ vars.app.branch }}"
+    certificate:
+      type: serviceConnection
+      serviceConnection: "{{ vars.yunxiao.codeupServiceConnection }}"
+stages:
+  build_stage:
+    name: 构建
+    jobs:
+      build_job:
+        name: "构建{{ vars.app.name }}镜像"
+        runsOn:
+          group: public/cn-beijing
+          container: build-steps-public-registry.cn-beijing.cr.aliyuncs.com/build-steps/alinux3:latest
+        steps:
+          docker_build:
+            step: DockerBuildPushACREE
+            name: 镜像构建并推送至ACR（企业版）
+            with:
+              serviceConnection: "{{ vars.yunxiao.acrServiceConnection }}"
+              artifact: artifact
+              region: cn-beijing
+              instance: "{{ vars.build.acrInstance }}"
+              namespace: "{{ vars.build.namespace }}"
+              dockerRegistry: "{{ vars.build.dockerRegistry }}"
+              dockerTag: ${CI_COMMIT_ID}-${BUILD_NUMBER}
+              dockerfilePath: Dockerfile
+              contextPath: .
+              useVpcAddress: false
+              cacheType: remote
+              options: --build-arg COMMIT_SHA=${CI_COMMIT_SHA} --build-arg BUILD_TIME=${DATETIME}
+  deploy_stage:
+    name: 部署
+    jobs:
+      deploy_job:
+        name: Kubernetes 发布
+        runsOn:
+          group: public/cn-beijing
+          container: build-steps-public-registry.cn-beijing.cr.aliyuncs.com/build-steps/alinux3:latest
+        steps:
+          prepare_manifests:
+            step: Command
+            name: 准备发布清单
+            with:
+              run: |
+                set +x
+                set -e
+                umask 077
+                : "${RDS_PG_PASSWORD:?请配置流水线保密变量 RDS_PG_PASSWORD}"
+                cd "$PROJECT_DIR"
+                rm -rf .deploy-manifests
+                mkdir -p .deploy-manifests
+                # KubectlApply 只执行 kubectl apply -f <目录>，namespace.yaml 优先创建，模板类清单不直接应用
+                for file in manifests/*.yaml; do
+                  case "$(basename "$file")" in
+                    kustomization.yaml) ;;
+                    verify-rbac.yaml) ;;
+                    namespace.yaml) cp "$file" .deploy-manifests/00-namespace.yaml ;;
+                    secret.yaml) ;;
+                    *ingress*.yaml) ;;
+                    *) cp "$file" .deploy-manifests/ ;;
+                  esac
+                done
+                # 对外入口统一由平台生成：共享 Ingress 按 Host 路由到应用 Service，
+                # 应用仓库自带 Ingress 一律忽略，避免 Host 冲突与 NodePort 假设。
+                cat > .deploy-manifests/zz-ingress.yaml <<'EOF'
+                apiVersion: networking.k8s.io/v1
+                kind: Ingress
+                metadata:
+                  name: {{ vars.deploy.serviceName }}
+                  namespace: {{ vars.deploy.namespace }}
+                spec:
+                  ingressClassName: nginx
+                  rules:
+                    - host: {{ vars.deploy.ingressHost }}
+                      http:
+                        paths:
+                          - path: /
+                            pathType: Prefix
+                            backend:
+                              service:
+                                name: {{ vars.deploy.serviceName }}
+                                port:
+                                  number: 80
+                EOF
+                # 为流水线发布账号生成只读 RBAC，供发布后诊断步骤使用
+                RUNNER_IDENTITY=$(python3 - <<'PY'
+                import base64
+                import json
+
+                token_path = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+                with open(token_path, encoding="utf-8") as token_file:
+                    token = token_file.read().strip()
+                payload = token.split(".")[1]
+                payload += "=" * (-len(payload) % 4)
+                print(json.loads(base64.urlsafe_b64decode(payload))["sub"])
+                PY
+                )
+                RUNNER_IDENTITY_WITHOUT_PREFIX=${RUNNER_IDENTITY#system:serviceaccount:}
+                RUNNER_NAMESPACE=${RUNNER_IDENTITY_WITHOUT_PREFIX%%:*}
+                RUNNER_SERVICE_ACCOUNT=${RUNNER_IDENTITY_WITHOUT_PREFIX##*:}
+                cat > .deploy-manifests/verify-rbac.yaml <<EOF
+                apiVersion: rbac.authorization.k8s.io/v1
+                kind: Role
+                metadata:
+                  name: {{ vars.deploy.namespace }}-pod-reader
+                  namespace: {{ vars.deploy.namespace }}
+                rules:
+                  - apiGroups:
+                      - ""
+                    resources:
+                      - pods
+                      - pods/log
+                      - events
+                    verbs:
+                      - get
+                      - list
+                      - watch
+                  - apiGroups:
+                      - apps
+                    resources:
+                      - deployments
+                    verbs:
+                      - get
+                      - list
+                      - watch
+                ---
+                apiVersion: rbac.authorization.k8s.io/v1
+                kind: RoleBinding
+                metadata:
+                  name: {{ vars.deploy.namespace }}-pod-reader-binding
+                  namespace: {{ vars.deploy.namespace }}
+                subjects:
+                  - kind: ServiceAccount
+                    name: $RUNNER_SERVICE_ACCOUNT
+                    namespace: $RUNNER_NAMESPACE
+                roleRef:
+                  apiGroup: rbac.authorization.k8s.io
+                  kind: Role
+                  name: {{ vars.deploy.namespace }}-pod-reader
+                EOF
+                # 数据库使用外部 RDS for PostgreSQL 实例：连接信息在 manifests/configmap.yaml，密码来自流水线保密变量
+                DB_PASSWORD="$RDS_PG_PASSWORD"
+                SECRET_KEY=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+                ADMIN_PASSWORD=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+                SECRET_NAME='{{ vars.deploy.secretName }}'
+                SERVER_NAMESPACE='{{ vars.deploy.namespace }}'
+                export DB_PASSWORD SECRET_KEY ADMIN_PASSWORD SECRET_NAME SERVER_NAMESPACE
+                python3 - <<'PY' > .deploy-manifests/secret.yaml
+                import json
+                import os
+                import sys
+
+                json.dump({
+                    "apiVersion": "v1",
+                    "kind": "Secret",
+                    "metadata": {"name": os.environ["SECRET_NAME"], "namespace": os.environ["SERVER_NAMESPACE"]},
+                    "type": "Opaque",
+                    "stringData": {
+                        key: os.environ[key]
+                        for key in ("DB_PASSWORD", "SECRET_KEY", "ADMIN_PASSWORD")
+                    },
+                }, sys.stdout)
+                PY
+                # 应用镜像占位符替换为 KubectlApply 变量，发布时替换为本次构建的前后端统一镜像
+                IMAGE_PLACEHOLDER='$''{image}'
+                for manifest in deployment.yaml debug.yaml; do
+                  if [ -f ".deploy-manifests/$manifest" ]; then
+                    sed -i "s#image: {{ vars.deploy.imagePlaceholder }}#image: $IMAGE_PLACEHOLDER#" ".deploy-manifests/$manifest"
+                  fi
+                done
+                grep -qF "image: $IMAGE_PLACEHOLDER" .deploy-manifests/deployment.yaml || {
+                  echo "deployment.yaml 未找到应用镜像行"
+                  exit 1
+                }
+                # ACR 仓库默认是 PRIVATE：没有 imagePullSecrets 会 ImagePullBackOff。
+                # 要么用 acr-repository MCP 建仓库时指定 repoType=PUBLIC，要么在命名空间内建好拉取凭证。
+                if ! grep -q "imagePullSecrets" .deploy-manifests/deployment.yaml; then
+                  echo "⚠️ deployment.yaml 未声明 imagePullSecrets：仅当 ACR 仓库为 PUBLIC 时可正常拉取；PRIVATE 仓库会 ImagePullBackOff。" >&2
+                fi
+                ls -l .deploy-manifests
+
+          kubectl_apply:
+            step: KubectlApply
+            name: 应用 K8s 清单
+            with:
+              kubernetesCluster: "{{ vars.yunxiao.ackServiceConnection }}"
+              namespace: "{{ vars.deploy.namespace }}"
+              yamlPath: .deploy-manifests
+              kubectlVersion: '1.27.9'
+              useReplace: false
+              SKIP_UNDEFINE_VARIABLE: true
+              IMAGES: '{"image":"$[stages.build_stage.build_job.docker_build.artifacts.artifact_vpc.DOCKER_URL]","revision":"${CI_COMMIT_ID}-${BUILD_NUMBER}"}'
+
+          diagnose_service:
+            step: Command
+            name: 诊断服务连通性
+            with:
+              run: |
+                set +e
+                curl -v --max-time 10 http://{{ vars.deploy.serviceName }}.{{ vars.deploy.namespace }}.svc.cluster.local/healthz
+                curl -kv --max-time 10 \
+                  --resolve "{{ vars.deploy.ingressHost }}:443:{{ vars.deploy.edgeIp }}" \
+                  "https://{{ vars.deploy.ingressHost }}/healthz"
+                exit 0
+
+          verify_external_entry:
+            step: Command
+            name: 核验外部入口
+            with:
+              run: |
+                # 平台唯一对外入口是共享 Ingress（{{ vars.deploy.edgeIp }}:443，按 Host 路由）；
+                # 集群节点没有公网 IP，NodePort 从公网不可达，不要再按 IP:端口核验。
+                set -e
+                HOST='{{ vars.deploy.ingressHost }}'
+                EDGE_IP='{{ vars.deploy.edgeIp }}'
+                # 首部署防护：KubectlApply 后应用就绪与 Ingress 同步都有延迟，入口默认后端对任意
+                # Host 的 /healthz 返回 200 空 body。必须轮询等待「非空且含健康关键字」的真实响应；
+                # 只重试连接错误（--retry-connrefused）对 200 空 body 不重试，会假阴性 FAIL。
+                HEALTH=''
+                for attempt in $(seq 1 60); do
+                  HEALTH=$(curl -kfsS --max-time 20 --resolve "$HOST:443:$EDGE_IP" "https://$HOST/healthz" 2>/dev/null || true)
+                  case "$HEALTH" in
+                    *status*|*Status*|*ok*|*OK*|*healthy*|*Healthy*) break ;;
+                  esac
+                  echo "等待应用就绪与 Ingress 同步 ($attempt/60)，当前 healthz: ${HEALTH:-<空>}"
+                  HEALTH=''
+                  sleep 3
+                done
+                echo "healthz: $HEALTH"
+                [ -n "$HEALTH" ] || {
+                  echo "healthz 持续为空（180s）：很可能命中入口默认后端，Ingress 未生效或 Host 不匹配，或应用未就绪"
+                  exit 1
+                }
+                case "$HEALTH" in
+                  *status*|*Status*|*ok*|*OK*|*healthy*|*Healthy*) ;;
+                  *) echo "healthz 响应不符合预期: $HEALTH"; exit 1 ;;
+                esac
+                # 若应用提供 /version，则必须命中本次提交，证明流量到了新版本
+                if VERSION_BODY=$(curl -kfsS --retry 5 --retry-delay 3 --retry-connrefused --max-time 20 \
+                  --resolve "$HOST:443:$EDGE_IP" "https://$HOST/version" 2>/dev/null); then
+                  echo "/version: $VERSION_BODY"
+                  printf '%s' "$VERSION_BODY" | grep -q "${CI_COMMIT_SHA}" || {
+                    echo "/version 未包含本次提交 ${CI_COMMIT_SHA}：流量未命中新版本或版本信息未注入"
+                    exit 1
+                  }
+                else
+                  echo "应用未提供 /version，跳过版本指纹核验"
+                fi

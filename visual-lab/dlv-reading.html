@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  REQ-2026-1757 · 四期阅读区视觉验收隔离测试页（visual-lab 范式，1515 同款）
+  —— 共享真实实现文件（tokens.css / style.css / hd-icons.css / dlv-phase3.css / dlv-phase4.css /
+     data.js / ui.js / icons-blacklight.js / dlv-markdown.js / dlv-reading.js /
+     views-requirements-deliverables.js），不登记主应用入口，不引入 app.js/auth.js/api.js 网络路径；
+  —— dlv-reading-fixture.js 以 mulberry32(seed) 生成确定性聚合 DTO 夹具并注入只读 API 桩（零 fetch/XHR）；
+  —— 查询参数：theme=dark|light / seed=整数（默认 42）/
+     view=list|read|compare|focus|ab|error|empty|big|missing|preview / round=current|N|all；
+  —— 就绪信号：html[data-visual-ready="true"] + window.__VISUAL_LAB_READY__；
+  —— 不写 localStorage；无外部网络请求。改前基线页用 main@7cdf1ba 副本共享本夹具页运行。
+============================================================ -->
+<html lang="zh-CN" data-theme="light" data-visual-ready="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视觉验收 · 四期阅读区隔离测试页</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../assets/css/tokens.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/icons/hd-icons.css">
+<link rel="stylesheet" href="../assets/css/dlv-phase3.css">
+<link rel="stylesheet" href="../assets/css/dlv-phase4.css">
+<style>
+  /* 隔离页最小壳层补全（不引入 lab.css，零外部依赖） */
+  #sidebar{display:none}
+  #shade{display:none}
+  #topbar{height:56px}
+  #main{padding:8px 4px}
+  .grid.g-2-1{display:grid;grid-template-columns:1.9fr 1fr;gap:16px}
+  @media(max-width:1100px){.grid.g-2-1{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="app-ready">
+<div id="app">
+  <aside id="sidebar" aria-label="主导航"></aside>
+  <div id="shade"></div>
+  <div id="workspace">
+    <header id="topbar"></header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<div id="auth-root"></div>
+<div id="modal-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script src="../assets/js/icons-blacklight.js"></script>
+<script src="../assets/js/dlv-markdown.js"></script>
+<script src="../assets/js/dlv-reading.js"></script>
+<script src="../assets/js/views-requirements-deliverables.js"></script>
+<script src="dlv-reading-fixture.js"></script>
+<script src="dlv-reading-lab.js"></script>
+</body>
+</html>

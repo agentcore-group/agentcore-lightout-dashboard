@@ -1,0 +1,391 @@
+/* ============================================================
+   REQ-2026-1661 · 交付概览 + Token 概览 模块样式
+   契约：docs/design/2026-12-20-req-2026-1661-delivery-token-overview.md §4.4/§4.5
+   全部 .dlv-* / .tok-* 作用域类 + 模块局部令牌；不修改 style.css/tokens.css 既有规则。
+   视觉基准：token-design.html 原型（色值为视觉基准，与既有令牌不等值者保留原型色）。
+   主题：浅色为 :root 默认，深色随 html[data-theme="dark"]（tokens.css 同机制）；
+   浅色团队序列色/环比三态按契约 §4.4 加深保证对比，其余浅色值为对比度派生（注释留痕）。
+   ============================================================ */
+
+/* ---- 模块局部令牌（浅色默认；深色覆盖） ---- */
+:root {
+  --dlv-team-1: #0E9F86; --dlv-team-2: #7A63E8; --dlv-team-3: #2F7FE0;
+  --dlv-team-4: #BF4780; --dlv-team-5: #67811C; --dlv-solo: #BD6507;
+  --dlv-total: #3A4656;                       /* 浅色「全部」曲线：深灰蓝保证白底对比 */
+  --dlv-good: #0B7A5E; --dlv-warn: #C4453C; --dlv-flat: #5B616B;
+  --dlv-verdict-healthy: #0E9F86; --dlv-verdict-watch: #A86A0F;
+  --dlv-verdict-risk: #C4453C; --dlv-verdict-low: #5B616B;
+  --dlv-accent: #0E9F86; --tok-accent: #7A63E8;
+  --dlv-switch-on: #0E9F86;
+}
+:root[data-theme="dark"] {
+  --dlv-team-1: #55dfc0; --dlv-team-2: #a99aff; --dlv-team-3: #70b4ff;
+  --dlv-team-4: #FF92C8; --dlv-team-5: #B2DA65; --dlv-solo: #FFB46A;
+  --dlv-total: #d6e0ee;
+  --dlv-good: #55dfb7; --dlv-warn: #ff8f87; --dlv-flat: #a5b2c4;
+  --dlv-verdict-healthy: #55dfc0; --dlv-verdict-watch: #f6bd63;
+  --dlv-verdict-risk: #ff9285; --dlv-verdict-low: #afbed1;
+  --dlv-accent: #55dfc0; --tok-accent: #ac9fff;
+  --dlv-switch-on: #319f8c;
+}
+
+/* 与需求跟踪共用总览的分区样式，内部按报表可用宽度排版。 */
+.hd-report { container: report / inline-size; min-width: 0; }
+.dlv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dlv-name { display: flex; align-items: center; gap: 12px; }
+
+/* ---- 环比徽标（原型 indicator 三态；--ink 局部令牌） ---- */
+.dlv .delta, .tok .delta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  letter-spacing: 0; white-space: nowrap; color: var(--ink);
+  font: 600 12px/16px var(--sans); font-variant-numeric: tabular-nums;
+  background: transparent; margin: 0; padding: 0; vertical-align: middle;
+}
+.dlv .delta.good, .tok .delta.good { --ink: var(--dlv-good); }
+.dlv .delta.warn, .tok .delta.warn { --ink: var(--dlv-warn); }
+.dlv .delta.flat, .tok .delta.flat { --ink: var(--dlv-flat); }
+.dlv .delta svg, .tok .delta svg {
+  display: block; position: static; width: 13px; height: 13px; flex: none;
+  color: inherit; stroke: currentColor;
+}
+.dlv .metric strong b.delta, .tok .metric strong b.delta {
+  margin-left: 8px; padding: 3px 6px; background: color-mix(in srgb, var(--ink) 10%, transparent);
+  border-radius: 6px; align-self: center;
+}
+
+/* ---- 交付概览：区头 / 健康徽标 / 来源入口 ---- */
+.dlv-head { margin-bottom: 4px; }
+.dlv-verdict {
+  color: var(--tone); font-size: 12px; font-weight: 500;
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  border-radius: 5px; padding: 4px 9px;
+}
+.dlv-about { background: transparent; border: 0; padding: 5px 0; color: var(--dlv-accent); font-size: 13px; cursor: pointer; }
+.dlv-about:hover { text-decoration: underline; }
+.dlv-stamp { margin: 10px 0 0; font-size: 12px; color: var(--ink-3); }
+.dlv-stamp-note { color: var(--ink-3); }
+.dlv-refresh-error, .tok-refresh-error { color: var(--failed-fg); }
+
+/* ---- 全局筛选（团队 select + 范围 SegControl + 自定义） ---- */
+.dlv-controls { margin: 14px 0 0; gap: 16px; justify-content: flex-start; }
+.dlv select, .tok select {
+  background: var(--control-bg); color: var(--ink-2); border: 1px solid var(--border);
+  border-radius: 6px; height: 34px; padding: 2px 8px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.dlv-custom-host { display: flex; min-width: 0; max-width: 100%; }
+.dlv-custom-host:empty { display: none; }
+#dlv-team { max-width: 100%; text-overflow: ellipsis; }
+.dlv-custom { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dlv-custom input[type="date"] { width: 150px; max-width: 100%; }
+.dlv-custom-error { color: var(--failed-fg); }
+
+/* ---- 着色规则 + 图例键 ---- */
+.dlv-trendbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; color: var(--ink-3); font-size: 12px; margin: 14px 0 0; }
+#dlv-toneMode { height: 28px; padding: 2px 6px; font-size: 12px; border-radius: 6px; color: var(--ink-2); }
+.dlv-trendkey { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; }
+
+/* ---- 六指标网格 ---- */
+.dlv-overview {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px 16px;
+  padding: 21px 0 23px; border-bottom: 1px solid var(--border);
+}
+.dlv-overview .metric { padding: 0; min-width: 0; background: transparent; border: 0; border-radius: 0; }
+.dlv-overview .metric > small { display: flex; font-size: 12px; color: var(--ink-3); }
+.dlv .metric label, .tok .metric label { color: var(--ink-2); font-size: 13px; }
+.dlv .metric strong, .tok .metric strong {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 2px;
+  font-size: 26px; line-height: 32px; letter-spacing: -.45px; font-weight: 600; margin: 9px 0 7px;
+}
+.dlv-overview .metric strong { font-size: 24px; }
+.dlv .metric strong, .tok .metric strong { min-height: 32px; font-variant-numeric: tabular-nums; }
+.dlv .target span, .tok .target span { white-space: nowrap; }
+.dlv .metric strong span { font-size: 14px; line-height: 1.35; letter-spacing: 0; color: var(--ink-2); margin-left: 5px; }
+.dlv .target, .tok .target { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--ink-3); }
+.dlv .target span, .tok .target span { color: var(--tone); font-size: 11px; font-weight: 500; }
+.dlv .target span:before, .tok .target span:before { content: '·  '; }
+
+/* ---- 产线交付效率子题 + 显示环比开关 ---- */
+.dlv-comparison { margin: 21px 0 12px; }
+.switch { font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.switch input {
+  appearance: none; -webkit-appearance: none; margin: 0; width: 28px; height: 16px; padding: 3px;
+  background: var(--border-strong); border-radius: 99px; cursor: pointer; flex: none;
+}
+.switch input:checked { background: var(--dlv-switch-on); }
+.switch input:after { content: ""; display: block; width: 10px; height: 10px; background: #fff; border-radius: 10px; }
+.switch input:checked:after { transform: translateX(12px); }
+
+/* ---- 六页签 ---- */
+.dlv-tabs { display: flex; gap: 29px; overflow: auto; margin-bottom: 12px; }
+.dlv-tabs button {
+  white-space: nowrap; padding: 10px 0 7px; border: 0; border-bottom: 2px solid transparent;
+  border-radius: 0; background: transparent; color: var(--ink-3); font-size: 13px; cursor: pointer;
+}
+.dlv-tabs button[aria-pressed="true"] { color: var(--dlv-accent); border-color: var(--dlv-accent); font-weight: 600; }
+.dlv-tabs button:hover { color: var(--ink); }
+
+/* ---- 团队×指标表（保留网格线、无进度条；表格内滚） ---- */
+.hd-report .table, .hd-report .rankScroll {
+  overflow-x: auto; overscroll-behavior-x: contain; border-block: 1px solid var(--border);
+}
+.dlv .table table, .tok .table table {
+  min-width: 854px; table-layout: fixed; width: 100%; border-collapse: collapse;
+  margin: 0; text-align: left; font-size: 13px;
+}
+.dlv .table th, .tok .table th { overflow-wrap: anywhere; text-wrap: balance; }
+.dlv .table th, .tok .table th, .dlv .table td, .tok .table td {
+  text-align: left; padding: 12px 16px; font-size: 13px; background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+.dlv .table thead th, .tok .table thead th {
+  background: var(--control-bg); color: var(--ink); font-weight: 600; padding: 13px 10px;
+}
+.dlv .table thead th:first-child, .tok .table thead th:first-child { width: 164px; padding-left: 16px; font-weight: 400; color: var(--ink-3); }
+.dlv .table thead th + th, .tok .table thead th + th { text-align: center; border-left: 1px solid var(--border); }
+.dlv .table tbody th, .tok .table tbody th { font-weight: 400; color: var(--ink-2); white-space: normal; padding-top: 10px; padding-bottom: 10px; }
+.dlv .table tbody td, .tok .table tbody td { padding: 10px 8px; border-left: 1px solid var(--border); font-weight: 400; }
+.dlv .table tbody tr:hover, .tok .table tbody tr:hover { background: var(--surface-hover); }
+.dlv .table tbody tr:last-child > *, .tok .table tbody tr:last-child > * { border-bottom: none; }
+.dlv .name, .tok .name { display: flex; min-width: 0; overflow-wrap: anywhere; align-items: center; gap: 4px; font-size: 13px; color: var(--ink); font-weight: 600; }
+.dlv-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; flex: none; }
+.dlv .cell, .tok .cell { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.dlv .val, .tok .val { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); text-align: center; }
+.dlv .diff, .tok .diff { line-height: 16px; text-align: center; }
+.dlv .diff .delta, .tok .diff .delta { font-size: 12px; font-weight: 500; min-width: 0; margin: 0; gap: 3px; }
+.dlv.noDiff .diff, .tok.noDiff .diff { display: none; }
+.dlv-na { color: var(--ink-3); }
+.dlv .note { margin: 13px 0 6px; background: transparent; padding: 0; border-radius: 0; }
+.dlv .note small { color: var(--ink-3); font-size: 12px; }
+.dlv-defs { margin: 6px 0 12px; color: var(--ink-3); font-size: 12px; line-height: 1.8; }
+.dlv-defs summary { cursor: pointer; }
+.keys, .dict { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 26px; padding: 12px 0; }
+.keys b, .dict b { color: var(--ink); margin-right: 8px; }
+.dlv-src { color: var(--dlv-accent); }
+
+/* ---- 异常建议（无异常整区隐藏） ---- */
+.dlv-attention { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 14px; position: relative; font-size: 13px; }
+.dlv-attention[hidden] { display: none; }
+.dlv-attention .focus { display: flex; gap: 14px; line-height: 1.7; color: var(--ink-2); padding-right: 88px; }
+.dlv-attention .focus b { color: var(--dlv-verdict-watch); flex-shrink: 0; }
+.dlv-attention details { margin: 0; }
+.dlv-attention details summary { position: absolute; right: 0; top: 14px; color: var(--ink-3); cursor: pointer; }
+.dlv-attention p { margin-left: 53px; font-size: 13px; }
+.dlv-att-detail { display: block; color: var(--ink-3); font-size: 12px; }
+
+/* ---- 指标来源弹层 ---- */
+dialog.dlv-help {
+  margin: auto; background: var(--panel-raised); border: 1px solid var(--border-strong);
+  --help-padding: clamp(14px, 4vw, 23px);
+  border-radius: 16px; width: min(820px, 94vw); color: var(--ink); max-height: 84vh;
+  padding: 0 var(--help-padding) var(--help-padding); overflow-wrap: anywhere; overscroll-behavior: contain;
+}
+dialog.dlv-help > .dlv-row {
+  position: sticky; top: 0; padding: var(--help-padding) 0 8px; background: var(--panel-raised);
+}
+dialog.dlv-help::backdrop { background: var(--scrim); }
+dialog.dlv-help h3 { font-size: 15px; color: var(--dlv-accent); margin: 18px 0 2px; }
+dialog.dlv-help p { line-height: 1.75; color: var(--ink-2); font-size: 13px; margin: 6px 0; }
+dialog.dlv-help .dict { border-bottom: 1px solid var(--border); font-size: 13px; color: var(--ink-2); line-height: 1.75; }
+
+/* ---- Token 概览：区头 / 四卡 ---- */
+.tok-head { margin: 0 0 20px; justify-content: flex-start; }
+.tok-head-note { color: var(--ink-3); font-size: 12px; }
+.tok-stamp { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+.tok-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: none; border: none; padding: 0 0 20px; }
+.tok-cards .metric { padding: 0 24px; position: relative; min-width: 0; background: transparent; border: 0; border-radius: 0; }
+.tok-cards .metric + .metric { border-left: 1px solid var(--border); }
+.tok-cards .metric:first-child { padding-left: 0; }
+.tok-cards .metric:last-child { padding-right: 0; }
+.tok-cards .metric small { display: block; color: var(--ink-3); font-size: 12px; }
+.tok-card label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tok-spark { width: 24%; max-width: 60px; height: 20px; }
+
+/* ---- 趋势 + 构成 双栏 ---- */
+.tok-grid { display: grid; grid-template-columns: 2.18fr 1fr; gap: 0; margin: 0; border-top: 1px solid var(--border); }
+.tok-grid > section { padding: 20px 0 0; border: none; border-radius: 0; background: transparent; min-width: 0; }
+.tok-grid > section:first-child { padding-right: 26px; }
+.tok-grid > section + section { border-left: 1px solid var(--border); padding-left: 25px; }
+.tok-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 17px; font-size: 12px; color: var(--ink-3); margin-top: 19px; }
+.tok-legend button {
+  padding: 3px 0; color: var(--ink-2); font-size: 12px; display: flex; align-items: center; gap: 6px;
+  background: transparent; border: 0; cursor: pointer;
+}
+.tok-legend button[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
+.tok-legend button i { width: 17px; height: 3px; border-radius: 3px; margin: 0; flex: none; }
+.tok-legend button b { font-weight: 500; color: var(--ink); }
+.tok-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.tok-legend-item i { width: 9px; height: 9px; border-radius: 3px; margin: 0; flex: none; }
+.tok-legend-item em { display: inline-block; width: 18px; border-top: 1.5px dashed var(--ink-3); vertical-align: middle; margin-right: 6px; }
+.tok-unit { margin-left: auto; }
+.tok-chart { position: relative; height: 235px; margin-top: 8px; }
+.tok-chart svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.tok-chart text { font-family: inherit; font-size: 12px; fill: var(--ink-3); }
+.tok-chart rect:focus-visible { outline: 1px solid var(--ink); }
+.tok-tip {
+  position: absolute; pointer-events: none; background: var(--panel-raised); border: 1px solid var(--border-strong);
+  padding: 10px 13px; border-radius: 9px; box-shadow: var(--sh-md); font-size: 13px; line-height: 1.8;
+  top: 32px; min-width: min(183px, 100%); max-width: 100%; z-index: 2;
+}
+.tok-tip:empty { display: none; }
+.tok-tip div { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.tok-tip div span { display: flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.tok-tip div b { white-space: nowrap; }
+.tok-reset:disabled { cursor: default; color: var(--muted-chart); }
+.tok-tip i { width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; flex: none; }
+.tok-chartnote { font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+.tok-reset { color: var(--dlv-accent); padding: 3px 0; background: transparent; border: 0; cursor: pointer; font-size: 12px; }
+.tok-comp .sum { font-size: 25px; font-weight: 600; margin: 19px 0 12px; }
+.tok-comp .sum small { margin-left: 6px; font-weight: 400; font-size: 12px; color: var(--ink-3); }
+.tok-comp .bar { display: flex; gap: 3px; height: 12px; border-radius: 4px; overflow: hidden; margin: 0 0 13px; }
+.tok-comp .bar div { min-width: 0; }
+.tok-comp .src {
+  display: grid; grid-template-columns: 1fr auto 62px; gap: 8px; align-items: center;
+  padding: 13px 0; border: 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  background: transparent; border-radius: 0; white-space: normal;
+}
+/* style.css 既有 .src 为数据源徽标（::before 伪元素会占据 grid 首列）——模块内关闭 */
+.tok-comp .src::before { content: none; display: none; }
+.tok-comp .src span:last-child { text-align: right; color: var(--ink-2); }
+.tok-comp .src .name { display: flex; align-items: center; gap: 6px; }
+.tok-comp .src .dlv-dot { margin: 0; }
+.tok-comp .foot { font-size: 12px; color: var(--ink-3); margin-top: 15px; line-height: 1.6; }
+.tok-comp .foot .green { color: var(--dlv-good); }
+
+/* ---- 任务消耗 Top10 ---- */
+.tok-top { margin-top: 20px; padding-top: 22px; border-top: 1px solid var(--border); }
+#tok-rankBy { height: 33px; padding: 5px 10px; }
+.tok-concentration { display: flex; gap: 10px 26px; flex-wrap: wrap; padding: 12px 0 16px; color: var(--ink-3); font-size: 13px; }
+.tok-concentration b { margin-left: 7px; font-size: 15px; color: var(--ink); }
+#tok-ranking { table-layout: auto; min-width: 870px; font-variant-numeric: tabular-nums; width: 100%; border-collapse: collapse; margin: 0; }
+#tok-ranking th, #tok-ranking td {
+  text-align: right; font-size: 13px; padding: 11px 12px; white-space: nowrap;
+  border-left: none; border-bottom: 1px solid var(--border);
+}
+#tok-ranking th { color: var(--ink-3); font-weight: 500; font-size: 12px; background: var(--control-bg); }
+#tok-ranking th:first-child, #tok-ranking td:first-child { width: 49px; text-align: center; padding: 9px 6px; }
+#tok-ranking th:nth-child(2), #tok-ranking td:nth-child(2) { text-align: left; width: 28%; white-space: normal; }
+#tok-ranking tbody tr:last-child td { border-bottom: none; }
+#tok-ranking .pos { font-size: 12px; display: inline-block; width: 24px; line-height: 23px; text-align: center; color: var(--ink-3); font-weight: 600; }
+#tok-ranking .lead { background: var(--running-bg); color: var(--running-fg); border-radius: 6px; }
+#tok-ranking .title { color: var(--ink); display: block; font-weight: 500; font-size: 14px; }
+#tok-ranking small { font-size: 11px; display: flex; align-items: center; gap: 9px; margin-top: 5px; color: var(--ink-3); }
+#tok-ranking small i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; }
+#tok-ranking .amt { color: color-mix(in srgb, var(--a-purple) 30%, var(--ink)); font-weight: 600; font-size: 14px; }
+#tok-ranking .sortcol { color: var(--running-fg); background: color-mix(in srgb, var(--a-purple) 4%, transparent); font-weight: 600; }
+#tok-ranking button { color: var(--info); font-size: 12px; padding: 6px 2px; background: transparent; border: 0; cursor: pointer; }
+#tok-ranking .openRow { background: var(--subtle-2); }
+#tok-ranking td.detail { background: var(--canvas); text-align: left; padding: 15px 25px; white-space: normal; }
+.attempts { display: grid; gap: 6px 30px; grid-template-columns: 1fr 1fr 1fr 1fr; max-width: 850px; line-height: 1.7; margin: 8px 0 3px; }
+.attempts span { color: var(--ink-3); font-size: 12px; }
+.rankNote { line-height: 1.7; margin-top: 10px; font-size: 12px; color: var(--ink-3); }
+
+/* ---- 按产线比较（details） ---- */
+.tok-tokentable { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--ink-3); font-size: 12px; line-height: 1.8; }
+.tok-tokentable summary { font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.tok-tokentable .table { margin: 12px 0; }
+.tok-tokentable p { font-size: 12px; color: var(--ink-3); }
+
+/* ---- 加载/错误宿主 ---- */
+.dlv-body, .tok-body { margin-top: 12px; }
+.dlv-body:empty, .tok-body:empty { margin-top: 0; }
+
+/* 按实际可用宽度排版，兼容侧栏收起与窗口分栏。 */
+@container report (max-width: 999px) {
+  .dlv-overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tok-grid { grid-template-columns: minmax(0, 1fr); }
+  .tok-grid > section:first-child { padding-right: 0; }
+  .tok-grid > section + section { padding-left: 0; border-left: none; border-top: 1px solid var(--border); margin-top: 18px; }
+  .tok-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
+  .tok-cards .metric { padding: 0 16px 0 0; }
+  .tok-cards .metric:nth-child(even) { padding: 0 0 0 16px; }
+  .tok-cards .metric:nth-child(3) { border: none; }
+  #tok-ranking th, #tok-ranking td { padding: 10px 8px; }
+  #tok-ranking .title { font-size: 13px; }
+  #tok-ranking small { flex-wrap: wrap; gap: 4px; }
+  .tok-concentration { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tok-concentration b { display: block; margin: 4px 0 0; }
+}
+
+/* 横向滚动仅留在明细表内。在会出现滚动条的尺寸固定团队名或任务名。 */
+@container report (max-width: 950px) {
+  /* 展开按钮在最右列，明细在横向滚动前后都要完整可读。 */
+  #tok-ranking td.detail { padding-inline: 0; }
+  .rank-detail {
+    position: sticky; left: 0; width: 100cqi; max-width: 100%;
+    padding-inline: 12px; overflow-wrap: anywhere;
+  }
+  .dlv .table th:first-child, .tok .table th:first-child,
+  #tok-ranking th:nth-child(2), #tok-ranking td:nth-child(2) {
+    position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 var(--border);
+  }
+  #tok-ranking th:nth-child(2), #tok-ranking td:nth-child(2) {
+    width: clamp(116px, 42cqi, 185px);
+    overflow-wrap: anywhere;
+  }
+  .dlv .table thead th:first-child, .tok .table thead th:first-child, #tok-ranking th:nth-child(2) { background: var(--control-bg); }
+}
+@container report (max-width: 760px) {
+  .dlv-tabs { gap: 18px; }
+  .dlv .table table, .tok .table table { min-width: 808px; }
+  .dlv .table thead th, .tok .table thead th, .dlv .table tbody th, .tok .table tbody th { padding: 10px 8px; font-size: 12px; }
+  .dlv .table thead th:first-child, .tok .table thead th:first-child { width: 138px; }
+  .dlv .table tbody td, .tok .table tbody td { padding: 9px 4px; }
+  .dlv .cell, .tok .cell { gap: 3px; }
+  .dlv .val, .tok .val { font-size: 13px; }
+  .dlv .diff .delta, .tok .diff .delta { font-size: 11px; gap: 2px; }
+  .dlv .name, .tok .name { font-size: 12px; }
+  .dlv .name .dlv-dot, .tok .name .dlv-dot { margin-right: 2px; width: 7px; height: 7px; }
+  .tok-head .btn { margin-left: auto; }
+  .tok-head-note, .tok-stamp { order: 1; margin: 0; }
+}
+@container report (max-width: 570px) {
+  .dlv-row { gap: 8px; }
+  .dlv-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 6px; overflow: visible; }
+  .dlv-tabs button { min-height: 38px; padding: 8px 0; font-size: 12px; }
+  .dlv-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  .dlv-overview .metric strong, .tok-cards .metric strong { font-size: 21px; line-height: 28px; margin: 5px 0; }
+  .dlv .metric strong b.delta, .tok .metric strong b.delta { margin-left: 4px; padding: 2px 3px; }
+  .dlv-attention .focus { padding: 0; display: block; }
+  .dlv-attention .focus b { display: block; margin-bottom: 6px; }
+  .dlv-attention p { margin-left: 0; }
+  .dlv-attention details summary { position: static; display: block; margin-top: 8px; }
+  .dlv-trendbar, .dlv-trendkey { gap: 8px; }
+  .dlv-custom, .dlv-custom-host { width: 100%; }
+  .dlv-custom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+  .dlv-custom input[type="date"] { min-width: 0; width: 100%; padding-inline: 5px; }
+  .dlv-custom-error { grid-column: 1 / -1; }
+  .dlv-custom-error:empty { display: none; }
+  .attempts { grid-template-columns: 1fr 1.3fr 1fr .7fr; gap: 6px; font-size: 12px; }
+  .attempts span { text-wrap: balance; align-self: end; }
+  .tok-cards .metric { padding-right: 10px; }
+  .tok-cards .metric:nth-child(even) { padding-left: 10px; }
+  .tok-spark { display: none; }
+  .tok-legend { gap: 9px; }
+  .dlv .keys, .dlv .dict { grid-template-columns: minmax(0, 1fr); }
+}
+@container report (max-width: 400px) {
+  #dlv-team, .dlv-controls .seg, .tok-trend .seg { width: 100%; }
+  .dlv-controls .seg button, .tok-trend .seg button { flex: 1; padding-inline: 4px; font-size: 12px; }
+  .dlv-overview .metric strong, .tok-cards .metric strong { font-size: 20px; line-height: 26px; row-gap: 3px; }
+  .dlv-overview .metric strong span { font-size: 11px; margin-left: 3px; }
+  .tok-cards .metric strong { flex-direction: column; align-items: flex-start; }
+  .tok-cards .metric strong b.delta { align-self: flex-start; margin-left: 0; }
+  .tok-cards .metric small { font-size: 11.5px; }
+  .dlv .table thead th:first-child, .tok .table thead th:first-child { width: min(128px, 40cqi); }
+  .dlv .name, .tok .name { text-wrap: balance; }
+  .tok-stamp { width: 100%; }
+  .dlv-custom { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; }
+  .dlv-custom input[type="date"] { font-size: 12px; }
+  .dlv-custom .btn { grid-column: 1 / -1; }
+  .rank-detail { padding-inline: 8px; font-size: 12px; }
+  .attempts { gap: 5px 4px; }
+}
+@container report (max-width: 315px) {
+  .dlv-head { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .dlv-overview .metric strong { font-size: 19px; }
+  .dlv-overview .metric strong b.delta { margin-left: 2px; font-size: 11px; gap: 2px; }
+  .dlv-overview .metric > small { gap: 3px; font-size: 11.5px; }
+  .dlv-trendkey { gap: 5px; }
+  .tok-comp .src { grid-template-columns: 1fr auto auto; }
+  .tok-comp .src span:last-child { min-width: 48px; }
+}

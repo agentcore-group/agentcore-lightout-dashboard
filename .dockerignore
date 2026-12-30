@@ -1,0 +1,32 @@
+# 构建上下文裁剪：密钥/依赖/产物/文档不入镜像（契约见设计文档 §2.3）
+.git
+.agents
+.claude
+docs
+backend/node_modules
+backend/dist
+backend/.env
+backend/mysql
+backend/scripts
+backend/docker-compose.yml
+*.md
+# 客户部署状态、历史测试证据和本机工作区不进入构建上下文
+.lightout
+**/.env*
+**/*.pem
+**/*.key
+**/.secrets*
+backend/data
+quickstart
+tests
+deploy
+lightout-*.tgz
+images.tar
+images.sha256
+**/*.env
+**/*.dump
+outputs
+SHA256SUMS
+.github
+lightout*.pyz
+lightout*.pyz.sha256

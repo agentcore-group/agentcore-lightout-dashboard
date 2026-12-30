@@ -1,0 +1,8 @@
+/* ============================================================
+   visual-lab 隔离页专用样式（UI-01 适配）
+   壳层/面板/组件样式全部来自主应用真实 style.css + tokens.css；
+   本文件仅保留隔离页独有的登录失效遮罩。
+   ============================================================ */
+.lab-login-mask{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:var(--scrim)}
+.lab-login-card{background:var(--panel-raised);border:1px solid var(--border);border-radius:16px;box-shadow:var(--sh-lg);padding:26px 30px;min-width:280px;text-align:center;display:flex;flex-direction:column;gap:8px}
+.lab-login-card b{font-size:16px}

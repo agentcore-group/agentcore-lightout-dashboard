@@ -1,0 +1,328 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lightout
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: lightout-db
+  namespace: lightout
+type: Opaque
+# 在本地副本填写专用空库的连接参数。请勿提交或分享含密码的文件。
+stringData:
+  DB_HOST: pg.example.invalid
+  DB_PORT: "5432"
+  DB_USER: lightout
+  DB_NAME: lightout
+  DB_PASSWORD: REPLACE_ME
+  PGSSLMODE: verify-full
+---
+apiVersion: v1
+# 保留已有密钥。仅在首次安装时由 Job 填充 data。
+kind: Secret
+metadata:
+  name: lightout-config
+  namespace: lightout
+type: Opaque
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lightout-init
+  namespace: lightout
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: lightout-init
+  namespace: lightout
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    resourceNames:
+      - lightout-config
+    verbs:
+      - get
+      - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lightout-init
+  namespace: lightout
+subjects:
+  - kind: ServiceAccount
+    name: lightout-init
+    namespace: lightout
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: lightout-init
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: lightout-init
+  namespace: lightout
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      serviceAccountName: lightout-init
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: init
+          image: registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1
+          command:
+            - node
+            - -e
+            - |
+              const fs = require('node:fs'), https = require('node:https');
+              const dir = '/var/run/secrets/kubernetes.io/serviceaccount/';
+              const read = name => fs.readFileSync(dir + name, 'utf8');
+              const path = '/api/v1/namespaces/' + read('namespace').trim() + '/secrets/lightout-config';
+              function api(method, body) {
+                return new Promise((resolve, reject) => {
+                  const req = https.request({
+                    hostname: 'kubernetes.default.svc', path, method, ca: read('ca.crt'),
+                    headers: {Authorization: 'Bearer ' + read('token'), 'Content-Type': 'application/json-patch+json'}
+                  }, res => {
+                    let data = '';
+                    res.on('data', chunk => data += chunk);
+                    res.on('end', () => {
+                      if (res.statusCode !== 200) return reject(Error('Secret API HTTP ' + res.statusCode));
+                      try { resolve(JSON.parse(data)); } catch { reject(Error('Secret API response invalid')); }
+                    });
+                  });
+                  req.setTimeout(15000, () => req.destroy(Error('Secret API timeout')));
+                  req.on('error', reject);
+                  req.end(body && JSON.stringify(body));
+                });
+              }
+              async function init() {
+                const s = await api('GET');
+                const sizes = {ADMIN_PASSWORD:16, SECRET_MASTER_KEY:32, HD_INSTALLATION_ID:16};
+                if (Object.keys(s.data || {}).length) {
+                  for (const [key,n] of Object.entries(sizes)) {
+                    const value = Buffer.from(s.data[key] || '', 'base64').toString();
+                    if (value.length !== 2*n || !/^[a-f0-9]+$/.test(value)) throw Error('Restore lightout-config');
+                  }
+                  return;
+                }
+                const data = {};
+                for (const [key,n] of Object.entries(sizes)) {
+                  data[key] = Buffer.from(require('node:crypto').randomBytes(n).toString('hex')).toString('base64');
+                }
+                await api('PATCH', [
+                  {op:'test', path:'/metadata/resourceVersion', value:s.metadata.resourceVersion},
+                  {op:'add', path:'/data', value:data}
+                ]);
+              }
+              init().catch(err => { console.error(err.message); process.exitCode = 1; });
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lightout
+  namespace: lightout
+spec:
+  selector:
+    app: lightout
+  ports:
+    - name: tcp
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lightout
+  namespace: lightout
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lightout
+  template:
+    metadata:
+      labels:
+        app: lightout
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-db
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-db
+                  key: DB_PORT
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-db
+                  key: DB_USER
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-db
+                  key: DB_NAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-db
+                  key: DB_PASSWORD
+            - name: PGSSLMODE
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-db
+                  key: PGSSLMODE
+            - name: SECRET_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-config
+                  key: SECRET_MASTER_KEY
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-config
+                  key: ADMIN_PASSWORD
+            - name: HD_INSTALLATION_ID
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-config
+                  key: HD_INSTALLATION_ID
+            - name: ADMIN_USERNAME
+              value: admin
+            - name: CODEGRAPH_WORKSPACE_DIR
+              value: /work/codegraph
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/lightout/ca/ca.pem
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: db-ca
+              mountPath: /etc/lightout/ca
+              readOnly: true
+          startupProbe:
+            httpGet:
+              port: 8080
+              path: /healthz
+            timeoutSeconds: 4
+            periodSeconds: 10
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              port: 8080
+              path: /healthz
+            timeoutSeconds: 4
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command:
+                - node
+                - -e
+                - fetch('http://127.0.0.1:8080/api/health').then(r=>r.json()).then(x=>process.exit(x.db==='up'?0:1)).catch(()=>process.exit(1))
+            periodSeconds: 10
+            timeoutSeconds: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          imagePullPolicy: IfNotPresent
+      volumes:
+        - name: work
+          emptyDir: {}
+        - name: db-ca
+          configMap:
+            name: lightout-db-ca
+            optional: true
+      initContainers:
+        - name: wait-db
+          image: registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1
+          command:
+            - node
+            - -e
+            - |
+              const fail = () => process.exit(1);
+              const env = process.env;
+              if (!env.DB_PASSWORD || env.DB_PASSWORD === 'REPLACE_ME' || env.DB_HOST === 'pg.example.invalid') {
+                console.error('Check lightout-db'); fail();
+              }
+              const socket = require('node:net').connect(Number(env.DB_PORT),env.DB_HOST);
+              socket.setTimeout(5000,fail).on('error',fail).on('connect',()=>socket.end());
+          env:
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-db
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-db
+                  key: DB_PORT
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: lightout-db
+                  key: DB_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 250m
+              memory: 512Mi
+  strategy:
+    type: Recreate

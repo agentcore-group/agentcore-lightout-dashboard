@@ -1,0 +1,174 @@
+/* ============================================================
+   REQ-2026-1744 · 交付成果模块三期样式（Apple 风格重构，新增载体）
+   TL 裁定（2026-12-26，arch-spec §3.9 ②）：全部选择器限定
+   #req-deliverables / [data-dlv-*] 作用域；index.html additive 一行 link
+   （style.css 之后）。值逐字取自唯一视觉基准 1723-delivery.html
+   （L4/L5 令牌 → tokens.css --dlv-* 组；L6–L14 规则 → 本文件，
+   断点 740px/410px 与原型 L12/L13 一致）。
+   主题消费 html[data-theme]（tokens.css 三态），不复制原型 body.dark/主题按钮。
+   字体：模块内 -apple-system 栈（原型 L4），不改全站 --sans。
+   契约取代（TL 批准）：1728 P2-C2 默认展开→AC4 默认收起；
+   P2-C3 表格形态→纵向行（数据语义逐项保留）；1725 预览 1100px→原型 780px。
+   ============================================================ */
+
+/* ---------- 模块根与内容宽度（原型 L4 body / L7 main） ---------- */
+#req-deliverables .dlv3-root{font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:.01em;-webkit-font-smoothing:antialiased;color:var(--dlv-fg)}
+#req-deliverables .dlv3-wrap{width:min(996px,92%);margin:auto}
+#req-deliverables .dlv3-root button{font:inherit;cursor:pointer;color:inherit;border:0;background:none;padding:0}
+#req-deliverables .dlv3-root button:hover,#req-deliverables .dlv3-root summary:hover{opacity:.74}
+#req-deliverables .dlv3-root button:focus-visible,#req-deliverables .dlv3-root select:focus-visible,#req-deliverables .dlv3-root summary:focus-visible{outline:3px solid var(--dlv-focus);outline-offset:3px}
+#req-deliverables .dlv3-root svg{flex:none}
+
+/* ---------- 工具条与双下拉筛选胶囊（原型 L8 .toolbar/.filters/label/select） ---------- */
+#req-deliverables .dlv3-toolbar{display:flex;align-items:center;gap:10px;margin:30px 0 19px;flex-wrap:wrap}
+#req-deliverables .dlv3-title{font-size:31px;letter-spacing:-1px;line-height:1.25;margin:0;font-weight:700}
+#req-deliverables .dlv3-filters{display:flex;align-items:center;gap:9px;margin-left:auto}
+#req-deliverables .dlv3-filter{position:relative;display:flex;align-items:center;gap:7px;font-size:13px;border:1px solid var(--dlv-line);border-radius:13px;background:var(--dlv-card);box-shadow:var(--dlv-shadow);padding-left:13px;color:var(--dlv-muted)}
+#req-deliverables .dlv3-filter-label{flex:none;white-space:nowrap}
+#req-deliverables .dlv3-filter svg{position:absolute;right:11px;pointer-events:none;width:14px;height:14px}
+#req-deliverables .dlv3-filter select{padding:9px 31px 9px 0;color:var(--dlv-fg);appearance:none;-webkit-appearance:none;font-weight:550;max-width:152px;border:0;background:none;height:auto;box-shadow:none;font-family:inherit;font-size:inherit;cursor:pointer}
+#req-deliverables .dlv3-filter select.ti{border:0;background:none;box-shadow:none;height:auto}
+#req-deliverables .dlv3-filter option{background:var(--dlv-bg)}
+#req-deliverables .dlv3-context{font-size:12px;color:var(--dlv-muted);margin:-8px 0 14px;overflow-wrap:anywhere}
+
+/* ---------- 卡片基类（原型 L9 .card） ---------- */
+#req-deliverables .dlv3-card{background:var(--dlv-card);box-shadow:var(--dlv-shadow);border:1px solid var(--dlv-line);border-radius:23px;margin-bottom:16px}
+
+/* ---------- hero（原型 L9 .hero/.eyebrow/.status/.lead/.facts/.figure/.warn/details/.full） ---------- */
+#req-deliverables .dlv3-hero{padding:23px 29px 20px}
+#req-deliverables .dlv3-eyebrow{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dlv-muted);margin-bottom:12px;flex-wrap:wrap}
+#req-deliverables .dlv3-status{display:inline-flex;align-items:center;gap:5px;font-weight:550}
+#req-deliverables .dlv3-status::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.85;flex:none}
+#req-deliverables .dlv3-status.tone-green{color:var(--dlv-green)}
+#req-deliverables .dlv3-status.tone-cyan{color:var(--dlv-blue)}
+#req-deliverables .dlv3-status.tone-amber{color:var(--dlv-amber)}
+#req-deliverables .dlv3-status.tone-red{color:var(--failed)}
+#req-deliverables .dlv3-status.tone-gray{color:var(--dlv-muted)}
+#req-deliverables .dlv3-push{margin-left:auto}
+#req-deliverables .dlv3-h2{font-size:23px;line-height:1.4;letter-spacing:-.5px;margin:0;overflow-wrap:anywhere}
+#req-deliverables .dlv3-lead{font-size:15px;color:var(--dlv-muted);margin-top:7px;max-width:65ch;overflow-wrap:anywhere}
+#req-deliverables .dlv3-facts{display:grid;grid-template-columns:repeat(3,1fr);margin:21px 0 18px}
+#req-deliverables .dlv3-fact{padding:0 22px;border-left:1px solid var(--dlv-line);min-width:0}
+#req-deliverables .dlv3-fact:nth-child(3n+1){padding-left:0;border-left:0}
+#req-deliverables .dlv3-fact small{display:block;color:var(--dlv-muted);font-size:13px;overflow-wrap:anywhere}
+#req-deliverables .dlv3-figure{font-weight:600;font-size:27px;letter-spacing:-.6px;font-variant-numeric:tabular-nums;line-height:1.45;overflow-wrap:anywhere}
+#req-deliverables .dlv3-figure em{font-size:14px;font-weight:500;font-style:normal;letter-spacing:0;margin-left:4px}
+#req-deliverables .dlv3-delta{display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--dlv-green);margin-left:12px;font-weight:500;letter-spacing:0;overflow-wrap:anywhere}
+#req-deliverables .dlv3-warn{display:flex;gap:10px;background:var(--dlv-warm);border-radius:12px;color:var(--dlv-amber);font-size:13px;padding:11px 14px;align-items:flex-start;overflow-wrap:anywhere}
+#req-deliverables .dlv3-warn svg{margin-top:2px;width:16px;height:16px}
+#req-deliverables .dlv3-details{margin-top:15px}
+#req-deliverables .dlv3-summary{display:flex;align-items:center;gap:5px;font-size:14px;color:var(--dlv-blue);cursor:pointer;list-style:none}
+#req-deliverables .dlv3-summary::-webkit-details-marker{display:none}
+#req-deliverables .dlv3-summary svg{width:15px;height:15px;transition:transform .18s}
+#req-deliverables .dlv3-summary[aria-expanded="true"] svg{transform:rotate(180deg)}
+#req-deliverables .dlv3-full{padding-top:14px;line-height:1.9;overflow-wrap:anywhere;max-width:74ch;white-space:pre-wrap}
+
+/* ---------- 文件区与纵向紧凑行（原型 L9 .files/.sectionhead/.count/.actions/.file/.fname/.sub/.tile/.preview/.dl；取代 1728 P2-C3 表格形态） ---------- */
+#req-deliverables .dlv3-files{padding:0 27px}
+#req-deliverables .dlv3-sectionhead{display:flex;align-items:center;gap:10px;padding:18px 0 14px;flex-wrap:wrap}
+#req-deliverables .dlv3-sectionhead h3{font-size:17px;margin:0}
+#req-deliverables .dlv3-count{font-size:13px;color:var(--dlv-muted);font-weight:400;white-space:nowrap}
+#req-deliverables .dlv3-actions{display:flex;align-items:center;gap:18px;font-size:13px}
+#req-deliverables .dlv3-actions button{display:inline-flex;align-items:center;gap:5px;color:var(--dlv-blue);font-size:13px}
+#req-deliverables .dlv3-actions button:disabled{opacity:.45;cursor:default}
+#req-deliverables .dlv3-actions svg{width:16px;height:16px}
+#req-deliverables .dlv3-file{display:flex;align-items:center;padding:14px 0;border-top:1px solid var(--dlv-line);gap:14px}
+#req-deliverables .dlv3-sectionhead + .dlv3-file{border-top:0}
+#req-deliverables .dlv3-text{flex:1;min-width:0}
+#req-deliverables .dlv3-nameline{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+#req-deliverables .dlv3-fname{font-size:15px;font-weight:550;color:var(--dlv-fg);text-align:left;overflow-wrap:anywhere;display:block;max-width:100%;line-height:1.5;font-family:inherit}
+#req-deliverables span.dlv3-fname{cursor:default}
+#req-deliverables .dlv3-sub{color:var(--dlv-muted);font-size:12px;margin-top:2px;overflow-wrap:anywhere}
+#req-deliverables .dlv3-tile{display:grid;place-items:center;background:var(--dlv-tile-doc);border-radius:12px;width:39px;height:39px;flex:none;color:#fff;box-shadow:var(--dlv-tile-inset)}
+#req-deliverables .dlv3-tile svg{width:22px;height:22px}
+#req-deliverables .dlv3-tile.code{background:var(--dlv-tile-code)}
+#req-deliverables .dlv3-tile.image{background:var(--dlv-tile-image)}
+#req-deliverables .dlv3-preview{background:var(--dlv-soft);border-radius:20px;font-weight:500;padding:5px 15px;font-size:13px;color:var(--dlv-fg);flex:none}
+#req-deliverables .dlv3-dl{padding:7px;color:var(--dlv-blue);display:inline-flex;flex:none}
+#req-deliverables .dlv3-bigfile{font-size:11.5px;color:var(--dlv-muted);flex:none}
+#req-deliverables .dlv3-pick{width:16px;height:16px;accent-color:var(--dlv-blue);flex:none;cursor:pointer}
+#req-deliverables .dlv3-empty{padding:25px;text-align:center;color:var(--dlv-muted)}
+#req-deliverables .dlv3-statusrow{display:flex;align-items:flex-start;gap:8px;padding:11px 0;border-top:1px dashed var(--dlv-line);flex-wrap:wrap}
+#req-deliverables .dlv3-history{margin:6px 0 2px}
+
+/* ---------- 组卡（原型 L10 .group；AC4 默认收起，取代 1728 P2-C2） ---------- */
+#req-deliverables .dlv3-group{padding:0 20px;margin-bottom:9px;border-radius:16px}
+#req-deliverables .dlv3-grouphead{display:flex;align-items:center;gap:12px;padding:16px 0;flex-wrap:wrap}
+#req-deliverables .dlv3-grouphead strong{font-weight:550;flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+#req-deliverables .dlv3-group.open > .dlv3-grouphead{padding-bottom:12px}
+#req-deliverables .dlv3-group .dlv3-file{padding:11px 0}
+#req-deliverables .dlv3-group .dlv3-file:first-child{border-top:0}
+#req-deliverables .dlv3-group .dlv3-tile{width:31px;height:31px;border-radius:9px}
+#req-deliverables .dlv3-group .dlv3-tile svg{width:18px;height:18px}
+#req-deliverables .dlv3-group .dlv3-fname{font-size:14px}
+#req-deliverables .dlv3-chev{display:inline-flex;padding:2px;color:var(--dlv-muted);flex:none}
+#req-deliverables .dlv3-chev svg{width:15px;height:15px;transition:transform .18s}
+#req-deliverables .dlv3-chev[aria-expanded="true"] svg{transform:rotate(180deg)}
+#req-deliverables .dlv3-roundlabel{display:flex;align-items:center;gap:10px;margin:24px 0 12px;font-size:17px;font-weight:600;flex-wrap:wrap}
+#req-deliverables .dlv3-compact{font-size:11.5px;color:var(--dlv-muted)}
+
+/* ---------- 来源说明（原型 L10 .note；UI-12 文案逐字保留，默认折叠 AC4） ---------- */
+#req-deliverables .dlv3-note{font-size:12px;color:var(--dlv-muted);margin:17px 3px 36px}
+#req-deliverables .dlv3-note .dlv3-summary{font-size:12px;color:var(--dlv-muted)}
+#req-deliverables .dlv3-note p{padding:8px 0;max-width:78ch;margin:0;overflow-wrap:anywhere}
+
+/* ---------- 降级/截断注记 ---------- */
+#req-deliverables .dlv3-degraded{display:flex;align-items:flex-start;gap:6px;color:var(--dlv-amber);font-size:12px;line-height:1.7;margin-bottom:6px;overflow-wrap:anywhere}
+#req-deliverables .dlv3-degraded svg{margin-top:2px;width:14px;height:14px}
+#req-deliverables .dlv3-stateline{font-size:12.5px;line-height:1.7;padding:4px 0;color:var(--dlv-muted);overflow-wrap:anywhere}
+
+/* ---------- 预览弹层换肤（原型 L11 dialog；1725 1100px→780px，渲染器零改动） ---------- */
+[data-dlv-overlay]{background:var(--dlv-backdrop);backdrop-filter:blur(6px)}
+[data-dlv-modal]{border-radius:23px;background:var(--dlv-card);border:1px solid var(--dlv-line);box-shadow:var(--dlv-shadow);max-height:85vh;color:var(--dlv-fg)}
+[data-dlv-modal] .modal-h{position:sticky;top:0;background:var(--dlv-card);border-bottom:1px solid var(--dlv-line);backdrop-filter:blur(22px);padding:16px 22px;z-index:1}
+[data-dlv-modal] .modal-h h3{overflow-wrap:anywhere}
+[data-dlv-modal] .modal-b{padding:22px 28px;overflow-wrap:anywhere;line-height:1.9}
+[data-dlv-modal] .modal-f{padding:12px 22px;border-top:1px solid var(--dlv-line)}
+[data-dlv-modal] .req-desc table{border-collapse:collapse;font-size:13px}
+[data-dlv-modal] .req-desc td{min-width:92px;padding:7px;border:1px solid var(--dlv-line);vertical-align:top}
+[data-dlv-modal] .req-desc tr:first-child{background:var(--dlv-soft);font-weight:bold}
+
+/* ---------- 响应式断点（原型 L12 ≤740px / L13 ≤410px，模块作用域） ---------- */
+@media (max-width:740px){
+  #req-deliverables .dlv3-toolbar{margin:21px 0 15px;gap:13px}
+  #req-deliverables .dlv3-filters{margin:0;width:100%}
+  #req-deliverables .dlv3-filter{flex:1;justify-content:space-between;font-size:12px;gap:3px;padding-left:9px}
+  #req-deliverables .dlv3-filter select{max-width:112px;min-width:0;padding-right:31px}
+  #req-deliverables .dlv3-title{font-size:26px}
+  #req-deliverables .dlv3-h2{font-size:20px}
+  #req-deliverables .dlv3-hero,#req-deliverables .dlv3-files{padding-inline:17px}
+  #req-deliverables .dlv3-hero{padding-top:17px}
+  #req-deliverables .dlv3-eyebrow{font-size:12px;gap:6px}
+  #req-deliverables .dlv3-fact{padding:0 10px}
+  #req-deliverables .dlv3-fact small{font-size:11px}
+  #req-deliverables .dlv3-figure{font-size:21px}
+  #req-deliverables .dlv3-figure em{font-size:12px}
+  #req-deliverables .dlv3-delta{display:block;margin:1px 0 0;font-size:12px}
+  #req-deliverables .dlv3-facts{grid-template-columns:1fr 1fr .85fr}
+  #req-deliverables .dlv3-fact:last-child{padding-right:0}
+  #req-deliverables .dlv3-warn{font-size:12px}
+  #req-deliverables .dlv3-file{gap:7px}
+  #req-deliverables .dlv3-tile{width:31px;height:33px;border-radius:9px}
+  #req-deliverables .dlv3-tile svg{width:18px;height:18px}
+  #req-deliverables .dlv3-fname{font-size:13px}
+  #req-deliverables .dlv3-sub{font-size:11px}
+  #req-deliverables .dlv3-preview{padding:4px 9px;font-size:12px}
+  #req-deliverables .dlv3-dl{padding:3px}
+  #req-deliverables .dlv3-sectionhead{gap:6px}
+  #req-deliverables .dlv3-actions{gap:11px}
+  #req-deliverables .dlv3-group{padding:0 13px}
+  #req-deliverables .dlv3-grouphead{gap:7px}
+  #req-deliverables .dlv3-grouphead strong{font-size:13px}
+  #req-deliverables .dlv3-group .dlv3-tile{display:none}
+  #req-deliverables .dlv3-lead{font-size:14px}
+  #req-deliverables .dlv3-card{border-radius:18px}
+  #req-deliverables .dlv3-compact{display:none}
+}
+@media (max-width:410px){
+  #req-deliverables .dlv3-eyebrow .dlv3-push{margin-left:0}
+  #req-deliverables .dlv3-facts{gap:0}
+  #req-deliverables .dlv3-fact{padding-left:7px;padding-right:4px}
+  #req-deliverables .dlv3-fact small{letter-spacing:-.3px}
+  #req-deliverables .dlv3-grouphead{flex-wrap:wrap}
+  #req-deliverables .dlv3-filter{font-size:11px}
+}
