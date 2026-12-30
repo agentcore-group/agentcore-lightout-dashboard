@@ -2,11 +2,11 @@
 
 [返回快速开始](../../README.md)
 
-[仓库首页](../../README.md#ack-或-acs)列出了完整 YAML。先[构建并推送自己的镜像](../../README.md#构建并推送镜像)，再复制一份清单，替换镜像地址并配置数据库。把修改后的 YAML 粘贴到集群控制台，或在终端运行 `kubectl apply --server-side -f -` 后粘贴，在空行按 Ctrl+D 提交。清单使用独立的 `lightout` 命名空间、一个 Dashboard 副本和集群内的 8080 服务。以下示例使用 Linux amd64。
+[仓库首页](../../README.md#ack-或-acs)列出了完整 YAML。先[构建并推送自己的镜像](../../README.md#构建并推送镜像)，再复制清单，替换镜像地址并配置外接 RDS 或自建 PostgreSQL。把修改后的 YAML 粘贴到集群控制台，或在终端运行 `kubectl apply --server-side -f -` 后粘贴，在空行按 Ctrl+D 提交。清单使用独立的 `lightout` 命名空间、一个 Dashboard 副本和集群内的 8080 服务。以下示例使用 Linux amd64。
 
 ## 准备命名空间
 
-先用 `kubectl config current-context` 确认目标集群。完整清单会创建 `lightout` 命名空间。只有命名空间内权限时，请管理员预先创建并授权，提交清单时跳过第一段 Namespace。需要创建 Secret、ServiceAccount、Role、RoleBinding、Job、Service 和 Deployment 的权限。集群内 PostgreSQL 还需要 StatefulSet 和 PVC。
+先用 `kubectl config current-context` 确认目标集群。完整清单会创建 `lightout` 命名空间。只有命名空间内权限时，请管理员预先创建并授权，提交清单时跳过第一段 Namespace。需要创建 Secret、ServiceAccount、Role、RoleBinding、Job、Service 和 Deployment 的权限。
 
 ## 镜像与网络
 
@@ -26,16 +26,15 @@ docker buildx build --platform linux/amd64 -f Dockerfile \
   -t "${IMAGE:?请先设置完整镜像地址}" --push .
 ```
 
-集群需要能拉取你推送的 Dashboard 镜像。使用私有仓库时，先确认集群已获得拉取权限。选择集群内 PostgreSQL 时，还需能拉取 `public.ecr.aws` 上的 PostgreSQL 16 镜像或它的内网副本。详见 [ACS 镜像网络要求](https://help.aliyun.com/zh/cs/user-guide/container-mirror)。
+集群需要能拉取你推送的 Dashboard 镜像。使用私有仓库时，先确认集群已获得拉取权限。详见 [ACS 镜像网络要求](https://help.aliyun.com/zh/cs/user-guide/container-mirror)。
 
-首次部署时，在选中的 YAML 里将 `registry.example.com/your-team/lightout-dashboard:v0.1.1` 全部替换为实际镜像地址，共 3 处。
+首次部署时，在 YAML 里将 `registry.example.com/your-team/lightout-dashboard:v0.1.1` 全部替换为实际镜像地址，共 3 处。
 
 ### 自动替换镜像地址
 
 在推送镜像的同一终端、源码根目录下执行以下命令，使用 `IMAGE` 生成本地副本。命令会保留同名旧文件，如需再次生成，请更换输出文件名。
 
 ```bash
-# 集群内 PostgreSQL 改用 deploy/kubernetes/lightout-with-postgres.yaml
 MANIFEST=deploy/kubernetes/lightout.yaml
 (umask 077 && mkdir -p .lightout && set -C &&
   sed "s|registry\.example\.com/your-team/lightout-dashboard:v0\.1\.1|${IMAGE:?请先设置已推送的镜像地址}|g" "$MANIFEST" > .lightout/cluster.yaml)
@@ -43,7 +42,7 @@ MANIFEST=deploy/kubernetes/lightout.yaml
 
 ## 初始化
 
-首次启动时，Job 在已有空 Secret `lightout-config` 中生成随机的管理员密码、主密钥和安装标识。内置数据库还会生成独立的数据库密码。Job 仅能读取和补写这一项 Secret。Dashboard 和 PostgreSQL 不挂载 Kubernetes API 令牌。请加密保管该 Secret 和数据库备份。
+首次启动时，Job 在已有空 Secret `lightout-config` 中生成随机的管理员密码、主密钥和安装标识。Job 仅能读取和补写这一项 Secret。Dashboard 不挂载 Kubernetes API 令牌。请加密保管该 Secret 和数据库备份。
 
 ## 外接 RDS 或自建 PostgreSQL
 
@@ -55,13 +54,9 @@ MANIFEST=deploy/kubernetes/lightout.yaml
 kubectl -n lightout create configmap lightout-db-ca --from-file=ca.pem=./ca.pem
 ```
 
-## 集群内 PostgreSQL
-
-复制[集群内 PostgreSQL 清单](../../README.md#集群内-postgresql)。这会申请一块 40 GiB 云盘，可能产生费用。先用 `kubectl get storageclass` 检查存储类。清单使用 [ACS 云盘存储类](https://help.aliyun.com/zh/cs/user-guide/use-cloud-disk-dynamic-storage-volumes) `alicloud-disk-topology-alltype`。若 ACK 集群中没有该类，首次应用前修改 `storageClassName`。单实例适合体验，生产环境建议使用已有高可用数据库。
-
 ## 检查与登录
 
-如果上面生成了本地副本，请先在 `.lightout/cluster.yaml` 中修改对应的数据库或存储配置，核对目标集群后执行 `kubectl apply --server-side -f .lightout/cluster.yaml`。已在控制台提交的用户可直接检查服务。
+如果上面生成了本地副本，请先在 `.lightout/cluster.yaml` 中填写数据库连接信息，核对目标集群后执行 `kubectl apply --server-side -f .lightout/cluster.yaml`。已在控制台提交的用户可直接检查服务。
 
 ```bash
 kubectl -n lightout wait --for=condition=complete job/lightout-init --timeout=5m
@@ -72,13 +67,13 @@ kubectl -n lightout port-forward svc/lightout 18080:8080
 
 最后一条命令保持运行。在本机打开 [Dashboard](http://127.0.0.1:18080/)，使用 `admin` 和上一步输出的密码登录。请勿在共享终端显示密码。
 
-- **启动失败** 使用 `kubectl -n lightout get pods,pvc` 和 `kubectl -n lightout get events --sort-by=.metadata.creationTimestamp`。镜像拉取失败时检查出站网络、镜像地址和节点架构，PVC 等待绑定检查存储类和可用区，数据库连接失败检查地址、白名单、密码及证书。修正数据库 Secret 后执行 `kubectl -n lightout rollout restart deployment/lightout`。
+- **启动失败** 使用 `kubectl -n lightout get pods` 和 `kubectl -n lightout get events --sort-by=.metadata.creationTimestamp`。镜像拉取失败时检查出站网络、镜像地址和节点架构，数据库连接失败检查地址、白名单、密码及证书。修正数据库 Secret 后执行 `kubectl -n lightout rollout restart deployment/lightout`。
 
 ## 升级已有集群
 
 确认数据库和 `lightout-config` 有可恢复的备份。用新版本源码和新标签[构建并推送镜像](../../README.md#构建并推送镜像)。在同一终端确认 `IMAGE` 是刚推送的完整地址，并核对 `kubectl config current-context` 指向目标集群。
 
-只更新 Deployment 中的 `app` 和 `wait-db`，保留已经完成的初始化 Job、Secret 和 PVC。
+只更新 Deployment 中的 `app` 和 `wait-db`，保留已经完成的初始化 Job 和 Secret。
 
 ```bash
 kubectl -n lightout set image deployment/lightout app="${IMAGE:?请先设置新版本镜像地址}" wait-db="$IMAGE" &&

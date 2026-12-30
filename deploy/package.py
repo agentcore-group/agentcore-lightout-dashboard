@@ -27,8 +27,7 @@ def pack():
     opts = args.parse_args()
     files = ["README.md","deploy/README.md","deploy/RELEASE.md","deploy.sh","deploy/main.py","deploy/cluster.py","deploy/smoke.cjs",
              "deploy/compose.yaml","deploy/package.py","deploy/external.env.example","deploy/install-docker.sh"]
-    files.extend(["deploy/kubernetes/README.md",
-                  "deploy/kubernetes/lightout.yaml","deploy/kubernetes/lightout-with-postgres.yaml"])
+    files.extend(["deploy/kubernetes/README.md","deploy/kubernetes/lightout.yaml"])
     with tempfile.TemporaryDirectory() as tmp:
         if opts.offline:
             images = Path(tmp)/"images.tar"

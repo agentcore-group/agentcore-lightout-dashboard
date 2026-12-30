@@ -22,7 +22,7 @@ SOURCES = ('public.ecr.aws/docker/library', 'docker.m.daocloud.io/library',
            'docker.1ms.run/library', 'docker.io/library')
 APP_SHA = '07b6db0eb6d58bc933e61ed048df17115041e00962fc77fb5cc0aeeee989f703'
 VERSION = '0.1.1'
-MAIN_SHA = 'bd50839d1736556f52b12e6105e395ecfc70ffe95a0de58ac8d31c3433b18e3c'
+MAIN_SHA = '34fbbc6023581da9560df39ce7c639d3cff8b1f43464704bf330b05095fc92ff'
 ENTRY_SHA = '9c462f49a7e5935885b021bacc143d9acb88e530662cbbb4371243bb6b8366c6'
 FILES = ('deploy/cluster.py', 'deploy/smoke.cjs', 'deploy/install-docker.sh')
 PG_FILES = {
@@ -142,6 +142,7 @@ def install_entry(fetch, dest):
     current = hashlib.sha256(cli.read_bytes()).hexdigest() if cli.exists() else None
     if current != MAIN_SHA:
         if current not in (None,
+                'bd50839d1736556f52b12e6105e395ecfc70ffe95a0de58ac8d31c3433b18e3c',
                 '5f312b45e7250804d2ee84b7a1809991c1588d88096c8dbb9e8f4f990500e1df',
                 '3f16e5c913ff4c0006c680a6336244bb02696a1f22998e2f012562e86fbc8c6d',
                 'b9d575cc6914bea0bda7a9e89893a369085afd21c4263ff220fc920bf8fde754',

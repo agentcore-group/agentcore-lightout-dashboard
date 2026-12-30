@@ -26,38 +26,35 @@ class BootstrapTest(unittest.TestCase):
         ])
         self.assertFalse(any("install.py" in line for line in lines))
 
-    def test_inline_kubernetes_manifests(self):
+    def test_inline_kubernetes_manifest(self):
         from sync_readme import render
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertEqual(render(readme), readme)
-        self.assertEqual(readme.count("<!-- manifest: deploy/kubernetes/"), 2)
+        self.assertEqual(readme.count("<!-- manifest: deploy/kubernetes/"), 1)
+        with self.assertRaises(ValueError):
+            render(readme + readme)
 
-    def test_customer_registry_images(self):
-        from sync_readme import IMAGE, load_manifests
+    def test_customer_registry_and_external_postgres(self):
+        from sync_readme import IMAGE, load_manifest
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn(f"IMAGE='{IMAGE}'", readme)
         self.assertNotIn("ghcr.io/", readme)
+        body = load_manifest()
+        self.assertIn("name: lightout-db", body)
+        for token in ("imagePullSecrets", "kubernetes.io/dockerconfigjson", "kind: StatefulSet",
+                      "kind: PersistentVolumeClaim", "storageClassName:"):
+            self.assertNotIn(token, body)
         custom = "registry.example.org:5000/team/dashboard:v2"
-        for name, body in load_manifests().items():
-            with self.subTest(name=name):
-                self.assertNotIn("imagePullSecrets", body)
-                self.assertNotIn("kubernetes.io/dockerconfigjson", body)
-                images = [line.strip().split()[1] for line in body.replace(IMAGE, custom).splitlines()
-                          if line.strip().startswith("image: ")]
-                self.assertEqual(images.count(custom), 3)
-                others = [image for image in images if image != custom]
-                if name.endswith("with-postgres.yaml"):
-                    self.assertEqual(len(others), 1)
-                    self.assertIn("/postgres@sha256:", others[0])
-                else:
-                    self.assertEqual(others, [])
+        images = [line.strip().split()[1] for line in body.replace(IMAGE, custom).splitlines()
+                  if line.strip().startswith("image: ")]
+        self.assertEqual(images, [custom] * 3)
 
     def test_mismatched_image_placeholder_rejected(self):
-        from sync_readme import FILES, IMAGE, load_manifests
-        body = (ROOT / FILES[0]).read_text(encoding="utf-8")
+        from sync_readme import MANIFEST, IMAGE, load_manifest
+        body = (ROOT / MANIFEST).read_text(encoding="utf-8")
         with patch.object(Path, "read_text", return_value=body.replace(IMAGE, "other:v1", 1)):
             with self.assertRaisesRegex(ValueError, "示例镜像地址"):
-                load_manifests()
+                load_manifest()
 
     def test_legacy_bootstrap(self):
         ref = bootstrap["REVISION"]

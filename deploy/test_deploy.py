@@ -44,8 +44,8 @@ class DeploymentTests(unittest.TestCase):
         self.db.chmod(0o600)
         self.k=Kubernetes()
 
-    def options(self,target="ack",db="internal",extra=()):
-        args = ["deploy.sh",target,"--context","local","--image","acr.example.net/test/app:100","--db",db]
+    def options(self,target="ack",extra=()):
+        args = ["deploy.sh",target,"--context","local","--image","acr.example.net/test/app:100"]
         with patch("sys.argv",args+list(extra)):
             return main.parse()
 
@@ -55,42 +55,48 @@ class DeploymentTests(unittest.TestCase):
         self.assertNotIn("pa$#",buf.getvalue())
         self.assertNotIn("pa$#",str(self.k.commands))
 
-    def test_four_modes(self):
+    def test_external_database_on_both_clusters(self):
         for target in ("ack","acs"):
-            for mode in ("internal","external"):
+            with self.subTest(target=target):
                 self.k=Kubernetes()
-                args=["--db-file",str(self.db)] if mode=="external" else []
-                o=self.options(target,mode,args)
+                o=self.options(target,["--db-file",str(self.db)])
                 self.apply(o)
                 saved=self.k.objects["secret","lightout-config"]["data"].copy()
-                self.apply(self.options(target,mode))
+                self.apply(self.options(target,["--db","external"]))
                 self.assertEqual(saved,self.k.objects["secret","lightout-config"]["data"])
                 self.assertEqual(len(base64.b64decode(saved["SECRET_MASTER_KEY"])),64)
-                self.assertEqual(("statefulset","lightout-pg") in self.k.objects,mode=="internal")
-                self.assertEqual(("persistentvolumeclaim","lightout-pgdata") in self.k.objects,mode=="internal")
-                if mode=="external":
-                    self.assertEqual(base64.b64decode(saved["DB_PASSWORD"]),b"pa$#s=x yz")
-                    self.assertEqual(base64.b64decode(saved["PGSSLMODE"]),b"verify-full")
+                self.assertEqual(set(self.k.objects), {
+                    ("namespace","lightout"), ("secret","lightout-config"),
+                    ("service","lightout"), ("deployment","lightout")})
+                self.assertEqual(base64.b64decode(saved["DB_PASSWORD"]),b"pa$#s=x yz")
+                self.assertEqual(base64.b64decode(saved["PGSSLMODE"]),b"verify-full")
                 self.assertNotIn("pa$#",json.dumps(cluster.resources(o)))
 
-    def test_refuse_switch_and_lost_key(self):
-        self.apply(self.options())
-        with self.assertRaises(SystemExit):
-            self.apply(self.options(db="external"))
-        del self.k.objects["secret","lightout-config"]
-        with self.assertRaises(SystemExit):
+    def test_missing_database_does_not_create_resources(self):
+        with patch("sys.stdin.isatty",return_value=False), self.assertRaisesRegex(SystemExit,"--db-file"):
             self.apply(self.options())
+        self.assertFalse(self.k.objects)
+
+    def test_refuse_switch_and_lost_key(self):
+        o=self.options(extra=["--db-file",str(self.db)])
+        self.apply(o)
+        self.k.objects["secret","lightout-config"]["metadata"]["labels"]["lightout-db"]="internal"
+        with self.assertRaisesRegex(SystemExit,"禁止原地切换"):
+            self.apply(o)
+        del self.k.objects["secret","lightout-config"]
+        with self.assertRaisesRegex(SystemExit,"原 Secret 丢失"):
+            self.apply(o)
 
     def test_existing_foreign_resources(self):
         self.k.objects["service","lightout"]={"metadata":{"name":"lightout"}}
-        with self.assertRaises(SystemExit):
-            self.apply(self.options())
+        with self.assertRaisesRegex(SystemExit,"不覆盖其他应用"):
+            self.apply(self.options(extra=["--db-file",str(self.db)]))
         self.assertNotIn(("secret","lightout-config"),self.k.objects)
 
     def test_invalid_inputs(self):
         self.db.chmod(0o644)
         with self.assertRaises(SystemExit):
-            self.apply(self.options(db="external",extra=["--db-file",str(self.db)]))
+            self.apply(self.options(extra=["--db-file",str(self.db)]))
         self.assertFalse(self.k.commands)
         with self.assertRaises(SystemExit):
             self.apply(self.options(extra=["--context",""]))
@@ -100,8 +106,8 @@ class DeploymentTests(unittest.TestCase):
     def test_private_ca(self):
         ca=self.db.parent/"ca"
         ca.write_text("-----BEGIN CERTIFICATE-----\nexample\n-----END CERTIFICATE-----")
-        self.apply(self.options(db="external",extra=["--db-file",str(self.db),"--ca",str(ca)]))
-        self.apply(self.options(db="external"))
+        self.apply(self.options(extra=["--db-file",str(self.db),"--ca",str(ca)]))
+        self.apply(self.options())
         spec=self.k.objects["deployment","lightout"]["spec"]
         self.assertIn("NODE_EXTRA_CA_CERTS",json.dumps(spec))
         self.assertNotIn("BEGIN CERTIFICATE",json.dumps(spec))

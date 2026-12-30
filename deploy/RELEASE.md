@@ -1,6 +1,6 @@
 # 发布 Dashboard
 
-单台 ECS 使用预编译应用包和运行时镜像。ACK 和 ACS 用户使用根目录的 Dockerfile 自行构建镜像，按数据库类型选择一份 Kubernetes 清单。
+单台 ECS 使用预编译应用包和运行时镜像。ACK 和 ACS 用户使用根目录的 Dockerfile 自行构建镜像，使用 Kubernetes 清单连接已有的 RDS 或自建 PostgreSQL。
 
 ## ECS 预编译应用
 
@@ -17,7 +17,7 @@ python3 -B -m unittest discover -s release
 
 ## 维护 ACK 和 ACS 清单
 
-[构建和部署说明](../README.md#ack-或-acs)使用用户自己的镜像仓库。两份清单中的 `init`、`wait-db` 和 `app` 共用同一个示例地址。修改 `deploy/kubernetes/` 下的 YAML 后，用以下命令更新并核对首页中的完整清单，提交时一并包含 README。
+[构建和部署说明](../README.md#ack-或-acs)使用用户自己的镜像仓库。清单中的 `init`、`wait-db` 和 `app` 共用同一个示例地址。修改 `deploy/kubernetes/` 下的 YAML 后，用以下命令更新并核对首页中的完整清单，提交时一并包含 README。
 
 ```bash
 python3 -B deploy/sync_readme.py

@@ -49,14 +49,14 @@ class InstallerTests(unittest.TestCase):
 
     def test_installed_cluster(self):
         for target in ("ack","acs"):
-            for db in ("external","internal"):
-                r=self.execute(target,"render","--db",db)
+            for args in ((),("--db","external")):
+                r=self.execute(target,"render",*args)
                 self.assertEqual(r.returncode,0,r.stderr)
                 objects=json.loads(r.stdout)["items"]
-                deploy=next(o for o in objects if o["kind"]=="Deployment")
-                self.assertEqual(deploy["spec"]["template"]["spec"]["containers"][0]["image"],self.image)
-                self.assertEqual(any(o["kind"]=="StatefulSet" for o in objects),db=="internal")
-                self.assertTrue(all(o["kind"]!="Secret" for o in objects))
+                self.assertEqual([o["kind"] for o in objects],["Service","Deployment"])
+                self.assertEqual(objects[1]["spec"]["template"]["spec"]["containers"][0]["image"],self.image)
+            for flag in ("--db","--pg-image","--storage-class"):
+                self.assertEqual(self.execute(target,"render",flag,"internal").returncode,2)
 
     def test_ecs_without_source(self):
         docker = self.work/"docker"

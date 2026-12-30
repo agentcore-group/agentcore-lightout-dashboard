@@ -7,7 +7,7 @@
 | 部署方式 | 适用场景 | 数据库 |
 | --- | --- | --- |
 | [单台 ECS](#单台-ecs) | 下载预编译应用，在 ECS 上安装运行依赖 | 内置 PostgreSQL 16、RDS 或自建 PostgreSQL |
-| [ACK 或 ACS](#ack-或-acs) | 自行构建并推送 Dashboard 镜像，使用 YAML 部署 | RDS PostgreSQL、自建 PostgreSQL 或集群内 PostgreSQL |
+| [ACK 或 ACS](#ack-或-acs) | 自行构建并推送 Dashboard 镜像，使用 YAML 部署 | RDS 或自建 PostgreSQL |
 
 ## 单台 ECS
 
@@ -145,9 +145,9 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 
 ## ACK 或 ACS
 
-先用仓库根目录的 [Dockerfile](Dockerfile) 构建 Dashboard 镜像并推送到自己的镜像仓库，再按数据库类型选择下方一份 YAML。已有部署请看[升级已有集群](deploy/kubernetes/README.md#升级已有集群)。
+先用仓库根目录的 [Dockerfile](Dockerfile) 构建 Dashboard 镜像并推送到自己的镜像仓库，再用下方的 YAML 部署应用，连接已有的 RDS 或自建 PostgreSQL。已有部署请看[升级已有集群](deploy/kubernetes/README.md#升级已有集群)。
 
-[构建并推送镜像](#构建并推送镜像) · [准备命名空间](#准备命名空间) · [外接 RDS 或自建 PostgreSQL](#外接-rds-或自建-postgresql) · [集群内 PostgreSQL](#集群内-postgresql) · [检查服务并登录](#检查服务并登录)
+[构建并推送镜像](#构建并推送镜像) · [准备命名空间](#准备命名空间) · [外接 RDS 或自建 PostgreSQL](#外接-rds-或自建-postgresql) · [检查服务并登录](#检查服务并登录)
 
 ### 构建并推送镜像
 
@@ -174,27 +174,24 @@ docker login "${IMAGE%%/*}" &&
 kubectl create namespace lightout
 ```
 
-### 选择数据库并部署
+### 外接 RDS 或自建 PostgreSQL
 
-**只选一份 YAML。** 在所选清单中全局查找 `registry.example.com/your-team/lightout-dashboard:v0.1.1`，将 **3 处**全部替换为上一步推送的完整镜像地址。可在构建终端运行 `echo "$IMAGE"` 复制实际地址，控制台不会展开 `$IMAGE`。
+准备一个专用空库，允许 Pod 网段连接。下面的 YAML 只部署 Dashboard 及其运行所需的资源。提交前修改两项配置。
 
-| 适用场景 | 要修改的内容 |
+| 配置 | 要修改的内容 |
 | --- | --- |
-| 两种方案 | `Job/lightout-init` 的 `init`、`Deployment/lightout` 的 `wait-db` 和 `app` 使用同一个 Dashboard 镜像 |
-| 外接 RDS 或自建 PostgreSQL | 在 `Secret/lightout-db` 中填写 `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_NAME` 和 `DB_PASSWORD`，核对 `PGSSLMODE` |
-| 集群内 PostgreSQL | 核对 `storageClassName` 和 `storage`。数据库密码自动生成，`pg` 容器保留 PostgreSQL 镜像 |
+| Dashboard 镜像 | 全局替换 `registry.example.com/your-team/lightout-dashboard:v0.1.1`，共 **3 处**。`init`、`wait-db` 和 `app` 都填上一步推送的完整镜像地址 |
+| 数据库连接 | 在清单顶部的 `Secret/lightout-db` 中填写 `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_NAME` 和 `DB_PASSWORD`，核对 `PGSSLMODE` |
 
-在控制台选好 `lightout` 命名空间后，从第一条 `---` 之后开始复制，保留后续分隔符。粘贴并修改参数后提交。同一命名空间只部署一种方案。
+`PGSSLMODE` 默认为 `verify-full`，请使用与证书匹配的数据库域名。使用私有 CA 时，先按[集群部署指南](deploy/kubernetes/README.md#外接-rds-或自建-postgresql)导入证书。密码请用 YAML 引号包裹，填写后的清单请勿提交到仓库。
 
-使用终端时，先用 `kubectl config current-context` 核对目标集群，再运行以下命令。粘贴修改好的 YAML 后，在空行按 Ctrl+D 提交。仅有命名空间内权限时同样跳过第一段 Namespace。也可以在源码目录[自动替换镜像地址](deploy/kubernetes/README.md#自动替换镜像地址)。
+**通过控制台部署**时，选好 `lightout` 命名空间，从第一条 `---` 之后开始复制，保留后续分隔符。可在构建终端运行 `echo "$IMAGE"` 复制实际地址，控制台不会展开 `$IMAGE`。
+
+**通过终端部署**时，先用 `kubectl config current-context` 核对目标集群，再运行以下命令。粘贴修改后的 YAML，在空行按 Ctrl+D 提交。仅有命名空间内权限时同样跳过第一段 Namespace。也可以在源码目录[自动替换镜像地址](deploy/kubernetes/README.md#自动替换镜像地址)。
 
 ```bash
 kubectl apply --server-side -f -
 ```
-
-#### 外接 RDS 或自建 PostgreSQL
-
-准备集群可访问的专用空库，允许 Pod 网段连接。`PGSSLMODE` 默认值为 `verify-full`，请使用与证书匹配的数据库域名。使用私有 CA 时，先按[集群部署指南](deploy/kubernetes/README.md#外接-rds-或自建-postgresql)导入证书。密码请用 YAML 引号包裹，填写后的清单请勿提交到仓库。
 
 <!-- manifest: deploy/kubernetes/lightout.yaml -->
 ```yaml
@@ -512,403 +509,6 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: lightout-db
-                  key: DB_PASSWORD
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: 250m
-              memory: 512Mi
-  strategy:
-    type: Recreate
-```
-
-#### 集群内 PostgreSQL
-
-适用于快速体验。清单会创建单实例 PostgreSQL 16 和 40 GiB 持久卷，可能产生云盘费用。用 `kubectl get storageclass` 确认集群支持 `alicloud-disk-topology-alltype`，否则先修改 `storageClassName`。集群需能从 `public.ecr.aws` 拉取 PostgreSQL 镜像。如需使用内网仓库，请将同一 PostgreSQL 镜像同步过去，再单独修改 `pg` 的 `image`。
-
-<!-- manifest: deploy/kubernetes/lightout-with-postgres.yaml -->
-```yaml
-# 首次部署前，将 init、app、wait-db 的 3 处示例镜像地址全部替换为你推送的 Dashboard 镜像。
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: lightout
----
-apiVersion: v1
-# 保留已有密钥。仅在首次安装时由 Job 填充 data。
-kind: Secret
-metadata:
-  name: lightout-config
-  namespace: lightout
-type: Opaque
----
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: lightout-init
-  namespace: lightout
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: lightout-init
-  namespace: lightout
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - secrets
-    resourceNames:
-      - lightout-config
-    verbs:
-      - get
-      - patch
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: lightout-init
-  namespace: lightout
-subjects:
-  - kind: ServiceAccount
-    name: lightout-init
-    namespace: lightout
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: lightout-init
----
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: lightout-init
-  namespace: lightout
-spec:
-  backoffLimit: 6
-  template:
-    spec:
-      serviceAccountName: lightout-init
-      restartPolicy: Never
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        seccompProfile:
-          type: RuntimeDefault
-      containers:
-        - name: init
-          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
-          command:
-            - node
-            - -e
-            - |
-              const fs = require('node:fs'), https = require('node:https');
-              const dir = '/var/run/secrets/kubernetes.io/serviceaccount/';
-              const read = name => fs.readFileSync(dir + name, 'utf8');
-              const path = '/api/v1/namespaces/' + read('namespace').trim() + '/secrets/lightout-config';
-              function api(method, body) {
-                return new Promise((resolve, reject) => {
-                  const req = https.request({
-                    hostname: 'kubernetes.default.svc', path, method, ca: read('ca.crt'),
-                    headers: {Authorization: 'Bearer ' + read('token'), 'Content-Type': 'application/json-patch+json'}
-                  }, res => {
-                    let data = '';
-                    res.on('data', chunk => data += chunk);
-                    res.on('end', () => {
-                      if (res.statusCode !== 200) return reject(Error('Secret API HTTP ' + res.statusCode));
-                      try { resolve(JSON.parse(data)); } catch { reject(Error('Secret API response invalid')); }
-                    });
-                  });
-                  req.setTimeout(15000, () => req.destroy(Error('Secret API timeout')));
-                  req.on('error', reject);
-                  req.end(body && JSON.stringify(body));
-                });
-              }
-              async function init() {
-                const s = await api('GET');
-                const sizes = {ADMIN_PASSWORD:16, SECRET_MASTER_KEY:32, HD_INSTALLATION_ID:16, DB_PASSWORD:24};
-                if (Object.keys(s.data || {}).length) {
-                  for (const [key,n] of Object.entries(sizes)) {
-                    const value = Buffer.from(s.data[key] || '', 'base64').toString();
-                    if (value.length !== 2*n || !/^[a-f0-9]+$/.test(value)) throw Error('Restore lightout-config');
-                  }
-                  return;
-                }
-                const data = {};
-                for (const [key,n] of Object.entries(sizes)) {
-                  data[key] = Buffer.from(require('node:crypto').randomBytes(n).toString('hex')).toString('base64');
-                }
-                await api('PATCH', [
-                  {op:'test', path:'/metadata/resourceVersion', value:s.metadata.resourceVersion},
-                  {op:'add', path:'/data', value:data}
-                ]);
-              }
-              init().catch(err => { console.error(err.message); process.exitCode = 1; });
-          resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: 250m
-              memory: 512Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: lightout-pgdata
-  namespace: lightout
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 40Gi
-  storageClassName: alicloud-disk-topology-alltype
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: lightout-pg
-  namespace: lightout
-spec:
-  selector:
-    app: lightout-pg
-  ports:
-    - name: tcp
-      port: 5432
-      targetPort: 5432
-  clusterIP: None
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: lightout-pg
-  namespace: lightout
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: lightout-pg
-  template:
-    metadata:
-      labels:
-        app: lightout-pg
-    spec:
-      automountServiceAccountToken: false
-      terminationGracePeriodSeconds: 120
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 70
-        runAsGroup: 70
-        fsGroup: 70
-        fsGroupChangePolicy: OnRootMismatch
-        seccompProfile:
-          type: RuntimeDefault
-      containers:
-        - name: pg
-          image: public.ecr.aws/docker/library/postgres@sha256:a21b89cba8b1d2fde2c32d6bf5b50d540ab370ac05e93dfc63ad36a8893341ae
-          ports:
-            - containerPort: 5432
-          env:
-            - name: POSTGRES_USER
-              value: lightout
-            - name: POSTGRES_DB
-              value: lightout
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: lightout-config
-                  key: DB_PASSWORD
-            - name: PGDATA
-              value: /var/lib/postgresql/data/pgdata
-            - name: TZ
-              value: UTC
-          resources:
-            requests:
-              cpu: 500m
-              memory: 1Gi
-            limits:
-              cpu: "1"
-              memory: 2Gi
-          readinessProbe:
-            exec:
-              command:
-                - pg_isready
-                - -h
-                - 127.0.0.1
-                - -U
-                - lightout
-                - -d
-                - lightout
-            timeoutSeconds: 4
-            periodSeconds: 5
-          volumeMounts:
-            - name: data
-              mountPath: /var/lib/postgresql/data
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-          imagePullPolicy: IfNotPresent
-      volumes:
-        - name: data
-          persistentVolumeClaim:
-            claimName: lightout-pgdata
-  serviceName: lightout-pg
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: lightout
-  namespace: lightout
-spec:
-  selector:
-    app: lightout
-  ports:
-    - name: tcp
-      port: 8080
-      targetPort: 8080
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: lightout
-  namespace: lightout
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: lightout
-  template:
-    metadata:
-      labels:
-        app: lightout
-    spec:
-      automountServiceAccountToken: false
-      terminationGracePeriodSeconds: 120
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        runAsGroup: 1000
-        fsGroup: 1000
-        fsGroupChangePolicy: OnRootMismatch
-        seccompProfile:
-          type: RuntimeDefault
-      containers:
-        - name: app
-          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
-          ports:
-            - containerPort: 8080
-          env:
-            - name: DB_HOST
-              value: lightout-pg
-            - name: DB_PORT
-              value: "5432"
-            - name: DB_USER
-              value: lightout
-            - name: DB_NAME
-              value: lightout
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: lightout-config
-                  key: DB_PASSWORD
-            - name: PGSSLMODE
-              value: disable
-            - name: SECRET_MASTER_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: lightout-config
-                  key: SECRET_MASTER_KEY
-            - name: ADMIN_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: lightout-config
-                  key: ADMIN_PASSWORD
-            - name: HD_INSTALLATION_ID
-              valueFrom:
-                secretKeyRef:
-                  name: lightout-config
-                  key: HD_INSTALLATION_ID
-            - name: ADMIN_USERNAME
-              value: admin
-            - name: CODEGRAPH_WORKSPACE_DIR
-              value: /work/codegraph
-          resources:
-            requests:
-              cpu: "1"
-              memory: 2Gi
-            limits:
-              cpu: "2"
-              memory: 4Gi
-          volumeMounts:
-            - name: work
-              mountPath: /work
-          startupProbe:
-            httpGet:
-              port: 8080
-              path: /healthz
-            timeoutSeconds: 4
-            periodSeconds: 10
-            failureThreshold: 36
-          livenessProbe:
-            httpGet:
-              port: 8080
-              path: /healthz
-            timeoutSeconds: 4
-            periodSeconds: 10
-          readinessProbe:
-            exec:
-              command:
-                - node
-                - -e
-                - fetch('http://127.0.0.1:8080/api/health').then(r=>r.json()).then(x=>process.exit(x.db==='up'?0:1)).catch(()=>process.exit(1))
-            periodSeconds: 10
-            timeoutSeconds: 6
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-          imagePullPolicy: IfNotPresent
-      volumes:
-        - name: work
-          emptyDir: {}
-      initContainers:
-        - name: wait-db
-          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
-          command:
-            - node
-            - -e
-            - |
-              const fail = () => process.exit(1);
-              const env = process.env;
-              if (!env.DB_PASSWORD || env.DB_PASSWORD === 'REPLACE_ME' || env.DB_HOST === 'pg.example.invalid') {
-                console.error('Check lightout-db'); fail();
-              }
-              const socket = require('node:net').connect(Number(env.DB_PORT),env.DB_HOST);
-              socket.setTimeout(5000,fail).on('error',fail).on('connect',()=>socket.end());
-          env:
-            - name: DB_HOST
-              value: lightout-pg
-            - name: DB_PORT
-              value: "5432"
-            - name: DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: lightout-config
                   key: DB_PASSWORD
           securityContext:
             allowPrivilegeEscalation: false

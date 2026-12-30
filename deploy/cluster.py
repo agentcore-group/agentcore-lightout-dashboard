@@ -4,7 +4,6 @@ import getpass
 import json
 import sys
 import re
-import secrets
 import shlex
 import subprocess
 
@@ -15,18 +14,16 @@ SECRET = "lightout-config"
 
 def resources(o):
     def obj(kind, name, spec):
-        api = "apps/v1" if kind in ("Deployment","StatefulSet") else "v1"
+        api = "apps/v1" if kind == "Deployment" else "v1"
         return dict(apiVersion=api,kind=kind,metadata=dict(name=name, namespace=o.namespace,
                     labels={LABEL:MANAGER}),spec=spec)
 
-    def service(name, port, headless=False):
+    def service(name, port):
         spec = dict(selector={"app":name},ports=[dict(name="tcp",port=port,targetPort=port)])
-        if headless:
-            spec["clusterIP"] = "None"
         return obj("Service",name,spec)
 
-    def env(key, name=None):
-        return dict(name=name or key,valueFrom={"secretKeyRef":dict(name=SECRET,key=key)})
+    def env(key):
+        return dict(name=key,valueFrom={"secretKeyRef":dict(name=SECRET,key=key)})
 
     def pod(name, uid, container, volumes):
         spec = dict(automountServiceAccountToken=False,terminationGracePeriodSeconds=120,
@@ -39,24 +36,6 @@ def resources(o):
                          imagePullPolicy="IfNotPresent")
         return dict(replicas=1,selector={"matchLabels":{"app":name}},
                     template=dict(metadata={"labels":{"app":name}},spec=spec))
-
-    result = []
-    if o.db == "internal":
-        pvc = dict(accessModes=["ReadWriteOnce"],resources={"requests":{"storage":"40Gi"}})
-        if o.storage_class:
-            pvc["storageClassName"] = o.storage_class
-        result += [obj("PersistentVolumeClaim","lightout-pgdata",pvc),service("lightout-pg",5432,True)]
-        path = "/var/lib/postgresql/data"
-        pg = dict(name="pg",image=o.pg_image,ports=[dict(containerPort=5432)],
-                  env=[env("DB_USER","POSTGRES_USER"),env("DB_NAME","POSTGRES_DB"),env("DB_PASSWORD","POSTGRES_PASSWORD"),
-                       dict(name="PGDATA",value=path+"/pgdata"),dict(name="TZ",value="UTC")],
-                  resources=dict(requests=dict(cpu="500m",memory="1Gi"),limits=dict(cpu="1",memory="2Gi")),
-                  readinessProbe={"exec":{"command":["pg_isready","-h","127.0.0.1","-U","heideng","-d","heideng"]},
-                                  "timeoutSeconds":4,"periodSeconds":5},
-                  volumeMounts=[dict(name="data",mountPath=path)])
-        spec = pod("lightout-pg",70,pg,[dict(name="data",persistentVolumeClaim={"claimName":"lightout-pgdata"})])
-        spec.update(serviceName="lightout-pg")
-        result.append(obj("StatefulSet","lightout-pg",spec))
 
     variables = [env(key) for key in ("DB_HOST","DB_PORT","DB_USER","DB_NAME","DB_PASSWORD",
                  "PGSSLMODE","SECRET_MASTER_KEY","ADMIN_PASSWORD","HD_INSTALLATION_ID")]
@@ -77,7 +56,7 @@ def resources(o):
                readinessProbe={"exec":{"command":["node","-e",ready]},"periodSeconds":10,"timeoutSeconds":6})
     spec = pod("lightout",1000,app,volumes)
     spec.update(strategy={"type":"Recreate"})
-    return result+[service("lightout",8080),obj("Deployment","lightout",spec)]
+    return [service("lightout",8080),obj("Deployment","lightout",spec)]
 
 
 def cluster(o, run, require, image_name, private_file, credentials, smoke, build):
@@ -89,8 +68,7 @@ def cluster(o, run, require, image_name, private_file, credentials, smoke, build
         require(o.image and ":" in o.image.split("/")[-1] and not o.image.endswith(":latest"),
                 "请使用 --image 指定已推送的版本镜像，避免 latest")
         image_name(o.image)
-        image_name(o.pg_image)
-        require(o.db=="external" or not (o.ca or o.db_file),"外部数据库请显式指定 --db external")
+        require(o.db=="external","ACK 和 ACS 仅支持外接 RDS 或自建 PostgreSQL")
         if o.pull_secret:
             require(all(dns(s) for s in o.pull_secret.split(".")),"镜像 Secret 名称不合法")
         items = resources(o)
@@ -110,7 +88,7 @@ def cluster(o, run, require, image_name, private_file, credentials, smoke, build
         k("exec","deployment/lightout","-c","app","--","node","-e",smoke)
 
     if o.action == "status":
-        return k("get","deployment,sts,pod,svc,pvc","-o","wide")
+        return k("get","deployment,pod,svc","-o","wide")
     if o.action == "password":
         value = k("get","secret",SECRET,"-o","jsonpath={.data.ADMIN_PASSWORD}",capture=True)
         print(base64.b64decode(value).decode())
@@ -143,11 +121,9 @@ def cluster(o, run, require, image_name, private_file, credentials, smoke, build
 
     print("部署目标",o.context,o.namespace,o.db,o.image,flush=True)
     db = external() if o.db_file else None
-    if o.storage_class and o.db=="internal":
-        k("get","storageclass",o.storage_class,"-o","name")
     namespace = get("namespace",o.namespace)
     old = get("secret",SECRET) if namespace else None
-    if o.db=="external" and not old and not db:
+    if not old and not db:
         db = external()
     if o.build_push:
         require(o.image.count("/")>=2 and "." in o.image.split("/")[0],"请明确指定目标镜像仓库")
@@ -160,13 +136,13 @@ def cluster(o, run, require, image_name, private_file, credentials, smoke, build
     def owned(resource):
         return resource["metadata"].get("labels",{}).get(LABEL)==MANAGER
 
-    existing = {}
+    existing = False
     for obj in items:
         kind, name = obj["kind"],obj["metadata"]["name"]
         prev = get(kind,name)
         if prev:
             require(owned(prev), f"{kind}/{name} 已存在，不覆盖其他应用")
-            existing[kind] = prev
+            existing = True
     if old:
         require(owned(old) and old["metadata"]["labels"].get("lightout-db")==o.db,
                 "原 Secret 归属或数据库模式不一致，禁止原地切换")
@@ -177,13 +153,8 @@ def cluster(o, run, require, image_name, private_file, credentials, smoke, build
             require(saved.get("ca.pem")==o.ca.read_text(),"CA 与原 Secret 不一致")
         o.ca = "ca.pem" in saved
         items = resources(o)
-        if o.db=="internal" and "StatefulSet" in existing:
-            require("PersistentVolumeClaim" in existing, "原 PG 数据卷丢失，停止创建空库")
     else:
         require(not existing,"原 Secret 丢失，请恢复原配置")
-        if o.db=="internal":
-            db = dict(DB_HOST="lightout-pg",DB_PORT="5432",DB_USER="heideng",DB_NAME="heideng",
-                      DB_PASSWORD=secrets.token_hex(24),PGSSLMODE="disable")
         require(db,"外部 PG 首次部署需要 --db-file")
         secret = dict(apiVersion="v1",kind="Secret",type="Opaque",stringData={**credentials(),**db},
                       metadata=dict(name=SECRET,namespace=o.namespace,labels={LABEL:MANAGER,"lightout-db":o.db}))
@@ -194,12 +165,8 @@ def cluster(o, run, require, image_name, private_file, credentials, smoke, build
             raise SystemExit("创建 Secret 失败，请检查命名空间权限和并发安装")
     for obj in items:
         kind = obj["kind"]
-        if kind=="PersistentVolumeClaim" and kind in existing:
-            if o.storage_class:
-                require(existing[kind]["spec"].get("storageClassName")==o.storage_class,"已有卷的 StorageClass 不同")
-            continue
         k("apply","-f","-",data=json.dumps(obj))
-        if kind in ("StatefulSet","Deployment"):
+        if kind=="Deployment":
             k("rollout","status",kind.lower()+"/"+obj["metadata"]["name"],"--timeout=420s")
     verify()
     prefix = o.cli+" "+o.target+" {action} --context "+shlex.quote(o.context)+" -n "+o.namespace
