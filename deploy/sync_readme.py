@@ -9,7 +9,6 @@ BLOCK = re.compile(r'(?m)^(<!-- manifest: (deploy/[\w/-]+\.yaml) -->\n```yaml\n)
 
 def render(source):
     files = {name: ROOT/name for name in (
-        'deploy/compose.yaml',
         'deploy/kubernetes/lightout.yaml',
         'deploy/kubernetes/lightout-with-postgres.yaml',
     )}

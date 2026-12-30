@@ -27,7 +27,7 @@ def pack():
     opts = args.parse_args()
     files = ["README.md","deploy/README.md","deploy/RELEASE.md","deploy.sh","deploy/main.py","deploy/cluster.py","deploy/smoke.cjs",
              "deploy/compose.yaml","deploy/package.py","deploy/external.env.example","deploy/install-docker.sh"]
-    files.extend(["deploy/image.py","deploy/kubernetes/README.md",
+    files.extend(["deploy/kubernetes/README.md",
                   "deploy/kubernetes/lightout.yaml","deploy/kubernetes/lightout-with-postgres.yaml"])
     with tempfile.TemporaryDirectory() as tmp:
         if opts.offline:
@@ -43,7 +43,7 @@ def pack():
             files.extend(["install.sh","install.py","deploy/test_bootstrap.py","deploy/build_ecs_release.py","Dockerfile",".dockerignore",".gitignore","backend/.gitignore","backend/package.json",
                           "backend/package-lock.json","backend/tsconfig.json","backend/postgres/init.sql",
                           "index.html","scripts/hash-assets.mjs","deploy/test_deploy.py",
-                          "deploy/sync_readme.py","deploy/test_image.py","deploy/test_ports.py","deploy/test_installer.py","deploy/test_engine.py","deploy/make_installer.py",
+                          "deploy/sync_readme.py","deploy/ecs_pg.py","deploy/check-pg.cjs","deploy/test_ecs_pg.py","deploy/test_ports.py","deploy/test_installer.py","deploy/test_engine.py","deploy/make_installer.py",
                           "deploy/release.sh","deploy/preview.py","deploy/preview.cjs",
                           "backend/postgres/design-and-delivery.sql","backend/postgres/workflow-and-observation.sql"])
             for folder in ["assets","visual-lab","backend/src","release"]:

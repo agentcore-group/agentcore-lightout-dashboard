@@ -4,7 +4,7 @@
 
 ## 选择安装方式
 
-[单台 ECS](../README.md#单台-ecs) 保留预编译应用一键安装，也可以选用 [预构建镜像](../README.md#ecs-预构建镜像)。两种安装方式分别在 `/opt/lightout`、`/opt/lightout-image` 保存独立的配置和数据卷。请沿用所选入口管理同一实例。
+[单台 ECS](../README.md#单台-ecs) 使用预编译应用一键安装，默认安装 PostgreSQL 16，或通过 `--external-pg` 连接 RDS 或自建 PostgreSQL。安装后可用 [config-db](../README.md#安装后修改-postgresql-配置) 更改连接。安装目录为 `/opt/lightout`。
 
 [ACK 和 ACS](kubernetes/README.md) 直接使用 YAML。支持集群内 PostgreSQL 或连接已有的 RDS 和自建 PostgreSQL。命名空间准备方式见[安装说明](kubernetes/README.md#准备命名空间)。
 
@@ -64,7 +64,7 @@ bash deploy.sh ecs stop
 bash deploy.sh ecs
 ```
 
-- 同一 Docker 主机默认单套实例。端口、绑定地址、管理员密码、库密码、安装标识和主密钥保存在 .lightout/ecs.env，权限 600。用同一目录重复部署，升级时先备份，保留 .lightout 再更新文件。使用自定义镜像可传 --image 仓库地址:版本，恢复源码构建可传 --image lightout-dashboard:source。不要用新目录覆盖旧密钥。
+- 同一 Docker 主机默认单套实例。端口、绑定地址、管理员密码、库密码、安装标识和主密钥保存在 .lightout/ecs.env，权限 600。用同一目录重复部署，升级时先备份，保留 .lightout 再更新文件。不要用新目录覆盖旧密钥。
 - 数据卷为 lightout_pgdata。backup 导出 PostgreSQL 自定义格式 dump 到 .lightout。将 dump 和 ecs.env 分别加密保管并转存到主机之外。管理员密码会在启动时按配置对齐，只在界面修改会被重置。要轮换请修改 ADMIN_PASSWORD 为新的 32 位随机十六进制串再部署。SECRET_MASTER_KEY 不可随意更换，否则旧凭据无法解密。
 - 恢复演练请用另一台干净主机。恢复原版本文件、镜像及原 ecs.env，先只启动 PG，等待就绪后把原备份恢复到空库，再启动完整应用。下面的恢复命令只适用于单机内置 PG，目标库已有数据时先停下核对，勿使用覆盖参数。
 

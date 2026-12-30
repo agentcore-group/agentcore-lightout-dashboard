@@ -7,7 +7,6 @@
 | 部署方式 | 适用场景 | 数据库 |
 | --- | --- | --- |
 | [单台 ECS](#单台-ecs) | 下载预编译应用，在 ECS 上安装运行依赖 | 内置 PostgreSQL 16、RDS 或自建 PostgreSQL |
-| [ECS 预构建镜像](#ecs-预构建镜像) | 直接拉取 Dashboard 镜像，跳过 npm 安装 | 随应用安装 PostgreSQL 16 |
 | [ACK 或 ACS](#ack-或-acs) | 在已有 Kubernetes 集群中运行 | RDS PostgreSQL、自建 PostgreSQL 或集群内 PostgreSQL |
 
 ## 单台 ECS
@@ -144,90 +143,9 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 
 </details>
 
-## ECS 预构建镜像
-
-适用于有 Dashboard 镜像读取权限的 Linux x86_64 ECS。与上面的安装方式二选一。请先[配置安全组](#配置-ecs-安全组)。脚本会检查并按需安装 Docker 和 Compose，直接拉取应用镜像 `registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1`（Dashboard v0.1.1）和 PostgreSQL 16，无需在 ECS 上构建镜像或运行 npm。
-
-在 ECS 终端执行下面的镜像版安装命令。安装程序以 root 运行，可复用这台 ECS 上 root 的 Docker 登录。若私有镜像需要鉴权，按提示输入 ACR 用户名和访问密码。临时登录仅供本次拉取，不写入应用配置。
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/agentcore-group/agentcore-lightout-dashboard/main/install.py | sudo python3 -I - image
-```
-
-访问安装输出中的 `http://<ECS公网IP>:<实际端口>/`。用户为 `admin`，用第一条命令获取初始密码。
-
-```bash
-sudo bash /opt/lightout-image/deploy.sh ecs password
-sudo bash /opt/lightout-image/deploy.sh ecs status
-sudo bash /opt/lightout-image/deploy.sh ecs verify
-```
-
-镜像版项目为 `lightout-image`，配置文件为 `/opt/lightout-image/.lightout/ecs.env`，数据卷为 `lightout-image_pgdata`。重复执行镜像版命令会复用该实例。原安装方式的用户请沿用原命令升级，在同一机器上改用此入口会创建独立空实例。
-
-### Docker Compose 配置
-
-ECS 一键命令会自动使用以下配置并注入镜像地址、端口、数据库密码和密钥。使用 ACK 或 ACS 请跳到[集群部署](#ack-或-acs)。
-
-<!-- manifest: deploy/compose.yaml -->
-```yaml
-name: lightout
-x-logs: &logs
-  driver: json-file
-  options: {max-size: "20m", max-file: "3"}
-services:
-  pg:
-    image: ${PG_IMAGE:?}
-    platform: ${HD_PLATFORM:?}
-    restart: unless-stopped
-    logging: *logs
-    environment:
-      POSTGRES_DB: heideng
-      POSTGRES_USER: heideng
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
-      TZ: UTC
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "heideng", "-d", "heideng"]
-      interval: 5s
-      timeout: 4s
-      retries: 24
-  app:
-    image: ${APP_IMAGE:?}
-    platform: ${HD_PLATFORM:?}
-    restart: unless-stopped
-    logging: *logs
-    depends_on:
-      pg: {condition: service_healthy}
-    ports:
-      - "${HD_BIND:?}:${HD_PORT:?}:8080"
-    environment:
-      DB_HOST: pg
-      DB_PORT: "5432"
-      DB_USER: heideng
-      DB_NAME: heideng
-      DB_PASSWORD: ${DB_PASSWORD:?}
-      SECRET_MASTER_KEY: ${SECRET_MASTER_KEY:?}
-      ADMIN_USERNAME: admin
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
-      CODEGRAPH_WORKSPACE_DIR: /app/backend/data/codegraph
-      WEBHOOK_PUBLIC_BASE_URL: ${HD_PUBLIC_URL:-}
-      HD_INSTALLATION_ID: ${HD_INSTALLATION_ID:?}
-    volumes:
-      - codegraph:/app/backend/data
-    stop_grace_period: 120s
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>r.json()).then(x=>process.exit(x.db==='up'?0:1)).catch(()=>process.exit(1))"]
-      interval: 10s
-      timeout: 5s
-      start_period: 30s
-      retries: 12
-volumes:
-  pgdata: {}
-  codegraph: {}
-```
-
 ## ACK 或 ACS
+
+从本页复制一份完整 YAML 到集群控制台即可，无需克隆仓库、构建镜像或安装本地工具。**当前应用镜像位于私有阿里云 ACR，部署前请确认集群有拉取权限。** 访问公开的 GitHub 仓库不会授予 ACR 权限。
 
 [准备命名空间](#准备命名空间) · [外接 RDS 或自建 PostgreSQL](#外接-rds-或自建-postgresql) · [集群内 PostgreSQL](#集群内-postgresql) · [检查服务并登录](#检查服务并登录)
 
@@ -243,7 +161,7 @@ volumes:
 
 需要提前创建时，打开 [ACK 命名空间管理](https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/manage-namespaces-and-resource-quotas-1) 或 [ACS 命名空间与配额](https://help.aliyun.com/zh/cs/user-guide/manage-namespaces-and-quotas)，也可以在确认目标集群后运行 `kubectl create namespace lightout`。已存在时跳过此命令。
 
-集群需支持 Linux amd64，且能拉取私有镜像 `registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1`（Dashboard v0.1.1）。请确认 [ACK](https://help.aliyun.com/zh/ack/product-overview/aliyun-acr-credential-helper) 或 [ACS](https://help.aliyun.com/zh/cs/user-guide/exempting-the-miracular-acr-image) 免密组件覆盖 `lightout` 中的 `default` 和 `lightout-init` 两个服务账号。若配置免密组件或导入数据库 CA 时需选择命名空间，请先创建它。
+集群需支持 Linux amd64，且能拉取镜像 `registry.cn-beijing.aliyuncs.com/jiyuan_image/lightout-dashboard:v1`（Dashboard v0.1.1）。请确认 [ACK](https://help.aliyun.com/zh/ack/product-overview/aliyun-acr-credential-helper) 或 [ACS](https://help.aliyun.com/zh/cs/user-guide/exempting-the-miracular-acr-image) 免密组件覆盖 `lightout` 中的 `default` 和 `lightout-init` 两个服务账号。若已将应用镜像同步到其他授权仓库，请统一修改所选清单中 `init`、`wait-db`、`app` 三处应用镜像地址。若配置免密组件或导入数据库 CA 时需选择命名空间，请先创建它。
 
 ### 选择数据库并部署
 
