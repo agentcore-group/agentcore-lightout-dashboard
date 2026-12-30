@@ -56,8 +56,6 @@ spec:
   backoffLimit: 6
   template:
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       serviceAccountName: lightout-init
       restartPolicy: Never
       securityContext:
@@ -260,8 +258,6 @@ spec:
       labels:
         app: lightout
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:

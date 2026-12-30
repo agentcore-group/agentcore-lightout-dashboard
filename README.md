@@ -145,33 +145,21 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 
 ## ACK 或 ACS
 
-应用镜像由 [GitHub Actions](https://github.com/agentcore-group/agentcore-lightout-dashboard/actions/workflows/publish-ghcr.yml) 构建并发布到 [GitHub Container Registry](https://github.com/orgs/agentcore-group/packages/container/package/agentcore-lightout-dashboard)（GHCR）。首次安装请先准备命名空间和拉取凭据，再选一份 YAML 粘贴到集群控制台。无需克隆仓库或自行构建镜像。已有实例请按[升级步骤](deploy/kubernetes/README.md#升级已有集群)更新 Deployment。
+应用镜像由 [GitHub Actions](https://github.com/agentcore-group/agentcore-lightout-dashboard/actions/workflows/publish-ghcr.yml) 构建并发布到 [GitHub Container Registry](https://github.com/orgs/agentcore-group/packages/container/package/agentcore-lightout-dashboard)（GHCR）。首次安装时，选一份 YAML 粘贴到集群控制台即可。无需克隆仓库或自行构建镜像。已有实例请按[升级步骤](deploy/kubernetes/README.md#升级已有集群)更新 Deployment。
 
-[准备命名空间](#准备命名空间) · [配置镜像拉取权限](#配置镜像拉取权限) · [外接 RDS 或自建 PostgreSQL](#外接-rds-或自建-postgresql) · [集群内 PostgreSQL](#集群内-postgresql) · [检查服务并登录](#检查服务并登录)
+[准备命名空间](#准备命名空间) · [外接 RDS 或自建 PostgreSQL](#外接-rds-或自建-postgresql) · [集群内 PostgreSQL](#集群内-postgresql) · [检查服务并登录](#检查服务并登录)
+
+确认集群支持 Linux amd64，并能通过 HTTPS 访问 `ghcr.io` 和镜像层下载地址。两份清单都使用版本标签和 SHA-256 摘要固定同一份镜像。选择集群内 PostgreSQL 时还需能拉取 `public.ecr.aws/docker/library/postgres`。详见 [ACS 镜像网络要求](https://help.aliyun.com/zh/cs/user-guide/container-mirror)。
 
 ### 准备命名空间
 
-两份清单使用 `lightout` 命名空间。使用私有镜像时，先创建或选中该命名空间，以便在其中配置拉取凭据。可在 [ACK](https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/manage-namespaces-and-resource-quotas-1) 或 [ACS](https://help.aliyun.com/zh/cs/user-guide/manage-namespaces-and-quotas) 控制台完成，也可以核对目标集群后执行以下命令。已有该命名空间时跳过创建。
+清单的第一段会创建 `lightout` 命名空间。使用 `kubectl` 且有命名空间管理权限时，可直接提交完整清单。
+
+如果控制台要求先选命名空间，或需要先导入数据库 CA，请在 [ACK](https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/manage-namespaces-and-resource-quotas-1) 或 [ACS](https://help.aliyun.com/zh/cs/user-guide/manage-namespaces-and-quotas) 中创建或选择 `lightout`。也可以核对目标集群后执行以下命令，已有命名空间时跳过。
 
 ```bash
 kubectl create namespace lightout
 ```
-
-### 配置镜像拉取权限
-
-确认集群支持 Linux amd64，并能通过 HTTPS 访问 `ghcr.io` 和镜像层下载地址。选择集群内 PostgreSQL 时还需能拉取 `public.ecr.aws/docker/library/postgres`。详见 [ACS 镜像网络要求](https://help.aliyun.com/zh/cs/user-guide/container-mirror)。
-
-**当前 GHCR 镜像需要读取权限。** GitHub 源码公开不代表镜像公开。请在 `lightout` 命名空间创建一个镜像拉取凭据，初始化任务和应用会共用它。
-
-| 控制台字段 | 填写内容 |
-| --- | --- |
-| 名称 | `lightout-ghcr` |
-| 类型 | 镜像仓库凭据（`kubernetes.io/dockerconfigjson`） |
-| 仓库地址 | `ghcr.io` |
-| 用户名 | 有该镜像读取权限的 GitHub 用户名 |
-| 密码 | 该用户拥有 `read:packages` 权限的 [GitHub 个人访问令牌（classic）](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) |
-
-也可以用[终端创建拉取凭据](deploy/kubernetes/README.md#创建-ghcr-拉取凭据)。不要把令牌填到应用 YAML 或数据库配置中。两个清单均使用版本标签和 SHA-256 摘要固定同一份镜像。
 
 ### 选择数据库并部署
 
@@ -262,8 +250,6 @@ spec:
   backoffLimit: 6
   template:
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       serviceAccountName: lightout-init
       restartPolicy: Never
       securityContext:
@@ -361,8 +347,6 @@ spec:
       labels:
         app: lightout
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:
@@ -587,8 +571,6 @@ spec:
   backoffLimit: 6
   template:
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       serviceAccountName: lightout-init
       restartPolicy: Never
       securityContext:
@@ -791,8 +773,6 @@ spec:
       labels:
         app: lightout
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:

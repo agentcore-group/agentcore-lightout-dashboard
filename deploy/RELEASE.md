@@ -29,7 +29,7 @@ python3 deploy/sync_readme.py --ghcr-digest "sha256:${DIGEST_HEX:?请填写工�
 python3 deploy/sync_readme.py --check
 ```
 
-如果 GHCR 拒绝发布，先检查 Actions 日志的 `Packages: write`，再检查组织的包创建策略。已有同名包时，确认包设置中 `Manage Actions access` 为当前仓库授予写权限。首次发布默认创建私有包，公开仓库的访问权限与包可见性分开管理。详见 [GitHub 容器仓库说明](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)。
+如果 GHCR 拒绝发布，先检查 Actions 日志的 `Packages: write`，再检查组织的包创建策略。已有同名包时，确认包设置中 `Manage Actions access` 为当前仓库授予写权限。发布后请在未登录 GHCR 的环境按摘要拉取镜像，确认集群可匿名访问。详见 [GitHub 容器仓库说明](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)。
 
 集群部署和升级见[集群指南](kubernetes/README.md)。首次安装时 `init`、`app`、`wait-db` 使用同一摘要。已有集群只需更新 Deployment，保留初始化 Job、配置和 PVC。
 

@@ -6,7 +6,7 @@
 
 [单台 ECS](../README.md#单台-ecs) 使用预编译应用一键安装，默认安装 PostgreSQL 16，或通过 `--external-pg` 连接 RDS 或自建 PostgreSQL。安装后可用 [config-db](../README.md#安装后修改-postgresql-配置) 更改连接。安装目录为 `/opt/lightout`。
 
-[ACK 和 ACS](kubernetes/README.md) 直接使用 YAML。请先在 `lightout` 命名空间[配置 GHCR 镜像拉取凭据](kubernetes/README.md#创建-ghcr-拉取凭据)。支持集群内 PostgreSQL 或连接已有的 RDS 和自建 PostgreSQL。命名空间准备方式见[安装说明](kubernetes/README.md#准备命名空间)。
+[ACK 和 ACS](kubernetes/README.md) 直接使用 YAML。支持集群内 PostgreSQL 或连接已有的 RDS 和自建 PostgreSQL。命名空间准备方式见[安装说明](kubernetes/README.md#准备命名空间)。
 
 ## 源码及离线部署
 

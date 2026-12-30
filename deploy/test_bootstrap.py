@@ -40,7 +40,8 @@ class BootstrapTest(unittest.TestCase):
         changed = load_manifests(digest)
         for name, body in changed.items():
             self.assertEqual(body.count(f"image: {IMAGE}:{tag}@{digest}"), 3)
-            self.assertEqual(body.count("imagePullSecrets:\n        - name: lightout-ghcr"), 2)
+            self.assertNotIn("imagePullSecrets", body)
+            self.assertNotIn("kubernetes.io/dockerconfigjson", body)
             self.assertEqual([line for line in body.splitlines() if "image: " + IMAGE not in line],
                              [line for line in current[name].splitlines() if "image: " + IMAGE not in line])
         for invalid in ("latest", "sha256:short", digest + "\nextra"):
