@@ -69,7 +69,7 @@ class BootstrapTest(unittest.TestCase):
 
 
 class ShellInstallTest(unittest.TestCase):
-    def simulate(self, uid=0, packages=None, ready=True, expected=0, kernel="Linux x86_64"):
+    def simulate(self, uid=0, packages=None, ready=True, expected=0, kernel="Linux x86_64", script=None):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             (work / "bash").symlink_to("/bin/bash")
@@ -91,7 +91,7 @@ class ShellInstallTest(unittest.TestCase):
 if [[ $2 == - ]]; then /bin/cat >launcher; fi
 """)
             result = subprocess.run(
-                ["/bin/bash"], input=(ROOT / "install.sh").read_bytes(), env={"PATH": tmp},
+                ["/bin/bash"], input=script.encode() if script else (ROOT / "install.sh").read_bytes(), env={"PATH": tmp},
                 cwd=tmp, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             self.assertEqual(result.returncode, expected, result.stdout)
             calls = (work / "calls").read_text()
@@ -182,3 +182,13 @@ if [[ $2 == - ]]; then /bin/cat >launcher; fi
         self.simulate(ready=False, expected=1)
         calls = self.simulate(uid=1000, kernel="Linux aarch64", expected=1)
         self.assertNotIn("sudo", calls)
+
+    def test_release_runs_from_pipe_without_network(self):
+        from build_ecs_release import build
+        script = build()
+        self.assertNotIn("codeload.github.com", script)
+        self.assertNotIn("api.github.com", script)
+        self.assertNotIn("raw.githubusercontent.com", script)
+        with patch.object(self, "script", script.split("<<'PY'\n")[1].split("\nPY\n")[0]):
+            self.launch(Mock(side_effect=AssertionError("不应访问网络")))
+            self.simulate(script=script)

@@ -1,0 +1,42 @@
+name: Publish single-ECS installer
+on:
+  push:
+    branches: [main]
+    paths: [release/ecs-tag]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ecs-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'agentcore-group/agentcore-lightout-dashboard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read the triggering commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" | tar -xz --strip-components=1
+      - name: Verify and bundle the installer
+        run: |
+          python3 -B -m unittest discover -s deploy -p test_bootstrap.py
+          python3 -B -m unittest discover -s release
+          python3 -B deploy/build_ecs_release.py out
+          bash -n out/install.sh
+          (cd out && sha256sum install.sh > SHA256SUMS)
+      - name: Publish a new GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(cat release/ecs-tag)
+          gh release create "$tag" out/install.sh out/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Lightout Dashboard $tag" \
+            --notes "单台 ECS 安装脚本，包含预编译应用和部署文件。安装说明见仓库 README。"

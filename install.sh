@@ -58,6 +58,7 @@ checksums = {
     "deploy/smoke.cjs": "1f31780523bc371d8cbcb21541f282e9612d02565650465547ed16659e5d901d",
     "deploy/install-docker.sh": "24e0797d5b75d2a22d5f84c3e2848f7d7bad88680737a060d7b29a4f134a7be2",
 }
+# BEGIN DOWNLOAD
 network_errors = (OSError, http.client.HTTPException)
 
 
@@ -92,17 +93,22 @@ def api_files():
     return files
 
 
-def start():
+def load_files():
     print("正在下载 Dashboard 安装文件…", flush=True)
     try:
-        files = archive_files()
+        return archive_files()
     except network_errors + (tarfile.TarError, EOFError) as exc:
         print("GitHub 归档下载失败，改用 GitHub API。", exc, flush=True)
         try:
-            files = api_files()
+            return api_files()
         except network_errors as error:
             raise SystemExit("无法下载，请检查 codeload.github.com 和 api.github.com 的 HTTPS 连通性及 API 配额。{}".format(error))
 
+# END DOWNLOAD
+
+
+def start():
+    files = load_files()
     for name, expected in checksums.items():
         if hashlib.sha256(files[name]).hexdigest() != expected:
             raise SystemExit(name + " 校验失败，已停止安装。")
