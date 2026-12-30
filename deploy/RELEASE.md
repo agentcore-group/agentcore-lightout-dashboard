@@ -38,8 +38,8 @@ docker build --platform linux/amd64 --build-arg COMMIT_SHA="${CI_COMMIT_SHA:?}" 
 
 ## 更新 ECS 一键安装入口
 
-两种 ECS 安装方式共用根目录的 [install.py](../install.py)。先提交并确认两个安装脚本及其依赖均可从 GitHub 下载，再单独更新入口。README 中的命令保持不变。
+单台 ECS 使用 [install.sh](../install.sh)。预构建镜像和旧版单台 ECS 命令继续使用 [install.py](../install.py)。先提交并确认两个安装脚本及其依赖均可从 GitHub 下载，再单独更新入口。README 中的命令保持不变。
 
-1. 将 `REVISION` 设为上述提交的完整 40 位提交号。
-2. 在该提交对应的目录运行 `shasum -a 256 release/install.py deploy/image.py`，将两个摘要分别填入 `INSTALLERS` 的 `default` 和 `image`。
+1. 将 `install.py` 的 `REVISION` 和 `install.sh` 的 `ref` 设为上述提交的完整 40 位提交号。
+2. 在该提交对应的目录运行 `shasum -a 256 release/install.py deploy/image.py`，将两个摘要分别填入 `install.py` 中 `INSTALLERS` 的 `default` 和 `image`。将 `default` 对应的摘要同步到 `install.sh` 的 `expected`。
 3. 运行 `python3 -B -m unittest discover -s deploy -p 'test_bootstrap.py'`，确认版本、校验和安装参数正确，再提交入口文件。
