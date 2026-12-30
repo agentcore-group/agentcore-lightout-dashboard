@@ -29,6 +29,11 @@ class TestRuntime(unittest.TestCase):
             self.assertEqual(app.runtime(),expected)
             self.assertEqual(app.runtime(),expected)
         self.assertEqual(calls,[ref(0,'node'),ref(1,'node'),ref(0,'postgres'),ref(1,'postgres'),ref(2,'postgres')])
+    def test_external_does_not_resolve_postgres(self):
+        with patch.object(app,'resolve_image',return_value=ref(0,'node')) as resolve:
+            self.assertEqual(app.runtime(True),(ref(0,'node'),None))
+            resolve.assert_called_once_with('node')
+
     def test_existing(self):
         with patch.object(app,'cached',side_effect=lambda img:img.startswith(app.SOURCES[1])),patch.object(subprocess,'run') as docker:
             self.assertEqual(app.runtime(),(ref(1,'node'),ref(1,'postgres')))

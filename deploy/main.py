@@ -223,6 +223,7 @@ def ecs(opts):
     if RELEASE and action != "password":
         save(compose_file,resource("compose.yaml"))
     path = state / "ecs.env"
+    require(not path.is_symlink(), "部署配置文件不能是符号链接")
     fresh = not path.exists()
     if fresh:
         require(action == "up", f"请先运行 {CLI} ecs{suffix}")
@@ -239,6 +240,18 @@ def ecs(opts):
         return
     require(action == "up" or not any((opts.port,opts.bind,opts.platform,opts.image,opts.pg_image,opts.public_url)),
             "变更部署参数请使用 ecs up")
+    require(not opts.external_pg or action == "up", "修改外部数据库请使用 ecs config-db")
+    require(not opts.internal_pg or action == "config-db", "切回内置库请使用 ecs config-db --internal-pg")
+    require(cfg.get("HD_DB_MODE", "internal") in ("internal", "external"), "数据库模式无效")
+    was_external = cfg.get("HD_DB_MODE") == "external"
+    require(was_external or not any(k.startswith("EXTERNAL_") for k in cfg), "数据库模式缺失，请恢复原配置")
+    changing = action == "config-db" or (opts.external_pg and not was_external)
+    if changing or was_external:
+        require(not RELEASE and (HERE / "compose-external.yaml").is_file(),
+                "请使用 README 的单台 ECS 预编译安装入口更新部署工具")
+        import ecs_pg
+        require(not opts.pg_image, "外部数据库无需指定 --pg-image")
+        require(action != "backup", "当前使用外部 PostgreSQL，请使用云数据库备份或对外部库执行 pg_dump。")
     if RELEASE and action == "up":
         opts.image = opts.image or RELEASE["image"]
         require(opts.image != DEFAULT_APP and not opts.image.endswith(":latest"), "请使用已发布的版本镜像")
@@ -261,12 +274,36 @@ def ecs(opts):
     settings["HD_PORT_MODE"] = "auto" if automatic else "fixed"
     if RELEASE:
         require(cfg["HD_PLATFORM"]=="linux/amd64","本版本预构建镜像仅支持 linux/amd64")
-    # 显式传入本实例的配置，避免继承外部同名环境变量和项目 .env。
-    def compose(*args, **kw):
+    if was_external:
+        settings["HD_DB_MODE"] = "external"
+        settings.update({key: cfg[key] for key in ecs_pg.KEYS if key in cfg})
+    previous = settings.copy()
+    if changing:
+        if opts.internal_pg:
+            require(was_external, "当前已经使用内置 PostgreSQL")
+            volumes = run("docker", "volume", "ls", "--format", "{{.Name}}", capture=True)
+            require(project+"_pgdata" in volumes.splitlines(), "没有原内置库数据卷，已取消切换")
+            for key in ecs_pg.KEYS + ("HD_DB_MODE",):
+                settings.pop(key, None)
+        else:
+            settings["HD_DB_MODE"] = "external"
+            settings.update(ecs_pg.prompt(state, previous))
+
+    def compose(*args, selected=None, **kw):
+        active = selected if selected is not None else settings
+        file = compose_file
+        env = dict(os.environ, **active)
+        if active.get("HD_DB_MODE") == "external":
+            file = HERE / "compose-external.yaml"
+            env.update(ecs_pg.environment(state, active))
+            # 外接库时保留原 pg 容器和数据卷，直到明确切回。
+            env.update(COMPOSE_IGNORE_ORPHANS="true", COMPOSE_REMOVE_ORPHANS="false")
         runner = compose_up if args[0] == "up" else run
-        return runner("docker", "compose", "--env-file", "/dev/null", "-p", project, "-f", str(compose_file),
-                   *args, env={**os.environ, **settings}, **kw)
+        return runner("docker", "compose", "--env-file", "/dev/null", "-p", project, "-f", str(file),
+                      *args, env=env, **kw)
+    external = settings.get("HD_DB_MODE") == "external"
     if action == "status":
+        print("数据库", "外部 PostgreSQL" if external else "内置 PostgreSQL", flush=True)
         return compose("ps", "-a")
     if action == "logs":
         return compose("logs", "--tail", "100")
@@ -282,7 +319,7 @@ def ecs(opts):
         dst.with_suffix(".partial").rename(dst)
         print("已备份", dst, "请将原 ecs.env 与备份分别加密保存")
         return
-    if action == "up":
+    if action in ("up", "config-db"):
         if settings["HD_BIND"] == "0.0.0.0":
             print("Dashboard 将监听全部 IPv4 网卡，请确认安全组只放行可信来源。",flush=True)
         compose("config", "--quiet")
@@ -301,8 +338,15 @@ def ecs(opts):
             else:
                 require((ROOT / "Dockerfile").is_file(),"缺少 Dockerfile 或离线镜像")
                 build(DEFAULT_APP, cfg["HD_PLATFORM"])
-        start_ecs(compose,settings,path,automatic)
-    compose("exec","-T","app","node","-e",SMOKE)
+        if external:
+            target = ecs_pg.preflight(compose, resource("check-pg.cjs"))
+        if changing and not fresh:
+            ecs_pg.confirm(target if external else "internal")
+            ecs_pg.switch(compose, previous, settings, path, save)
+        else:
+            start_ecs(compose,settings,path,automatic)
+    if not changing or fresh:
+        compose("exec","-T","app","node","-e",SMOKE)
     show_access(settings,suffix)
     print("配置文件", path, "请保管好主密钥，并单独备份数据库")
 
@@ -313,7 +357,9 @@ def parse():
     subs = p.add_subparsers(dest="target")
     subs.required = True
     e = subs.add_parser("ecs",help="单机 Docker Compose")
-    e.add_argument("action", nargs="?", default="up", choices=["up","status","logs","verify","password","stop","backup"])
+    e.add_argument("action", nargs="?", default="up", choices=["up","status","logs","verify","password","stop","backup","config-db"])
+    e.add_argument("--external-pg", action="store_true", help="单台 ECS 新装时使用外部 PostgreSQL")
+    e.add_argument("--internal-pg", action="store_true", help="config-db 切回原内置 PostgreSQL")
     e.add_argument("--install-docker",action="store_true",help="Alibaba Cloud Linux 3 或 Ubuntu 首次安装 Docker 与 Compose")
     e.add_argument("--project", default=APP, help="隔离同一主机上的多套实例")
     e.add_argument("--port",type=int)
@@ -368,6 +414,8 @@ def main():
 def entry():
     try:
         main()
+    except KeyboardInterrupt:
+        sys.exit("操作已取消")
     except subprocess.CalledProcessError as err:
         sys.exit(f"{err.cmd[0]} 执行失败，退出码 {err.returncode}。请检查上方提示和服务日志")
     except (OSError,ValueError) as err:

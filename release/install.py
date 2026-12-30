@@ -22,9 +22,14 @@ SOURCES = ('public.ecr.aws/docker/library', 'docker.m.daocloud.io/library',
            'docker.1ms.run/library', 'docker.io/library')
 APP_SHA = '07b6db0eb6d58bc933e61ed048df17115041e00962fc77fb5cc0aeeee989f703'
 VERSION = '0.1.1'
-MAIN_SHA = '5f312b45e7250804d2ee84b7a1809991c1588d88096c8dbb9e8f4f990500e1df'
+MAIN_SHA = 'bd50839d1736556f52b12e6105e395ecfc70ffe95a0de58ac8d31c3433b18e3c'
 ENTRY_SHA = '9c462f49a7e5935885b021bacc143d9acb88e530662cbbb4371243bb6b8366c6'
 FILES = ('deploy/cluster.py', 'deploy/smoke.cjs', 'deploy/install-docker.sh')
+PG_FILES = {
+    'deploy/ecs_pg.py': 'cfe7b4b676ca6689075894445034de9e481e2e3a74d31c18c7eeaf71e542bcb9',
+    'deploy/check-pg.cjs': '419cb4fcacdad07bc21ee9cf10bfe89832be6a098ce73c6d6e7a29546970190d',
+    'release/compose-external.yaml': 'c49facb840f441a6cd7954878cb5b0debca8d3861365fa551653f1f0fbe8fdb0',
+}
 
 def run(*args):
     subprocess.run([str(arg) for arg in args], check=True)
@@ -69,7 +74,10 @@ def resolve_image(name):
             print(host, '本地未找到匹配的 linux/amd64 镜像', flush=True)
     raise SystemExit(name+' 镜像拉取失败，未启动应用。请检查 Docker 服务的出站 HTTPS、代理和磁盘空间，再重试安装。')
 
-def runtime():
+def runtime(external_pg=False):
+    if external_pg:
+        print('3/4 检查 Node 运行镜像，跳过内置 PostgreSQL', flush=True)
+        return resolve_image('node'), None
     print('3/4 检查 Node 和 PostgreSQL 运行镜像',flush=True)
     return resolve_image('node'), resolve_image('postgres')
 
@@ -134,6 +142,7 @@ def install_entry(fetch, dest):
     current = hashlib.sha256(cli.read_bytes()).hexdigest() if cli.exists() else None
     if current != MAIN_SHA:
         if current not in (None,
+                '5f312b45e7250804d2ee84b7a1809991c1588d88096c8dbb9e8f4f990500e1df',
                 '3f16e5c913ff4c0006c680a6336244bb02696a1f22998e2f012562e86fbc8c6d',
                 'b9d575cc6914bea0bda7a9e89893a369085afd21c4263ff220fc920bf8fde754',
                 '516507ff7c35694ff94c597dcd65e3153a2236b6142a5214d00c9d2141e4cc41',
@@ -151,23 +160,41 @@ def install_entry(fetch, dest):
         if hashlib.sha256(data).hexdigest() != ENTRY_SHA:
             raise SystemExit('部署入口 SHA-256 校验失败')
         write_file(entry,data)
+    for name, expected in PG_FILES.items():
+        target = dest/'deploy'/Path(name).name
+        if target.is_symlink():
+            raise SystemExit('拒绝使用符号链接：'+str(target))
+        if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == expected:
+            continue
+        data = fetch(name)
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise SystemExit(name + ' SHA-256 校验失败')
+        write_file(target, data)
     write_file(dest/'deploy.sh', b'#!/bin/bash\nset -eu\numask 077\nexec python3 -IB "$(dirname "$0")/deploy/entry.py" "$@"\n')
 
-def install(fetch, root, project='lightout', port=None):
+def install(fetch, root, project='lightout', port=None, external_pg=False):
     os.umask(0o022)  # 只读的应用文件需要对容器内的非特权用户可读
     root = root.absolute()
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
     check_directory(root)
     with (root/'.install.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        install_locked(fetch,root,project,port)
+        install_locked(fetch,root,project,port,external_pg)
 
-def install_locked(fetch,root,project,port):
+def install_locked(fetch,root,project,port,external_pg):
     dest = root/('v'+VERSION)
     if os.path.lexists(str(dest)):
         check_directory(dest)
         check_directory(dest/'deploy')
     check_state(root,dest)
+    state = root/'.lightout'
+    if project != 'lightout':
+        state = state/'instances'/project
+    config = state/'ecs.env'
+    if config.is_symlink():
+        raise SystemExit('部署配置文件不能是符号链接')
+    saved_external = config.is_file() and 'HD_DB_MODE=external' in config.read_text().splitlines()
+    use_external = external_pg or saved_external
     if not dest.exists():
         with tempfile.TemporaryDirectory(dir=str(root)) as d:
             stage=Path(d)/'bundle'
@@ -181,7 +208,7 @@ def install_locked(fetch,root,project,port):
             (stage/'deploy/compose.yaml').write_bytes(fetch('release/compose.yaml'))
             print('2/4 检查 Docker 和 Compose',flush=True)
             run('bash',stage/'deploy/install-docker.sh')
-            node, pg = runtime()
+            node, pg = runtime(use_external)
             prepare(stage,node)
             stage.rename(dest)
     else:
@@ -193,25 +220,29 @@ def install_locked(fetch,root,project,port):
         if hashlib.sha256(check.read_bytes()).hexdigest() != '24e0797d5b75d2a22d5f84c3e2848f7d7bad88680737a060d7b29a4f134a7be2':
             write_file(check,fetch('deploy/install-docker.sh'))
         run('bash',check)
-        node, pg = runtime()
+        node, pg = runtime(use_external)
     legacy = dest/'.lightout'
     if legacy.is_symlink():
         check_state(root,dest)
         legacy.unlink()  # 只移除旧链接，保留根目录下的配置、密钥和备份。
         print('已修复旧版配置路径，继续使用',root/'.lightout',flush=True)
-    print('4/4 启动 PostgreSQL 和 Dashboard，等待健康检查',flush=True)
-    args = ['bash',dest/'deploy.sh','ecs','--image',node,'--pg-image',pg,'--project',project]
+    print('4/4 启动 Dashboard，等待健康检查',flush=True)
+    args = ['bash',dest/'deploy.sh','ecs','--image',node,'--project',project]
+    if use_external:
+        args.append('--external-pg')
+    else:
+        args.extend(['--pg-image',pg])
     if port is not None:
         args.extend(['--port',port])
     run(*args)
     wrapper = '#!/bin/bash\nexec bash "$(dirname "$0")/v'+VERSION+'/deploy.sh" "$@"\n'
     write_file(root/'deploy.sh',wrapper.encode())
 
-def main(fetch):
+def main(fetch, external_pg=False):
     if sys.platform!='linux' or platform.machine()!='x86_64' or os.geteuid()!=0:
         raise SystemExit('请在 Linux x86_64 ECS 上使用 sudo 执行安装命令')
     try:
-        install(fetch,Path('/opt/lightout'))
+        install(fetch,Path('/opt/lightout'), external_pg=external_pg)
     except subprocess.CalledProcessError as e:
         raise SystemExit('安装未完成，请根据上面的错误提示处理后重新执行同一条安装命令。')
     except OSError as e:

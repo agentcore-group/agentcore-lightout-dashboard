@@ -1,0 +1,44 @@
+name: lightout
+x-logs: &logs
+  driver: json-file
+  options: {max-size: "20m", max-file: "3"}
+services:
+  app:
+    image: ${APP_IMAGE:?}
+    platform: ${HD_PLATFORM:?}
+    restart: unless-stopped
+    logging: *logs
+    working_dir: /app
+    command: ["bash", "/app/start.sh"]
+    ports:
+      - "${HD_BIND:?}:${HD_PORT:?}:8080"
+    environment:
+      NODE_ENV: production
+      COMMIT_SHA: "${LIGHTOUT_REVISION:-unknown}"
+      TZ: UTC
+      DB_HOST: ${EXTERNAL_HOST:?}
+      DB_PORT: "${EXTERNAL_PORT:?}"
+      DB_USER: ${EXTERNAL_USER:?}
+      DB_NAME: ${EXTERNAL_NAME:?}
+      DB_PASSWORD: ${EXTERNAL_PASSWORD:?}
+      PGSSLMODE: ${EXTERNAL_SSL:?}
+      NODE_EXTRA_CA_CERTS: ${HD_CA_PATH:-}
+      SECRET_MASTER_KEY: ${SECRET_MASTER_KEY:?}
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      CODEGRAPH_WORKSPACE_DIR: /app/backend/data/codegraph
+      WEBHOOK_PUBLIC_BASE_URL: ${HD_PUBLIC_URL:-}
+      HD_INSTALLATION_ID: ${HD_INSTALLATION_ID:?}
+    volumes:
+      - ../app:/app:ro
+      - "${HD_CA_DIR:?}:/db-ca:ro"
+      - codegraph:/app/backend/data
+    stop_grace_period: 120s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>r.json()).then(x=>process.exit(x.db==='up'?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 160s
+      retries: 12
+volumes:
+  codegraph: {}

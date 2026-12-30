@@ -39,8 +39,8 @@ esac
 
     def fetch(self,name):
         self.fetches.append(name)
-        if name=='release/entry.py':
-            return (HERE/'entry.py').read_bytes()
+        if name in app.PG_FILES or name=='release/entry.py':
+            return (SOURCE/name).read_bytes()
         if name.startswith('release/'):
             return b''
         return (SOURCE/name).read_bytes()
@@ -82,7 +82,7 @@ esac
         result = subprocess.run(['bash',str(self.dest/'deploy.sh'),'ecs','password'],stderr=subprocess.PIPE)
         self.assertIn('部署配置目录不能是符号链接',result.stderr.decode())
         self.install()
-        self.assertEqual(self.fetches,['release/entry.py'])
+        self.assertEqual(self.fetches,['release/entry.py']+list(app.PG_FILES))
         self.assertFalse(os.path.lexists(str(self.legacy)))
         self.assertTrue((self.state/'ecs.env').is_file())
 
@@ -99,6 +99,18 @@ esac
         for line in data.splitlines():
             self.assertIn(line,cfg.read_text().splitlines())
         self.assertEqual((self.state/'backup.dump').read_bytes(),b'backup')
+
+    def test_detect_saved_database_before_resolving_images(self):
+        self.install()
+        config = self.state/'ecs.env'
+        with config.open('a') as f:
+            f.write('HD_DB_MODE=external\n')
+        with patch.object(app,'runtime',return_value=('node:test',None)) as runtime, patch.object(app,'run') as run:
+            app.install(self.fetch,self.root)
+        runtime.assert_called_once_with(True)
+        args = run.call_args[0]
+        self.assertIn('--external-pg',args)
+        self.assertNotIn('--pg-image',args)
 
     def test_named_instance(self):
         self.emulate_old()
