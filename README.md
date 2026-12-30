@@ -39,12 +39,12 @@
 通过 SSH 登录 ECS，用 root 或有 sudo 权限的账号执行下面一行命令。无需私有镜像仓库账号。
 
 ```bash
-curl -4fL --http1.1 -m 60 https://github.com/agentcore-group/agentcore-lightout-dashboard/releases/download/v0.1.1/ecs.sh | bash
+curl -4fm60 -H 'Accept:application/vnd.github.raw' https://api.github.com/repositories/1518158082/contents/install.sh | bash
 ```
 
-命令先从 GitHub Releases 获取约 5 KB 的安装脚本。`curl` 显示 100% 后，脚本会从 `codeload.github.com` 下载固定版本的源码归档（约 5 MB），自动提取并校验预编译应用和部署文件。看到「正在下载 Dashboard 安装文件」时请等待归档下载完成。命令中的 60 秒只限制入口脚本的下载。
+命令通过 GitHub API 获取本仓库的 [安装脚本](install.sh)。`1518158082` 是仓库 ID，无需替换。脚本下载限时 60 秒，后续安装不受此限制。
 
-脚本会按需安装 Docker 和 Compose，拉取运行镜像、安装依赖并初始化数据库。无需克隆仓库、手动解压或构建镜像。
+看到「正在下载 Dashboard 安装文件」后，脚本会从 `codeload.github.com` 下载指定版本的源码归档，提取并校验预编译应用和部署文件，然后按需安装 Docker 和 Compose、拉取运行镜像、安装依赖并初始化数据库。无需手动解压或构建镜像。
 
 看到「验证通过」即表示首页、数据库和管理员登录检查已完成。安装目录为 `/opt/lightout`。配置和备份保存在版本目录之外的 `/opt/lightout/.lightout`。同一版本重复执行会复用已安装的应用、原有配置及数据卷。
 
@@ -79,7 +79,7 @@ sudo bash /opt/lightout/deploy.sh ecs up --bind 127.0.0.1
 
 ### 升级单机服务
 
-从 v0.1.0 升级到 v0.1.1 时，请先备份数据库和配置，再在原 ECS 上执行本页对应新版本的一键安装命令。旧命令只安装其中指定的版本。应用容器会短暂重启，沿用现有数据库、密钥、端口和监听地址。首次登录后可在「个人设置」中修改默认邮箱 `admin@lightout.tech`。已自行设置的邮箱会保留。
+从 v0.1.0 升级到 v0.1.1 时，请先备份数据库和配置，再在原 ECS 上重新执行本页的一键安装命令。命令始终读取默认分支的安装脚本，部署版本由脚本指定。应用容器会短暂重启，沿用现有数据库、密钥、端口和监听地址。首次登录后可在「个人设置」中修改默认邮箱 `admin@lightout.tech`。已自行设置的邮箱会保留。
 
 ### 管理单机服务
 
@@ -95,7 +95,7 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 <summary>安装遇到问题</summary>
 
 - 公网无法访问时，在 ECS 运行 `sudo bash /opt/lightout/deploy.sh ecs status`。确认应用健康、宿主机映射为 `0.0.0.0` 和实际端口，再核对公网 IP、入方向端口、访问者公网出口 IP 及系统防火墙。可用[安全组规则检测](https://help.aliyun.com/zh/ecs/user-guide/safety-set-of-rules-to-detect)核对来源与端口。安装时的健康检查仅验证服务器内部服务。
-- 如果入口脚本下载超时或连接重置，请检查 ECS 到 `github.com` 和 `release-assets.githubusercontent.com` 的出站 HTTPS（TCP 443）。
+- 如果入口脚本下载超时或连接重置，请检查 ECS 到 `api.github.com` 的出站 HTTPS（TCP 443）。若返回 403 或 429，可能是共享公网出口的匿名 API 请求额度已耗尽，请稍后重试。
 - 如果卡在「正在下载 Dashboard 安装文件」，请检查 `codeload.github.com` 的 HTTPS 连通性。归档下载失败时会自动尝试 `api.github.com`。如果文件校验失败，安装会停止。
 - 首次安装还需要能访问系统软件源、npm 软件源和至少一个容器镜像源。
 - 已运行的 Docker 或 Moby 会直接复用。只有缺少 Compose 时才单独下载安装插件，不会重装引擎。若插件下载失败，请检查软件源网络。详见[支持的系统与安装方式](deploy/README.md#单机快速开始)。
