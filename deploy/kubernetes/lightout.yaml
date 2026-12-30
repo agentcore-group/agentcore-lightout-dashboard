@@ -1,3 +1,4 @@
+# 首次部署前，将 init、app、wait-db 的 3 处示例镜像地址全部替换为你推送的 Dashboard 镜像。
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -71,8 +72,6 @@ spec:
   backoffLimit: 6
   template:
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       serviceAccountName: lightout-init
       restartPolicy: Never
       securityContext:
@@ -82,7 +81,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: init
-          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
           command:
             - node
             - -e
@@ -170,8 +169,6 @@ spec:
       labels:
         app: lightout
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:
@@ -184,7 +181,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
           ports:
             - containerPort: 8080
           env:
@@ -288,7 +285,7 @@ spec:
             optional: true
       initContainers:
         - name: wait-db
-          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
           command:
             - node
             - -e

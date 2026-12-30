@@ -1,4 +1,4 @@
-"""同步两种集群清单和首页，固定使用已经验证的 GHCR 镜像。"""
+"""校验自建镜像占位符，将两份 Kubernetes 清单同步到首页。"""
 import argparse
 from pathlib import Path
 import re
@@ -6,21 +6,13 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 BLOCK = re.compile(r'(?m)^(<!-- manifest: (deploy/[\w/-]+\.yaml) -->\n```yaml\n).*?^(```\n)', re.S)
 FILES = ('deploy/kubernetes/lightout.yaml', 'deploy/kubernetes/lightout-with-postgres.yaml')
-IMAGE = 'ghcr.io/agentcore-group/agentcore-lightout-dashboard'
-APP = re.compile(r'(?m)^(        - name: (init|app|wait-db)\n          image: )(\S+)$')
-VERSION = r'v[0-9]+\.[0-9]+\.[0-9]+'
-DIGEST = r'sha256:[a-f0-9]{64}'
+IMAGE = 'registry.example.com/your-team/lightout-dashboard:v0.1.1'
+APP = re.compile(r'(?m)^        - name: (init|app|wait-db)\n          image: (\S+)$')
 
 
-def load_manifests(digest=None):
-    replacement = None
-    if digest is not None:
-        version = (ROOT / 'release/ghcr-tag').read_text().strip()
-        if not re.fullmatch(VERSION, version) or not re.fullmatch(DIGEST, digest):
-            raise ValueError('请核对 release/ghcr-tag 版本号与 GHCR 的 sha256 摘要')
-        replacement = f'{IMAGE}:{version}@{digest}'
+def load_manifests():
     manifests = {}
-    images = set()
+    expected = [(container, IMAGE) for container in ('app', 'init', 'wait-db')]
     for name in FILES:
         path = ROOT / name
         if path.is_symlink():
@@ -28,20 +20,14 @@ def load_manifests(digest=None):
         body = path.read_text(encoding='utf-8')
         if not body.endswith('\n') or '\n```' in body:
             raise ValueError('检查清单换行与代码块：' + name)
-        if sorted(match[2] for match in APP.finditer(body)) != ['app', 'init', 'wait-db']:
-            raise ValueError('检查 init、app、wait-db 镜像字段：' + name)
-        if replacement:
-            body = APP.sub(lambda match: match[1] + replacement, body)
-        images.update(match[3] for match in APP.finditer(body))
+        if sorted(APP.findall(body)) != expected or body.count(IMAGE) != len(expected):
+            raise ValueError('请核对 init、app 和 wait-db 的 3 处示例镜像地址：' + name)
         manifests[name] = body
-    if len(images) != 1 or not re.fullmatch(re.escape(IMAGE) + ':' + VERSION + '@' + DIGEST, images.pop()):
-        raise ValueError('两份清单中的应用镜像必须使用同一 GHCR 版本与摘要')
     return manifests
 
 
-def render(source, manifests=None):
-    if manifests is None:
-        manifests = load_manifests()
+def render(source):
+    manifests = load_manifests()
     used = set()
 
     def replace(match):
@@ -59,17 +45,11 @@ def render(source, manifests=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--check', action='store_true')
-    mode.add_argument('--ghcr-digest', help='用 release/ghcr-tag 版本和已回拉验证的 sha256:… 更新两份清单')
+    parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     path = ROOT / 'README.md'
     original = path.read_text(encoding='utf-8')
-    manifests = load_manifests(args.ghcr_digest)
-    updated = render(original, manifests)
-    if args.ghcr_digest:
-        for name, content in manifests.items():
-            (ROOT / name).write_text(content, encoding='utf-8')
+    updated = render(original)
     if original != updated:
         if args.check:
             raise SystemExit('部署清单已变化，请运行 python3 deploy/sync_readme.py')

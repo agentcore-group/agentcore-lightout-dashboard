@@ -1,6 +1,6 @@
 # 发布 Dashboard
 
-单台 ECS 使用预编译应用包和运行时镜像。ACK 和 ACS 使用同一个 Linux amd64 应用镜像，配套提供两份 Kubernetes 清单。
+单台 ECS 使用预编译应用包和运行时镜像。ACK 和 ACS 用户使用根目录的 Dockerfile 自行构建镜像，按数据库类型选择一份 Kubernetes 清单。
 
 ## ECS 预编译应用
 
@@ -15,23 +15,16 @@ python3 -B -m unittest discover -s release
 
 将 `release/app.tar.xz`、安装脚本和同版本源码一起提交。应用包只含编译后的后端、数据库脚本、静态资源和依赖清单。安装程序会校验应用包摘要，再按锁文件安装依赖。
 
-## ACK 和 ACS 应用镜像
+## 维护 ACK 和 ACS 清单
 
-[Publish Dashboard to GHCR](../.github/workflows/publish-ghcr.yml) 只在本仓库的 `main` 分支运行。修改 `release/ghcr-tag` 或发布工作流会触发构建。也可以在 [Actions](https://github.com/agentcore-group/agentcore-lightout-dashboard/actions/workflows/publish-ghcr.yml) 中选择 `Run workflow`，分支选 `main`。发布镜像不会部署到用户的集群，也不会改变包的可见性。
-
-1. 将 `release/ghcr-tag` 更新为新版本，例如 `v0.1.2`。版本号须与 `backend/package.json` 一致，标签不可重复使用。该文件与单台 ECS 的 `release/ecs-tag` 分开管理。
-2. 工作流读取触发提交，核对版本、静态资源和 README 中的 YAML，再从 Dockerfile 构建 Linux amd64 镜像。临时 PostgreSQL 16 就绪后，运行 `deploy/smoke.cjs` 检查首页、静态资源、数据库、登录、产线列表和退出。
-3. 测试通过后，工作流通过内置 `GITHUB_TOKEN` 推送 `ghcr.io/agentcore-group/agentcore-lightout-dashboard:vX.Y.Z`，回拉标签与摘要，核对镜像 ID 和架构。查看工作流摘要，找到已验证的 `sha256:…`。不要使用构建过程中的本地镜像 ID 或层摘要。
-4. 将已验证的摘要传给以下命令，检查两份清单及 README 的修改并一起提交。未通过回拉验证时保留上一版清单。
+[构建和部署说明](../README.md#ack-或-acs)使用用户自己的镜像仓库。两份清单中的 `init`、`wait-db` 和 `app` 共用同一个示例地址。修改 `deploy/kubernetes/` 下的 YAML 后，用以下命令更新并核对首页中的完整清单，提交时一并包含 README。
 
 ```bash
-python3 deploy/sync_readme.py --ghcr-digest "sha256:${DIGEST_HEX:?请填写工作流输出的 64 位十六进制摘要}"
-python3 deploy/sync_readme.py --check
+python3 -B deploy/sync_readme.py
+python3 -B deploy/sync_readme.py --check
 ```
 
-如果 GHCR 拒绝发布，先检查 Actions 日志的 `Packages: write`，再检查组织的包创建策略。已有同名包时，确认包设置中 `Manage Actions access` 为当前仓库授予写权限。首次发布默认创建私有包，公开仓库的访问权限与包可见性分开管理。详见 [GitHub 容器仓库说明](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)。
-
-集群部署和升级见[集群指南](kubernetes/README.md)。首次安装时 `init`、`app`、`wait-db` 使用同一摘要。已有集群只需更新 Deployment，保留初始化 Job、配置和 PVC。
+[Publish Dashboard to GHCR](../.github/workflows/publish-ghcr.yml) 可供维护者独立验证和发布镜像。修改 `release/ghcr-tag` 或该工作流会触发发布，也可以在 `main` 分支手动运行。发布标签须与 `backend/package.json` 的版本匹配。该流程独立于用户的集群部署，保留清单里的示例地址即可。已有集群见[升级说明](kubernetes/README.md#升级已有集群)。
 
 ## 更新 ECS 一键安装入口
 

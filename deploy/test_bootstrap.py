@@ -1,4 +1,4 @@
-"""离线验证单台 ECS 的内置和外接数据库安装命令。"""
+"""离线验证 ECS 安装命令和 ACK、ACS 部署清单。"""
 import io
 import os
 import tarfile
@@ -32,20 +32,32 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(render(readme), readme)
         self.assertEqual(readme.count("<!-- manifest: deploy/kubernetes/"), 2)
 
-    def test_ghcr_digest_refresh(self):
-        from sync_readme import load_manifests, IMAGE
-        current = load_manifests()
-        digest = "sha256:" + "a" * 64
-        tag = (ROOT / "release/ghcr-tag").read_text().strip()
-        changed = load_manifests(digest)
-        for name, body in changed.items():
-            self.assertEqual(body.count(f"image: {IMAGE}:{tag}@{digest}"), 3)
-            self.assertEqual(body.count("imagePullSecrets:\n        - name: lightout-ghcr"), 2)
-            self.assertEqual([line for line in body.splitlines() if "image: " + IMAGE not in line],
-                             [line for line in current[name].splitlines() if "image: " + IMAGE not in line])
-        for invalid in ("latest", "sha256:short", digest + "\nextra"):
-            with self.assertRaises(ValueError):
-                load_manifests(invalid)
+    def test_customer_registry_images(self):
+        from sync_readme import IMAGE, load_manifests
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"IMAGE='{IMAGE}'", readme)
+        self.assertNotIn("ghcr.io/", readme)
+        custom = "registry.example.org:5000/team/dashboard:v2"
+        for name, body in load_manifests().items():
+            with self.subTest(name=name):
+                self.assertNotIn("imagePullSecrets", body)
+                self.assertNotIn("kubernetes.io/dockerconfigjson", body)
+                images = [line.strip().split()[1] for line in body.replace(IMAGE, custom).splitlines()
+                          if line.strip().startswith("image: ")]
+                self.assertEqual(images.count(custom), 3)
+                others = [image for image in images if image != custom]
+                if name.endswith("with-postgres.yaml"):
+                    self.assertEqual(len(others), 1)
+                    self.assertIn("/postgres@sha256:", others[0])
+                else:
+                    self.assertEqual(others, [])
+
+    def test_mismatched_image_placeholder_rejected(self):
+        from sync_readme import FILES, IMAGE, load_manifests
+        body = (ROOT / FILES[0]).read_text(encoding="utf-8")
+        with patch.object(Path, "read_text", return_value=body.replace(IMAGE, "other:v1", 1)):
+            with self.assertRaisesRegex(ValueError, "示例镜像地址"):
+                load_manifests()
 
     def test_legacy_bootstrap(self):
         ref = bootstrap["REVISION"]

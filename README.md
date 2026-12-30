@@ -7,7 +7,7 @@
 | 部署方式 | 适用场景 | 数据库 |
 | --- | --- | --- |
 | [单台 ECS](#单台-ecs) | 下载预编译应用，在 ECS 上安装运行依赖 | 内置 PostgreSQL 16、RDS 或自建 PostgreSQL |
-| [ACK 或 ACS](#ack-或-acs) | 在已有 Kubernetes 集群中运行 | RDS PostgreSQL、自建 PostgreSQL 或集群内 PostgreSQL |
+| [ACK 或 ACS](#ack-或-acs) | 自行构建并推送 Dashboard 镜像，使用 YAML 部署 | RDS PostgreSQL、自建 PostgreSQL 或集群内 PostgreSQL |
 
 ## 单台 ECS
 
@@ -145,39 +145,48 @@ sudo bash /opt/lightout/deploy.sh ecs backup
 
 ## ACK 或 ACS
 
-应用镜像由 [GitHub Actions](https://github.com/agentcore-group/agentcore-lightout-dashboard/actions/workflows/publish-ghcr.yml) 构建并发布到 [GitHub Container Registry](https://github.com/orgs/agentcore-group/packages/container/package/agentcore-lightout-dashboard)（GHCR）。首次安装请先准备命名空间和拉取凭据，再选一份 YAML 粘贴到集群控制台。无需克隆仓库或自行构建镜像。已有实例请按[升级步骤](deploy/kubernetes/README.md#升级已有集群)更新 Deployment。
+先用仓库根目录的 [Dockerfile](Dockerfile) 构建 Dashboard 镜像并推送到自己的镜像仓库，再按数据库类型选择下方一份 YAML。已有部署请看[升级已有集群](deploy/kubernetes/README.md#升级已有集群)。
 
-[准备命名空间](#准备命名空间) · [配置镜像拉取权限](#配置镜像拉取权限) · [外接 RDS 或自建 PostgreSQL](#外接-rds-或自建-postgresql) · [集群内 PostgreSQL](#集群内-postgresql) · [检查服务并登录](#检查服务并登录)
+[构建并推送镜像](#构建并推送镜像) · [准备命名空间](#准备命名空间) · [外接 RDS 或自建 PostgreSQL](#外接-rds-或自建-postgresql) · [集群内 PostgreSQL](#集群内-postgresql) · [检查服务并登录](#检查服务并登录)
+
+### 构建并推送镜像
+
+1. 在镜像仓库中创建或选择一个可以推送的仓库，确保 ACK 或 ACS 能拉取其中的镜像。使用私有仓库时，提前为集群配置拉取权限。
+2. 在安装了 Docker 和 Buildx 的构建机上[下载源码 ZIP](https://codeload.github.com/agentcore-group/agentcore-lightout-dashboard/zip/refs/heads/main)，解压后进入同时包含 `Dockerfile`、`backend/` 和 `index.html` 的根目录。已有源码可直接进入该目录。Dockerfile 会编译后端并打包前端。
+3. 把下面的 `IMAGE` 改成自己的完整镜像地址，格式为 `仓库域名/命名空间/镜像名:版本号`，不带 `https://`。每次发布使用新标签。登录命令会从 `IMAGE` 取出仓库域名，按提示登录后即可构建并推送 Linux amd64 镜像。
+
+```bash
+IMAGE='registry.example.com/your-team/lightout-dashboard:v0.1.1'
+docker login "${IMAGE%%/*}" &&
+  docker buildx build --platform linux/amd64 -f Dockerfile -t "$IMAGE" --push . &&
+  docker buildx imagetools inspect "$IMAGE"
+```
+
+最后一条命令会查询刚推送的镜像。确认返回了镜像摘要，且目标集群支持 `linux/amd64`。构建机访问默认依赖源有困难时，见[构建源配置](deploy/kubernetes/README.md#镜像与网络)。
 
 ### 准备命名空间
 
-两份清单使用 `lightout` 命名空间。使用私有镜像时，先创建或选中该命名空间，以便在其中配置拉取凭据。可在 [ACK](https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/manage-namespaces-and-resource-quotas-1) 或 [ACS](https://help.aliyun.com/zh/cs/user-guide/manage-namespaces-and-quotas) 控制台完成，也可以核对目标集群后执行以下命令。已有该命名空间时跳过创建。
+清单的第一段会创建 `lightout` 命名空间。使用 `kubectl` 且有命名空间管理权限时，可直接提交完整清单。
+
+如果控制台要求先选命名空间，或需要先导入数据库 CA，请在 [ACK](https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/manage-namespaces-and-resource-quotas-1) 或 [ACS](https://help.aliyun.com/zh/cs/user-guide/manage-namespaces-and-quotas) 中创建或选择 `lightout`。也可以核对目标集群后执行以下命令，已有命名空间时跳过。
 
 ```bash
 kubectl create namespace lightout
 ```
 
-### 配置镜像拉取权限
-
-确认集群支持 Linux amd64，并能通过 HTTPS 访问 `ghcr.io` 和镜像层下载地址。选择集群内 PostgreSQL 时还需能拉取 `public.ecr.aws/docker/library/postgres`。详见 [ACS 镜像网络要求](https://help.aliyun.com/zh/cs/user-guide/container-mirror)。
-
-**当前 GHCR 镜像需要读取权限。** GitHub 源码公开不代表镜像公开。请在 `lightout` 命名空间创建一个镜像拉取凭据，初始化任务和应用会共用它。
-
-| 控制台字段 | 填写内容 |
-| --- | --- |
-| 名称 | `lightout-ghcr` |
-| 类型 | 镜像仓库凭据（`kubernetes.io/dockerconfigjson`） |
-| 仓库地址 | `ghcr.io` |
-| 用户名 | 有该镜像读取权限的 GitHub 用户名 |
-| 密码 | 该用户拥有 `read:packages` 权限的 [GitHub 个人访问令牌（classic）](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) |
-
-也可以用[终端创建拉取凭据](deploy/kubernetes/README.md#创建-ghcr-拉取凭据)。不要把令牌填到应用 YAML 或数据库配置中。两个清单均使用版本标签和 SHA-256 摘要固定同一份镜像。
-
 ### 选择数据库并部署
 
-**两份数据库清单只选一份。** 已有命名空间并且控制台已选中 `lightout` 时，从第一条 `---` 之后开始复制，保留后续分隔符。仅有命名空间内权限的用户同样跳过第一段 Namespace。在控制台粘贴清单并修改参数后提交。不要在同一命名空间交替应用两份清单。
+**只选一份 YAML。** 在所选清单中全局查找 `registry.example.com/your-team/lightout-dashboard:v0.1.1`，将 **3 处**全部替换为上一步推送的完整镜像地址。可在构建终端运行 `echo "$IMAGE"` 复制实际地址，控制台不会展开 `$IMAGE`。
 
-也可以在终端用 `kubectl config current-context` 核对目标集群，再运行以下命令。粘贴配置好的 YAML，按回车后在空行按 Ctrl+D 提交。
+| 适用场景 | 要修改的内容 |
+| --- | --- |
+| 两种方案 | `Job/lightout-init` 的 `init`、`Deployment/lightout` 的 `wait-db` 和 `app` 使用同一个 Dashboard 镜像 |
+| 外接 RDS 或自建 PostgreSQL | 在 `Secret/lightout-db` 中填写 `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_NAME` 和 `DB_PASSWORD`，核对 `PGSSLMODE` |
+| 集群内 PostgreSQL | 核对 `storageClassName` 和 `storage`。数据库密码自动生成，`pg` 容器保留 PostgreSQL 镜像 |
+
+在控制台选好 `lightout` 命名空间后，从第一条 `---` 之后开始复制，保留后续分隔符。粘贴并修改参数后提交。同一命名空间只部署一种方案。
+
+使用终端时，先用 `kubectl config current-context` 核对目标集群，再运行以下命令。粘贴修改好的 YAML 后，在空行按 Ctrl+D 提交。仅有命名空间内权限时同样跳过第一段 Namespace。也可以在源码目录[自动替换镜像地址](deploy/kubernetes/README.md#自动替换镜像地址)。
 
 ```bash
 kubectl apply --server-side -f -
@@ -185,10 +194,11 @@ kubectl apply --server-side -f -
 
 #### 外接 RDS 或自建 PostgreSQL
 
-准备集群可访问的专用空库。在 YAML 顶部填写 `lightout-db` 中的主机、端口、用户名、库名和密码。默认校验 TLS 证书及主机名。请勿把包含真实密码的清单提交到仓库。使用私有 CA 时，请先按[集群部署指南](deploy/kubernetes/README.md)配置证书。
+准备集群可访问的专用空库，允许 Pod 网段连接。`PGSSLMODE` 默认值为 `verify-full`，请使用与证书匹配的数据库域名。使用私有 CA 时，先按[集群部署指南](deploy/kubernetes/README.md#外接-rds-或自建-postgresql)导入证书。密码请用 YAML 引号包裹，填写后的清单请勿提交到仓库。
 
 <!-- manifest: deploy/kubernetes/lightout.yaml -->
 ```yaml
+# 首次部署前，将 init、app、wait-db 的 3 处示例镜像地址全部替换为你推送的 Dashboard 镜像。
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -262,8 +272,6 @@ spec:
   backoffLimit: 6
   template:
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       serviceAccountName: lightout-init
       restartPolicy: Never
       securityContext:
@@ -273,7 +281,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: init
-          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
           command:
             - node
             - -e
@@ -361,8 +369,6 @@ spec:
       labels:
         app: lightout
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:
@@ -375,7 +381,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
           ports:
             - containerPort: 8080
           env:
@@ -479,7 +485,7 @@ spec:
             optional: true
       initContainers:
         - name: wait-db
-          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
           command:
             - node
             - -e
@@ -525,10 +531,11 @@ spec:
 
 #### 集群内 PostgreSQL
 
-适用于快速体验。清单会创建单实例 PostgreSQL 16 和 40 GiB 持久卷，可能产生云盘费用。用 `kubectl get storageclass` 确认集群支持 `alicloud-disk-topology-alltype`，否则先修改 `storageClassName`。集群还需能拉取清单中的 PostgreSQL 镜像。
+适用于快速体验。清单会创建单实例 PostgreSQL 16 和 40 GiB 持久卷，可能产生云盘费用。用 `kubectl get storageclass` 确认集群支持 `alicloud-disk-topology-alltype`，否则先修改 `storageClassName`。集群需能从 `public.ecr.aws` 拉取 PostgreSQL 镜像。如需使用内网仓库，请将同一 PostgreSQL 镜像同步过去，再单独修改 `pg` 的 `image`。
 
 <!-- manifest: deploy/kubernetes/lightout-with-postgres.yaml -->
 ```yaml
+# 首次部署前，将 init、app、wait-db 的 3 处示例镜像地址全部替换为你推送的 Dashboard 镜像。
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -587,8 +594,6 @@ spec:
   backoffLimit: 6
   template:
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       serviceAccountName: lightout-init
       restartPolicy: Never
       securityContext:
@@ -598,7 +603,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: init
-          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
           command:
             - node
             - -e
@@ -791,8 +796,6 @@ spec:
       labels:
         app: lightout
     spec:
-      imagePullSecrets:
-        - name: lightout-ghcr
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:
@@ -805,7 +808,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
           ports:
             - containerPort: 8080
           env:
@@ -885,7 +888,7 @@ spec:
           emptyDir: {}
       initContainers:
         - name: wait-db
-          image: ghcr.io/agentcore-group/agentcore-lightout-dashboard:v0.1.1@sha256:24b43d25e2c676599c89587d63d5dda86f24e2fb55628b98a5222358f8987fa8
+          image: registry.example.com/your-team/lightout-dashboard:v0.1.1
           command:
             - node
             - -e
