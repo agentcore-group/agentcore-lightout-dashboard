@@ -1,0 +1,32 @@
+name: Check public ECS installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/check-ecs-entry.yml
+      - install.sh
+      - README.md
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'agentcore-group/agentcore-lightout-dashboard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Download the public entry point without credentials
+        run: |
+          test "$GITHUB_REPOSITORY_ID" = "1518158082"
+          curl -4fm60 -H 'Accept:application/vnd.github.raw' https://api.github.com/repositories/1518158082/contents/install.sh > public.sh
+          bash -n public.sh
+      - name: Compare with the file from the triggering commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/install.sh?ref=$GITHUB_SHA" > expected.sh
+          cmp expected.sh public.sh
+          sha256sum public.sh
