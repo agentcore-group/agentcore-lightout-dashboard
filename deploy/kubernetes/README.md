@@ -18,6 +18,14 @@
 | `--build-arg NPM_REGISTRY=…` | `https://registry.npmjs.org` | 使用能提供锁文件所列依赖的 npm 源 |
 | `--build-arg APT_MIRROR=…` | `http://deb.debian.org` | 填写提供 `/debian` 和 `/debian-security` 的镜像站根地址 |
 
+如果构建停在 `apt-get update` 或下载 Debian 软件包时超时，可以用清华镜像源重试。在源码根目录沿用已登录的仓库和上一步的 `IMAGE`，只需重新执行构建命令。
+
+```bash
+docker buildx build --platform linux/amd64 -f Dockerfile \
+  --build-arg APT_MIRROR=http://mirrors.tuna.tsinghua.edu.cn \
+  -t "${IMAGE:?请先设置完整镜像地址}" --push .
+```
+
 集群需要能拉取你推送的 Dashboard 镜像。使用私有仓库时，先确认集群已获得拉取权限。选择集群内 PostgreSQL 时，还需能拉取 `public.ecr.aws` 上的 PostgreSQL 16 镜像或它的内网副本。详见 [ACS 镜像网络要求](https://help.aliyun.com/zh/cs/user-guide/container-mirror)。
 
 首次部署时，在选中的 YAML 里将 `registry.example.com/your-team/lightout-dashboard:v0.1.1` 全部替换为实际镜像地址，共 3 处。
