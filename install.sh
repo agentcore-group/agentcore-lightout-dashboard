@@ -46,11 +46,11 @@ import sys
 import tarfile
 import urllib.request
 
-ref = "e93720165c8f38557aebacd7efe13a917cdb1196"
+ref = "a533e507689a9bf3109c3d781805bf04fcbdd8bc"
 repo = "agentcore-group/agentcore-lightout-dashboard"
 checksums = {
-    "release/install.py": "3778d440719810dce21ffe42abf97ee066c746c708259de642aeb916aa32a5e6",
-    "release/app.tar.xz": "07b6db0eb6d58bc933e61ed048df17115041e00962fc77fb5cc0aeeee989f703",
+    "release/install.py": "790d24659a6cf7618f5e3aee6fc39b228559a9257a556fe11a1619e43563cfb1",
+    "release/app.tar.xz": "2b1df297165e08e03a938b56b05535e315c6829e6549e9af22fe094296ec3af3",
     "release/compose.yaml": "e788afd2ba98986cb9133a26f115f29aa52329a148db3a796e6d95bde484a356",
     "release/compose-external.yaml": "c49facb840f441a6cd7954878cb5b0debca8d3861365fa551653f1f0fbe8fdb0",
     "deploy/ecs_pg.py": "cfe7b4b676ca6689075894445034de9e481e2e3a74d31c18c7eeaf71e542bcb9",
