@@ -33,7 +33,7 @@ def render(source):
         raise ValueError("无效的 ECS 发行标签")
     result, count = re.subn(
         r"(?m)^(curl [^\n]*https://github\.com/agentcore-group/agentcore-lightout-dashboard/releases/download/)"
-        r"v[0-9]+\.[0-9]+\.[0-9]+(/install\.sh \| bash)$",
+        r"v[0-9]+\.[0-9]+\.[0-9]+(/ecs\.sh \| bash)$",
         lambda match: match[1] + tag + match[2], result)
     if count != 1:
         raise ValueError("README 应包含一条单台 ECS 发行版安装命令")

@@ -1,4 +1,4 @@
-"""生成单文件 ECS 安装脚本，只嵌入经过校验的发行文件。"""
+"""生成 ECS 归档下载入口与内嵌应用的兼容安装脚本。"""
 import ast
 import base64
 import hashlib
@@ -35,14 +35,20 @@ def build(root=ROOT):
     return before + "\n".join(loader) + after
 
 
+def write_assets(out):
+    bundled = build().encode("utf-8")
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / "ecs.sh").open("xb") as stream:
+        stream.write((ROOT / "install.sh").read_bytes())
+    with (out / "install.sh").open("xb") as stream:
+        stream.write(bundled)
+
+
 if __name__ == "__main__":
     tag = (ROOT / "release/ecs-tag").read_text().strip()
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
         raise SystemExit("请使用 vX.Y.Z 格式的发行标签")
     if "VERSION = '" + tag[1:] + "'" not in (ROOT / "release/install.py").read_text():
         raise SystemExit("发行标签与安装版本不符")
-    out = Path(sys.argv[1])
-    out.mkdir(parents=True, exist_ok=True)
-    with (out / "install.sh").open("xb") as stream:
-        stream.write(build().encode("utf-8"))
+    write_assets(Path(sys.argv[1]))
     print(tag)

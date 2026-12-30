@@ -23,8 +23,8 @@ class BootstrapTest(unittest.TestCase):
         ecs = lines[lines.index("## 单台 ECS"):lines.index("## ECS 预构建镜像")]
         tag = (ROOT / "release/ecs-tag").read_text().strip()
         self.assertEqual([line for line in ecs if line.startswith("curl ")], [
-            "curl -4fL --http1.1 -m 600 https://github.com/agentcore-group/"
-            f"agentcore-lightout-dashboard/releases/download/{tag}/install.sh | bash"
+            "curl -4fL --http1.1 -m 60 https://github.com/agentcore-group/"
+            f"agentcore-lightout-dashboard/releases/download/{tag}/ecs.sh | bash"
         ])
         self.assertIn(cmd + "py | sudo python3 -I - image", lines)
 
@@ -184,9 +184,16 @@ if [[ $2 == - ]]; then /bin/cat >launcher; fi
         calls = self.simulate(uid=1000, kernel="Linux aarch64", expected=1)
         self.assertNotIn("sudo", calls)
 
-    def test_release_runs_from_pipe_without_network(self):
-        from build_ecs_release import build
-        script = build()
+    def test_release_assets(self):
+        from build_ecs_release import write_assets
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            write_assets(out)
+            bootstrap = (out / "ecs.sh").read_bytes()
+            self.assertEqual(bootstrap, (ROOT / "install.sh").read_bytes())
+            self.assertLess(len(bootstrap), 16 * 1024)
+            self.assertIn(b"codeload.github.com", bootstrap)
+            script = (out / "install.sh").read_text(encoding="utf-8")
         self.assertNotIn("codeload.github.com", script)
         self.assertNotIn("api.github.com", script)
         self.assertNotIn("raw.githubusercontent.com", script)

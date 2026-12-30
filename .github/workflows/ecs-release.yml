@@ -2,7 +2,7 @@ name: Publish single-ECS installer
 on:
   push:
     branches: [main]
-    paths: [release/ecs-tag, .github/workflows/ecs-release.yml]
+    paths: [release/ecs-tag]
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
           python3 -B -m unittest discover -s release
           python3 -B deploy/build_ecs_release.py out
           bash -n out/install.sh
-          cp install.sh out/ecs.sh
+          cmp install.sh out/ecs.sh
           bash -n out/ecs.sh
           (cd out && sha256sum install.sh ecs.sh > SHA256SUMS)
       - name: Publish a new GitHub Release
@@ -38,13 +38,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=$(cat release/ecs-tag)
-          # v0.1.1 已发布。仅追加与该标签源码相同的入口，禁止覆盖原附件。
-          if [[ "$tag" == "v0.1.1" ]]; then
-            echo "8934caa7e15ca2ed0e51005b76a2242e71c91cdc4422604aa84e01e1a67ad952  ecs.sh" > out/ecs.sh.sha256
-            (cd out && sha256sum -c ecs.sh.sha256)
-            gh release upload "$tag" out/ecs.sh out/ecs.sh.sha256 --repo "$GITHUB_REPOSITORY"
-            exit 0
-          fi
           gh release create "$tag" out/install.sh out/ecs.sh out/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "Lightout Dashboard $tag" \
